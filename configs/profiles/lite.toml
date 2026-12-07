@@ -1,0 +1,14 @@
+name = "lite"
+description = "Máy không có GPU rời: LLM nhỏ, ảnh kho + hiệu ứng chuyển động."
+min_vram_gb = 0
+
+# Extra components that run/ship with this profile (checked by license-check).
+components = ["ollama", "piper-runtime", "faster-whisper", "font-be-vietnam-pro"]
+
+[providers]
+llm = "qwen3-4b"
+tts = "piper-vi-voice"
+asr = "whisper-small"
+image = "stock-pexels"
+music = "music-library-local"
+composer = "ffmpeg-gpl-build"

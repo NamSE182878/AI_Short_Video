@@ -1,0 +1,33 @@
+id = "education"
+name = "Kiến thức — giải thích một khái niệm"
+language = "vi"
+target_seconds = 60
+scene_count = [6, 10]
+aspect_ratio = "9:16"
+
+[script]
+tone = "dễ hiểu, như thầy giáo thân thiện"
+structure = [
+  "hook: một câu hỏi hoặc sự thật bất ngờ",
+  "định nghĩa ngắn gọn",
+  "ví dụ đời thường",
+  "điểm hay hiểu lầm",
+  "tóm tắt 1 câu",
+]
+rules = [
+  "Mỗi câu lời thoại tối đa 20 từ",
+  "Không bịa số liệu, ngày tháng, trích dẫn",
+]
+
+[visuals]
+style = "clean illustration, soft colors, educational infographic look"
+negative = "text, watermark, logo"
+
+[subtitles]
+font = "font-be-vietnam-pro"
+words_per_cue = 3
+position = "center-lower"
+
+[music]
+mood = "calm"
+volume_db = -20

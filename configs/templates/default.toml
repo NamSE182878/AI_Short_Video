@@ -1,0 +1,33 @@
+# Content pack (template). Add a new domain by copying this file — see /new-template skill.
+id = "default"
+name = "Mặc định — video ngắn đa năng"
+language = "vi"
+target_seconds = 45
+scene_count = [5, 8]          # min, max
+aspect_ratio = "9:16"
+
+[script]
+tone = "gần gũi, rõ ràng, có nhịp"
+structure = [
+  "hook: 1 câu gây tò mò trong 3 giây đầu",
+  "body: 3-6 ý chính, mỗi cảnh 1 ý",
+  "outro: tóm tắt + kêu gọi hành động",
+]
+rules = [
+  "Mỗi câu lời thoại tối đa 20 từ",
+  "Không bịa số liệu; nếu không chắc thì nói chung chung",
+  "Không nhắc tên thương hiệu hoặc người thật trừ khi người dùng yêu cầu",
+]
+
+[visuals]
+style = "cinematic, high detail, vertical composition"
+negative = "text, watermark, logo, deformed hands"
+
+[subtitles]
+font = "font-be-vietnam-pro"
+words_per_cue = 3
+position = "center-lower"
+
+[music]
+mood = "uplifting"
+volume_db = -18
