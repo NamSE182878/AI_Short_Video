@@ -51,6 +51,8 @@ If `uv` is not found in a fresh shell, the PATH was updated by winget; restart t
 5. **Small steps.** One roadmap item at a time; each ends with passing tests, the roadmap
    checkbox ticked, and a `CHANGELOG.md` entry. Big decisions get an ADR.
 6. **No downloads/installs without asking the user** (models are multi-GB; tools change the system).
+   **Never clone or `pip install git+` a repo, or install a ComfyUI custom node, before
+   running `/vet-repo` on it** and getting the user's approval of the report.
 7. Do not commit or push unless the user asks.
 
 ## Skills (`.claude/skills/`)
@@ -60,6 +62,14 @@ If `uv` is not found in a fresh shell, the PATH was updated by winget; restart t
 - `/license-audit` — re-check licenses of registry entries and dependencies.
 - `/new-adr` — record an architecture decision.
 - `/new-template` — add a content pack for a new domain.
+- `/vet-repo` — pre-clone security + license vetting of a repo and its HF weights
+  (`uv run shortvid vet-repo <url> --hf <model> --out ../docs/legal/vetting/<owner>__<repo>.md`).
+  Reports live in `docs/legal/vetting/`.
+
+## Chosen stack (user's choice, 2026-12-08 — see ADR-0004)
+
+TTS: VieNeu-TTS (Vietnamese) + Kokoro (English) · ASR: faster-whisper (default), FunASR
+(optional) · Image/video: ComfyUI as a separate process over HTTP.
 
 ## Dev machine
 

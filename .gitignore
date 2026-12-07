@@ -30,3 +30,6 @@ cache/
 Thumbs.db
 .vscode/
 .idea/
+
+# Third-party clones (vetted with /vet-repo first)
+third_party/

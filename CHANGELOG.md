@@ -14,3 +14,7 @@
 - CLAUDE.md và skills: `next-step`, `add-provider`, `license-audit`, `new-adr`, `new-template`.
 - Môi trường Python qua `uv`: ghim Python 3.12 (`backend/.python-version`), `uv.lock`,
   nhóm dev `pytest` + `ruff`; lệnh `uv run shortvid`.
+- Lệnh `shortvid vet-repo` và skill `/vet-repo`: quét repo GitHub + model Hugging Face trước
+  khi clone (giấy phép, mã đáng ngờ, binary/pickle, dependency qua OSV kể cả gói độc hại).
+- Báo cáo quét trong `docs/legal/vetting/`: Kokoro, VieNeu-TTS, faster-whisper, FunASR, ComfyUI.
+- 12 mục mới trong `registry/licenses.toml`; ADR-0004 (stack model ban đầu, Proposed).

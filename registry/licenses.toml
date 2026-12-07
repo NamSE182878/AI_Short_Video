@@ -162,3 +162,102 @@ name = "Be Vietnam Pro"
 license = "OFL-1.1"
 commercial = "yes"
 source = "https://fonts.google.com/specimen/Be+Vietnam+Pro"
+
+# ================================================================ vetted 2026-12-08 (docs/legal/vetting/)
+# Choices from the user: TTS Kokoro + VieNeu-TTS, ASR faster-whisper or FunASR, images/video via ComfyUI.
+
+[components.kokoro-runtime]
+kind = "runtime"
+name = "Kokoro TTS package (hexgrad/kokoro)"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://github.com/hexgrad/kokoro"
+notes = "Report: docs/legal/vetting/hexgrad__kokoro.md. English only (no Vietnamese voices). Pulls misaki[en] -> espeak-ng (GPL), see espeak-ng entry."
+
+[components.kokoro-82m]
+kind = "tts"
+name = "Kokoro-82M weights"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://huggingface.co/hexgrad/Kokoro-82M"
+notes = "Pickle .pth weights: load from official repo only."
+
+[components.espeak-ng]
+kind = "runtime"
+name = "espeak-ng (via misaki[en] / phonemizer-fork / espeakng-loader)"
+license = "GPL-3.0"
+commercial = "conditional"
+source = "https://github.com/espeak-ng/espeak-ng"
+notes = "GPL: keep in a separate process, do not bundle inside the proprietary app."
+
+[components.vieneu-runtime]
+kind = "runtime"
+name = "VieNeu-TTS package"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://github.com/pnnbao97/VieNeu-TTS"
+notes = "Report: docs/legal/vetting/pnnbao97__VieNeu-TTS.md"
+
+[components.vieneu-tts-v1]
+kind = "tts"
+name = "VieNeu-TTS v1 weights"
+license = "Apache-2.0 (weights tag)"
+commercial = "conditional"
+source = "https://huggingface.co/pnnbao-ump/VieNeu-TTS"
+notes = "Trained on VieNeu-TTS-1000h / -140h which are CC-BY-NC-4.0. Not cleared for commercial use until the author confirms in writing."
+
+[components.vieneu-tts-v2]
+kind = "tts"
+name = "VieNeu-TTS v2 weights"
+license = "Apache-2.0 (weights tag)"
+commercial = "conditional"
+source = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v2"
+notes = "Training set VieNeu-TTS-10k-ENVI license unreadable (private/gated). Ask author before commercial use."
+
+[components.vieneu-tts-v3-turbo]
+kind = "tts"
+name = "VieNeu-TTS v3 Turbo weights"
+license = "Apache-2.0 (weights tag)"
+commercial = "conditional"
+source = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"
+notes = "Same training-data question as v2."
+
+[components.neucodec]
+kind = "runtime"
+name = "NeuCodec audio codec weights (used by VieNeu)"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://huggingface.co/neuphonic/neucodec"
+notes = "Gated on HF (accept terms to download)."
+
+[components.funasr-runtime]
+kind = "runtime"
+name = "FunASR toolkit"
+license = "MIT"
+commercial = "yes"
+source = "https://github.com/modelscope/FunASR"
+notes = "Report: docs/legal/vetting/modelscope__FunASR.md"
+
+[components.sensevoice-small]
+kind = "asr"
+name = "SenseVoiceSmall weights"
+license = "FunASR Model Open Source License v1.1"
+commercial = "conditional"
+source = "https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE"
+attribution = true
+notes = "Attribution + keep model names; terminates on 'denigration'; terms may be revised unilaterally."
+
+[components.fun-asr-nano]
+kind = "asr"
+name = "Fun-ASR-Nano-2512 weights"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-2512"
+
+[components.comfyui]
+kind = "runtime"
+name = "ComfyUI (image/video generation server)"
+license = "GPL-3.0"
+commercial = "conditional"
+source = "https://github.com/comfyanonymous/ComfyUI"
+notes = "Report: docs/legal/vetting/comfyanonymous__ComfyUI.md. Use as separate process over HTTP API; every custom node and model vetted separately."

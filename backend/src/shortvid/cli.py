@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from shortvid import __version__
 from shortvid.core import config, hardware, licensing
@@ -42,6 +43,23 @@ def _cmd_license_check(args: argparse.Namespace) -> int:
     return 1 if errors else 0
 
 
+def _cmd_vet_repo(args: argparse.Namespace) -> int:
+    from shortvid.devtools import vet_repo
+
+    report = vet_repo.vet_repo(args.url, hf_models=args.hf, max_files=args.max_files)
+    text = vet_repo.to_json(report) if args.json else vet_repo.render_markdown(report)
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(text, encoding="utf-8")
+        print(f"report written to {out}")
+        lic = report.license
+        print(f"security={report.security_verdict} license={lic.spdx} commercial={lic.commercial}")
+    else:
+        print(text)
+    return 1 if report.security_verdict == "BLOCK" else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shortvid", description="AI short-video generator")
     parser.add_argument("--version", action="version", version=__version__)
@@ -55,6 +73,14 @@ def build_parser() -> argparse.ArgumentParser:
     lc.add_argument("--profile", help="profile name (default: all profiles)")
     lc.add_argument("--mode", choices=[m.value for m in licensing.UsageMode], default="dev")
     lc.set_defaults(func=_cmd_license_check)
+
+    vr = sub.add_parser("vet-repo", help="vet a GitHub repo (and HF models) before cloning")
+    vr.add_argument("url", help="GitHub repository URL")
+    vr.add_argument("--hf", action="append", default=[], help="Hugging Face model id to check")
+    vr.add_argument("--max-files", type=int, default=400, help="max source files to scan")
+    vr.add_argument("--out", help="write the report to this file")
+    vr.add_argument("--json", action="store_true", help="JSON instead of Markdown")
+    vr.set_defaults(func=_cmd_vet_repo)
     return parser
 
 

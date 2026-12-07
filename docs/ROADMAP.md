@@ -18,6 +18,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 0.5 Hồ sơ cấu hình theo tier (`configs/profiles/*.toml`) + gói nội dung mẫu
 - [x] 0.6 CLAUDE.md + skills tự động hóa (`.claude/skills/`)
 - [x] 0.7 Môi trường Python chuẩn: cài `uv`, ghim Python 3.12, lockfile, ruff, pytest
+- [x] 0.7b Công cụ `vet-repo` + skill `/vet-repo`: quét mã độc & giấy phép trước khi clone
 - [ ] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push
 - [ ] 0.9 Cài Ollama + tải model LLM đầu tiên, kiểm tra chạy trên GPU
 
@@ -25,9 +26,9 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - [ ] 1.1 Provider LLM (Ollama) → sinh kịch bản JSON có schema (cảnh, lời thoại, mô tả hình)
 - [ ] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry)
-- [ ] 1.3 Provider TTS tiếng Việt chạy local → file audio từng cảnh + thời lượng
-- [ ] 1.4 Provider ASR (faster-whisper) → căn thời gian phụ đề theo từng từ
-- [ ] 1.5 Provider hình ảnh (SDXL local) → 1 ảnh/cảnh, khung 9:16
+- [ ] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng; Kokoro cho tiếng Anh
+- [ ] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ
+- [ ] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16
 - [ ] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom + audio + phụ đề cháy chữ
 - [ ] 1.7 Nhạc nền từ thư viện có giấy phép rõ ràng, tự giảm âm lượng khi có lời (ducking)
 - [ ] 1.8 Lệnh `shortvid make "ý tưởng"` chạy trọn pipeline, lưu từng bước vào thư mục job
@@ -80,3 +81,4 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - 2026-12-08: Khởi tạo roadmap, hoàn thành Phase 0.1–0.6.
 - 2026-12-08: Hoàn thành 0.7 (uv 0.13, Python 3.12.16, `uv.lock`, pytest + ruff sạch).
+- 2026-12-08: Thêm 0.7b (vet-repo). Chọn stack: VieNeu + Kokoro, faster-whisper/FunASR, ComfyUI (ADR-0004).

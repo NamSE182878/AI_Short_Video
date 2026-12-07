@@ -50,4 +50,7 @@
 
 ## 5. Quy trình khi thêm thành phần mới
 
-Dùng skill `/add-provider` (cho model) hoặc `/license-audit` (rà soát định kỳ).
+1. `/vet-repo` trước khi clone/cài bất kỳ repo, package từ git, hay custom node ComfyUI nào.
+   Báo cáo lưu ở `docs/legal/vetting/`.
+2. `/add-provider` để tích hợp model đã được duyệt.
+3. `/license-audit` để rà soát định kỳ và trước mỗi bản phát hành.
