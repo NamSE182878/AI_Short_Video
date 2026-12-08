@@ -21,7 +21,7 @@
 
 | Thư mục | Chứa gì | Lưu vào đây khi… |
 |---|---|---|
-| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`, `image_comfyui`, `image_placeholder`, `composer_ffmpeg`, `music_synth`, `fakes` = model giả cho profile `ci`), `services.py` (use case dùng chung CLI + API; nhãn quyền từng video ghi ở `data/jobs/<job>/video/<chất lượng>.rights.json`, tính trong `core/rights.py`), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/` (`vet_repo`, `comfyui` = bật ComfyUI), `cli.py`; `tests/` | Viết code backend |
+| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`, `image_comfyui`, `image_placeholder`, `composer_ffmpeg`, `music_synth`, `music_library` = nhạc từ thư viện của người dùng, `fakes` = model giả cho profile `ci`), `services.py` (use case dùng chung CLI + API; nhãn quyền từng video ghi ở `data/jobs/<job>/video/<chất lượng>.rights.json`, tính trong `core/rights.py`; phiếu giấy phép nhạc: `core/music_library.py`), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/` (`vet_repo`, `comfyui` = bật ComfyUI), `cli.py`; `tests/` | Viết code backend |
 | `frontend/` | Giao diện (Phase 3) | Viết code UI |
 | `configs/profiles/` | Model nào cho từng bước, theo tier máy (`ci.toml` = chỉ để kiểm thử, model giả) | Đổi/thêm model |
 | `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |
@@ -33,7 +33,7 @@
 | `docs/PROCESS.md` | Quy trình SDLC: vòng lặp, Definition of Done, kế hoạch test, phát hành, vận hành | Đổi quy trình làm việc |
 | `docs/ARCHITECTURE.md` · `docs/adr/` | Kiến trúc · quyết định kiến trúc | Quyết định lớn |
 | `docs/legal/` | Chính sách giấy phép; `vetting/` báo cáo quét repo; `model-cards/` bản chụp model card làm bằng chứng điều khoản | Quét repo, rà pháp lý |
-| `docs/guides/` | Hướng dẫn thao tác (đồng bộ máy, …) | Viết hướng dẫn |
+| `docs/guides/` | Hướng dẫn thao tác (đồng bộ máy, thư viện nhạc `music-library.md`, …) | Viết hướng dẫn |
 | `context/` | **Kiến thức lâu dài Claude học được**: quyết định, sở thích, phát hiện. Mỗi chủ đề 1 file | Học được điều cần nhớ lâu dài |
 | `sources/` | Tài liệu thô đầu vào (văn bản luật, kịch bản thu âm, tham khảo). File lớn/nhị phân bị git-ignore | Người dùng đưa tài liệu |
 | `scripts/` | Script tiện ích của repo (không phải code sản phẩm) | Tự động hóa thao tác |
@@ -47,4 +47,4 @@
 
 ## Thư mục sinh ra lúc chạy (git-ignored, không commit)
 
-`data/` (job, kịch bản, audio, video — ADR-0005) · `backend/.venv/` · `models/` (model tải về, vd. `models/huggingface/` của VieNeu) · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/` · `tools/` (runtime chủ dự án tự cài, vd. `tools/ComfyUI` + `.venv` riêng + model FLUX)
+`data/` (job, kịch bản, audio, video — ADR-0005; `data/music-library/` = nhạc + phiếu giấy phép của chủ dự án) · `backend/.venv/` · `models/` (model tải về, vd. `models/huggingface/` của VieNeu) · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/` · `tools/` (runtime chủ dự án tự cài, vd. `tools/ComfyUI` + `.venv` riêng + model FLUX)

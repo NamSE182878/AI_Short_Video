@@ -187,3 +187,36 @@ def test_api_make_end_to_end(ws: services.Workspace) -> None:
     assert v["music"] == "none" and v["stale"] is False
     assert v["rights"]["label"] == "test" and v["rights"]["reasons"]
     assert client.get(v["url"]).content[4:8] == b"ftyp"
+
+
+def test_library_track_is_looped_and_labelled(
+    ws: services.Workspace, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """1.13: a short track from the user's library (a 3 s tone made here) is looped under a
+    longer video, and the label comes from the track's own license sheet."""
+    library = tmp_path / "library"
+    library.mkdir()
+    monkeypatch.setenv(storage.ENV_MUSIC_LIBRARY_DIR, str(library))
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=f=330:d=3", str(library / "t.mp3")],
+        check=True,
+    )
+    (library / "t.license.toml").write_text(
+        'title = "Tone"\nsource_url = "https://example.invalid/t"\nlicense = "CC BY 4.0"\n'
+        'commercial = "yes"\ncredit = "Music: Tone (CC BY 4.0)"\nmoods = ["calm"]\n'
+        'checked_on = "2026-12-09"\n',
+        encoding="utf-8",
+    )
+    opts = services.MakeOptions(
+        target_seconds=10, quality="preview", music="calm", music_source="library"
+    )
+    result = services.make_all(ws, "ngủ ngon", opts)
+    folder = ws.store.folder(result["job_id"])
+    music = folder / "music" / "background.wav"
+    assert wav_seconds(music) > 6  # looped well past the 3 s track
+    assert mean_volume(music) > -40
+    rights = result["rights"]
+    track = next(c for c in rights["components"] if c["role"] == "music")
+    assert track["id"] == "music-track:t.mp3" and track["label"] == "commercial"
+    assert rights["attribution"] == ["Music: Tone (CC BY 4.0)"]
+    assert rights["label"] == "test"  # the ci profile's fake voice still caps the video

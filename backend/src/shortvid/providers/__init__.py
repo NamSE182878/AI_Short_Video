@@ -13,6 +13,7 @@ _MODULES = [
     "image_placeholder",
     "composer_ffmpeg",
     "music_synth",
+    "music_library",
     "fakes",
 ]
 _loaded = False

@@ -102,6 +102,7 @@ def _cmd_make(args: argparse.Namespace) -> int:
         images=args.images,
         quality=args.quality,
         music=args.music,
+        music_source=args.music_source,
     )
     if args.resume:
         # keep the last run's options; flags given now override them
@@ -235,7 +236,7 @@ def _cmd_video(args: argparse.Namespace) -> int:
 
     ws = services.Workspace.open(args.profile)
     try:
-        info = services.make_video(ws, args.job, args.quality, args.music)
+        info = services.make_video(ws, args.job, args.quality, args.music, args.music_source)
     except (FileNotFoundError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -267,17 +268,49 @@ def _print_rights(data: dict | None, folder: Path) -> None:
 
 def _cmd_music(args: argparse.Namespace) -> int:
     from shortvid import services
+    from shortvid.core import music_library
+    from shortvid.core.rights import LABEL_INFO, component_label
 
     ws = services.Workspace.open(args.profile)
+    if args.library_template:
+        try:
+            sheet = services.write_track_sheet(ws, args.library_template)
+        except (FileNotFoundError, FileExistsError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"điền phiếu giấy phép rồi lưu lại: {sheet}")
+        return 0
+    if args.library:
+        tracks = services.music_library_tracks(ws)
+        print(f"thư viện nhạc: {ws.music_library_dir}")
+        if not tracks:
+            print("  (trống) — chép bài nhạc vào đây, mỗi bài kèm phiếu <bài>.license.toml")
+        for t in tracks:
+            if not t.usable:
+                print(f"  ✗ {t.file}: KHÔNG dùng — {'; '.join(t.problems)}")
+                continue
+            label, _ = component_label(music_library.license_entry(t))
+            moods = ", ".join(t.moods) or "mọi tâm trạng"
+            print(f"  {LABEL_INFO[label]['emoji']} {t.file}: {t.title} — {t.license} [{moods}]")
+            if t.credit:
+                print(f"      ghi công: {t.credit}")
+        return 0
     if args.list:
-        for mood in services.music_moods(ws):
+        try:
+            moods = services.music_moods(ws, args.music_source)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        for mood in moods:
             print(f"{mood['id']:<10} {mood['label']}")
         return 0
     if not args.job:
-        print("error: --job is required (or use --list)", file=sys.stderr)
+        print("error: --job is required (or use --list / --library)", file=sys.stderr)
         return 1
     try:
-        info = services.make_music(ws, args.job, args.mood, force=args.force)
+        info = services.make_music(
+            ws, args.job, args.mood, force=args.force, source=args.music_source
+        )
     except (FileNotFoundError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -285,6 +318,9 @@ def _cmd_music(args: argparse.Namespace) -> int:
         print("music off for this job")
         return 0
     print(f"mood={info['mood']} {info['duration_s']}s by {info['provider']}")
+    if info.get("track"):
+        t = info["track"]
+        print(f"track: {t['file']} — {t['title']} ({t['license']})")
     print(f"-> {ws.store.folder(args.job) / info['file']}")
     return 0
 
@@ -353,6 +389,11 @@ def build_parser() -> argparse.ArgumentParser:
     mk.add_argument("--images", choices=["auto", "ai", "placeholder"], default="auto")
     mk.add_argument("--quality", choices=["preview", "final"], default="final")
     mk.add_argument("--music", metavar="MOOD", help="music mood or 'none' (default: template)")
+    mk.add_argument(
+        "--music-source",
+        choices=["synth", "library"],
+        help="music made by the app (synth) or from your licensed library (default: profile)",
+    )
     mk.add_argument("--profile", default="standard")
     mk.set_defaults(func=_cmd_make)
 
@@ -389,14 +430,32 @@ def build_parser() -> argparse.ArgumentParser:
     vd.add_argument(
         "--music", metavar="MOOD", help="music mood (see `shortvid music --list`) or 'none'"
     )
+    vd.add_argument(
+        "--music-source",
+        choices=["synth", "library"],
+        help="music made by the app (synth) or from your licensed library (default: profile)",
+    )
     vd.add_argument("--profile", default="standard")
     vd.set_defaults(func=_cmd_video)
 
-    mu = sub.add_parser("music", help="background music for a job (made locally, no samples)")
+    mu = sub.add_parser(
+        "music", help="background music for a job (made by the app, or your licensed library)"
+    )
     mu.add_argument("--job", help="job id (needs voice audio for the length)")
     mu.add_argument("--mood", help="calm, uplifting, energetic, emotional or 'none' (off)")
     mu.add_argument("--force", action="store_true", help="make it again")
     mu.add_argument("--list", action="store_true", help="list the moods")
+    mu.add_argument(
+        "--library", action="store_true", help="list your music library and each track's license"
+    )
+    mu.add_argument(
+        "--library-template", metavar="TRACK", help="write a license sheet to fill in for TRACK"
+    )
+    mu.add_argument(
+        "--music-source",
+        choices=["synth", "library"],
+        help="music made by the app (synth) or from your licensed library (default: profile)",
+    )
     mu.add_argument("--profile", default="standard")
     mu.set_defaults(func=_cmd_music)
 
@@ -413,8 +472,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):  # Vietnamese messages on a Windows console
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     return args.func(args)
 

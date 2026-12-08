@@ -42,7 +42,7 @@
   .vrights { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
   .vrights .big { font-size: 15px; font-weight: 600; } .vrights ul { margin: 6px 0; padding-left: 18px; }
   .vrights details { margin-top: 6px; } .vrights summary { cursor: pointer; color: var(--muted); }
-  .vrights .comp { margin: 4px 0; } .vrights .muted { color: var(--muted); }
+  .vrights .comp { margin: 4px 0; } .muted { color: var(--muted); }
   .check { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
   .check ul { margin: 8px 0 0; padding-left: 4px; list-style: none; }
   .check li { margin: 3px 0; } .check li.blk { color: var(--warn); }
@@ -204,9 +204,15 @@
       <option value="preview">Xem nhanh — 720×1280 (vài giây)</option>
       <option value="final">Bản cuối — 1080×1920 (để đăng)</option>
     </select>
+    <label for="vidMusicSource">Nguồn nhạc</label>
+    <select id="vidMusicSource">
+      <option value="synth">Nhạc ứng dụng tự tạo (🟢 luôn dùng thương mại được)</option>
+      <option value="library">Thư viện nhạc của tôi (quyền theo phiếu từng bài)</option>
+    </select>
+    <div id="musicLib" class="hint" hidden></div>
     <label for="vidMusic">Nhạc nền</label>
     <select id="vidMusic"><option value="">đang tải…</option></select>
-    <div class="actions"><button id="musicTry">🎵 Nghe thử nhạc</button></div>
+    <div class="actions"><button id="musicTry">🎵 Nghe thử nhạc</button> <button id="musicNext" hidden>🔀 Đổi bài khác</button></div>
     <div id="musicOut"></div>
     <button class="primary" id="vidGo">Ghép video</button>
     <div class="hint">Ảnh có chuyển động zoom/pan, chuyển cảnh mờ dần, phụ đề karaoke cháy chữ (font Be Vietnam Pro).
@@ -732,14 +738,7 @@ async function loadVideo() {
     ? jobs.map((j) => `<option value="${esc(j.job_id)}">${esc(j.request.idea).slice(0, 50)} · ${esc(j.created_at.slice(5, 16).replace("T", " "))}${(j.completed_stages || []).includes("video") ? " 🎬" : ""}</option>`).join("")
     : `<option value="">Chưa có kịch bản — hãy viết ở tab ①</option>`;
   if (keep) $("vidJob").value = keep;
-  try {
-    musicInfo = await api("/api/music");
-    const sel = $("vidMusic").value;
-    $("vidMusic").innerHTML = musicInfo.moods.map((m) => `<option value="${esc(m.id)}">${esc(m.label)} (${esc(m.id)})</option>`).join("")
-      + `<option value="none">Không có nhạc</option>`;
-    if (sel) $("vidMusic").value = sel;
-    if (!musicInfo.ready) $("musicOut").innerHTML = `<div class="error">${esc(musicInfo.error)}</div>`;
-  } catch (err) { $("musicOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+  await loadMusicSource();
   vidJob = null;  // re-apply the job's saved music choice now that the moods are loaded
   if ($("vidJob").value) showVideo($("vidJob").value);
   try {
@@ -751,6 +750,28 @@ async function loadVideo() {
       `<p>FFmpeg chỉ dùng để dựng video trên máy bạn; video làm ra được dùng kiếm tiền. Nhãn quyền sử dụng của cả video (gồm kịch bản, giọng, ảnh, nhạc) hiện ngay dưới video sau khi ghép.</p>`;
   } catch (err) { $("vidRights").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
 }
+// Music source (1.13): moods + the user's library with each track's license sheet status.
+async function loadMusicSource() {
+  try {
+    musicInfo = await api(`/api/music?source=${$("vidMusicSource").value}`);
+    const sel = $("vidMusic").value;
+    $("vidMusic").innerHTML = musicInfo.moods.map((m) => `<option value="${esc(m.id)}">${esc(m.label)} (${esc(m.id)})</option>`).join("")
+      + `<option value="none">Không có nhạc</option>`;
+    if (sel && [...$("vidMusic").options].some((o) => o.value === sel)) $("vidMusic").value = sel;
+    const lib = musicInfo.provider === "music-library-local";
+    $("musicNext").hidden = !lib; $("musicLib").hidden = !lib;
+    if (lib) {
+      const rows = musicInfo.tracks.map((t) => t.label
+        ? `<li><span class="badge ${LABEL_CLASS[t.label]}">${RIGHTS[t.label][0].split(" ")[0]}</span> ${esc(t.title)} — ${esc(t.license)} <span class="muted">(${esc(t.file)}; ${esc(t.moods.join(", ") || "mọi tâm trạng")})</span></li>`
+        : `<li>✗ ${esc(t.file)} — <b>không dùng</b>: ${esc(t.problems.join("; "))}</li>`).join("");
+      $("musicLib").innerHTML = `Thư mục nhạc: <code>${esc(musicInfo.library_dir)}</code><ul>${rows || "<li>(trống)</li>"}</ul>
+        Mỗi bài cần phiếu <code>&lt;bài&gt;.license.toml</code> — tạo mẫu: <code>uv run shortvid music --library-template &lt;bài&gt;</code>`;
+    }
+    $("musicOut").innerHTML = musicInfo.ready ? "" : `<div class="error">${esc(musicInfo.error)}</div>`;
+  } catch (err) { $("musicOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+$("vidMusicSource").onchange = async () => { await loadMusicSource(); if (vidJob) renderVideo(vidJob); };
+
 $("vidJob").onchange = () => $("vidJob").value && showVideo($("vidJob").value);
 
 async function showVideo(jobId) {
@@ -774,10 +795,16 @@ function renderVideo(job) {
   $("vidSteps").querySelectorAll("a[data-tab]").forEach((a) => { a.onclick = () => showTab(a.dataset.tab); });
   $("vidGo").disabled = !steps.every((s) => s[1]);
   const m = job.music_data || {};
+  if (otherJob && m.selected_source && m.selected_source !== $("vidMusicSource").value) {
+    $("vidMusicSource").value = m.selected_source; loadMusicSource().then(() => renderVideo(job)); return;
+  }
   if (otherJob && m.selected && [...$("vidMusic").options].some((o) => o.value === m.selected)) $("vidMusic").value = m.selected;
   $("musicTry").disabled = !st.includes("tts");
-  $("musicOut").innerHTML = m.url && m.mood === $("vidMusic").value
-    ? `<audio controls src="${esc(m.url)}"></audio><div class="hint">Nhạc riêng (chưa trộn lời) · ${m.duration_s}s · tạo trong ${m.elapsed_s}s</div>` : "";
+  const sameSource = (m.source || "synth") === $("vidMusicSource").value;
+  const track = m.track ? `<div class="hint">Bài: <b>${esc(m.track.title)}</b>${m.track.artist ? " — " + esc(m.track.artist) : ""} · ${esc(m.track.license)}${m.track.credit ? ` · cần ghi công: “${esc(m.track.credit)}”` : ""}</div>` : "";
+  if (musicInfo && !musicInfo.ready) $("musicOut").innerHTML = `<div class="error">${esc(musicInfo.error)}</div>`;
+  else $("musicOut").innerHTML = m.url && m.mood === $("vidMusic").value && sameSource
+    ? `<audio controls src="${esc(m.url)}"></audio><div class="hint">Nhạc riêng (chưa trộn lời) · ${m.duration_s}s · tạo trong ${m.elapsed_s}s</div>${track}` : "";
   const vids = job.video_data || {};
   const v = vids[$("vidQuality").value] || vids.final || vids.preview;
   if (!v) { $("vidOut").innerHTML = `<div class="empty">Chưa có video.</div>`; return; }
@@ -792,25 +819,27 @@ function renderVideo(job) {
 $("vidQuality").onchange = () => vidJob && renderVideo(vidJob);
 $("vidMusic").onchange = () => vidJob && renderVideo(vidJob);
 
-$("musicTry").onclick = async () => {
+async function tryMusic(button, label, force) {
   const jobId = $("vidJob").value; if (!jobId) return;
   const mood = $("vidMusic").value;
   if (mood === "none") { $("musicOut").innerHTML = `<div class="hint">Video sẽ không có nhạc nền.</div>`; return; }
-  const done = busy($("musicTry"), "Đang tạo nhạc");
+  const done = busy(button, "Đang chuẩn bị nhạc");
   try {
     renderVideo(await api(`/api/jobs/${jobId}/music`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mood }) }));
+      body: JSON.stringify({ mood, source: $("vidMusicSource").value, force }) }));
     const a = $("musicOut").querySelector("audio"); if (a) a.play().catch(() => {});
   } catch (err) { $("musicOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
-  finally { done("🎵 Nghe thử nhạc"); }
-};
+  finally { done(label); }
+}
+$("musicTry").onclick = () => tryMusic($("musicTry"), "🎵 Nghe thử nhạc", false);
+$("musicNext").onclick = () => tryMusic($("musicNext"), "🔀 Đổi bài khác", true);
 
 $("vidGo").onclick = async () => {
   const jobId = $("vidJob").value; if (!jobId) return;
   const done = busy($("vidGo"), "Đang ghép video");
   try {
     const job = await api(`/api/jobs/${jobId}/video`, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quality: $("vidQuality").value, music: $("vidMusic").value || null }) });
+      body: JSON.stringify({ quality: $("vidQuality").value, music: $("vidMusic").value || null, music_source: $("vidMusicSource").value }) });
     renderVideo(job); loadJobs();
   } catch (err) { $("vidOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
   finally { done("Ghép video"); if (vidJob) renderVideo(vidJob); }

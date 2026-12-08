@@ -124,6 +124,7 @@ def video_rights(used: Iterable[UsedComponent], entries: dict[str, LicenseEntry]
                 "conditional": bool(entry and entry.commercial is Commercial.CONDITIONAL),
                 "software": software,
                 "attribution": bool(entry and entry.attribution),
+                "credit": entry.credit if entry else "",
                 "source": entry.source if entry else "",
                 "label": str(label),
                 "reason": reason,
@@ -161,7 +162,8 @@ def video_rights(used: Iterable[UsedComponent], entries: dict[str, LicenseEntry]
         "reasons": reasons,
         "limiting": [c["id"] for c in limiting],
         "attribution": [
-            f"{c['name']} ({c['license']})" + (f" — {c['source']}" if c["source"] else "")
+            c["credit"]
+            or f"{c['name']} ({c['license']})" + (f" — {c['source']}" if c["source"] else "")
             for c in components
             if c["attribution"]
         ],

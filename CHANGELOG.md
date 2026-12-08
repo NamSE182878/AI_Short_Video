@@ -5,6 +5,18 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.13: thư viện nhạc có giấy phép — người dùng chép nhạc vào `data/music-library/`
+  (hoặc `SHORTVID_MUSIC_LIBRARY`), mỗi bài một phiếu `<bài>.license.toml`
+  (`core/music_library.py`: đọc/kiểm tra phiếu, chọn bài theo tâm trạng cố định theo job;
+  bài thiếu/sai phiếu không bao giờ được dùng). Provider `music-library-local`
+  (`providers/music_library.py`: lặp bài ngắn, chuẩn hóa ~-21 LUFS, mờ dần). Nguồn nhạc chọn
+  theo từng video: `--music-source synth|library` ở `music`/`video`/`make`, API
+  (`source`, `music_source`, `GET /api/music?source=`), tab ⑤ (ô nguồn nhạc, danh sách bài +
+  nhãn từng bài, nút "Đổi bài khác"). `shortvid music --library` và `--library-template`.
+  Nhãn video tính theo phiếu của đúng bài (`music-track:<file>`), câu ghi công của phiếu hiện
+  ở "Cần ghi công"; phiếu chưa có nguồn/ngày kiểm tra hoặc bài có Content ID → cảnh báo.
+  `LicenseEntry.credit`. Hướng dẫn `docs/guides/music-library.md`; nghiên cứu nguồn nhạc ở
+  `context/music-sources.md`. CLI in stderr bằng UTF-8.
 - Bước 1.11: nhãn quyền sử dụng 🟢/🟡/🔴 cho từng video (SPEC §4) — `core/rights.py` (chỉ thư
   viện chuẩn): nhãn thấp nhất thắng; `unknown`/`test_only`/thiếu trong sổ → 🔴, `no` → 🟡,
   `conditional` → 🟢 có điều kiện (cảnh báo nếu chưa xác minh); điều kiện của phần mềm chạy trên

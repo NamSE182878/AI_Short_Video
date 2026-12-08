@@ -151,6 +151,26 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### 1.13 Thư viện nhạc có giấy phép (tùy chọn) ✅
+
+- Người dùng chép bài nhạc (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`) vào **thư mục nhạc**
+  `<thư mục dữ liệu>/music-library/` (máy dev: `data/music-library/`). Mỗi bài cần một **phiếu
+  giấy phép** cùng tên `<bài>.license.toml`: tên bài, tác giả, nguồn (trang tải), giấy phép,
+  `commercial` (yes/conditional/no/unknown), câu ghi công (nếu có), tâm trạng, ngày kiểm tra.
+- `shortvid music --library` liệt kê từng bài: đủ phiếu hay thiếu, nhãn 🟢/🟡/🔴, lỗi phiếu
+  (thiếu trường, giá trị sai). Bài **không có phiếu không bao giờ được dùng**.
+  `shortvid music --library-template <bài>` tạo sẵn phiếu mẫu để điền.
+- Chọn nguồn nhạc cho từng video: `--music-source library` (hoặc `synth`, mặc định theo
+  profile) ở `music`, `video`, `make`; API + tab ⑤ có ô chọn nguồn. Bài được chọn theo tâm
+  trạng (cố định theo job, đổi bài được bằng `--force`); nhạc lặp lại nếu ngắn hơn video, mờ
+  dần ở cuối, ducking như nhạc tự tạo.
+- Nhãn video (1.11) dùng **phiếu của đúng bài đã dùng**: `no` → 🟡, `unknown` → 🔴, có câu ghi
+  công → hiện trong "Cần ghi công" (file `.rights.json`, CLI, giao diện); phiếu chưa có nguồn
+  hoặc ngày kiểm tra → cảnh báo "chưa xác minh".
+- Ghi chép nghiên cứu nguồn nhạc (Pixabay, YouTube Audio Library, FMA/CC, Mixkit,
+  Incompetech, TikTok CML) ở `context/music-sources.md` + hướng dẫn tiếng Việt cách điền phiếu.
+  Nhạc AI (ACE-Step) **không** làm ở bước này (cần `/vet-repo` + tải model, hỏi chủ dự án).
+
 ### 1.11 Nhãn quyền sử dụng của từng video ✅
 
 - Mỗi lần ghép video xong, ứng dụng tính **một nhãn** 🟢/🟡/🔴 từ các thành phần **thật sự đã

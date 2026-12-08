@@ -186,7 +186,8 @@ kind = "music"
 name = "Local curated music library"
 license = "per-track"
 commercial = "unknown"
-notes = "Not used by any profile. Every track needs its own license record before this can be 'yes'. Candidate sources researched by the owner 2026-12-09: context/music-sources.md."
+notes = "Roadmap 1.13 adapter `providers/music_library.py`, chosen per video (`--music-source library`), not by a profile. Rights are per track: each audio file needs a license sheet `<track>.license.toml` (core/music_library.py); tracks without a valid sheet are never used, and the per-video label (core/rights.py) judges the exact track from its sheet. Source research: context/music-sources.md."
+user_note = "Nhạc từ thư viện của bạn: quyền dùng tùy từng bài, theo phiếu giấy phép bạn điền cho bài đó."
 
 [components.font-be-vietnam-pro]
 kind = "font"

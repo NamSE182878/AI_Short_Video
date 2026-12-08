@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from shortvid import __version__, services
-from shortvid.core import script_check, storage
+from shortvid.core import music_library, rights, script_check, storage
 from shortvid.core.providers import (
     ComposerUnavailableError,
     ImageUnavailableError,
@@ -53,11 +53,13 @@ class ImagesIn(BaseModel):
 class VideoIn(BaseModel):
     quality: Literal["preview", "final"] = "final"
     music: str | None = Field(default=None, max_length=40)  # mood id, "none", or None = keep
+    music_source: Literal["synth", "library"] | None = None  # None = keep the job's choice
 
 
 class MusicIn(BaseModel):
     mood: str | None = Field(default=None, max_length=40)
-    force: bool = False
+    force: bool = False  # library: pick another track
+    source: Literal["synth", "library"] | None = None
 
 
 class MakeIn(BaseModel):
@@ -69,6 +71,7 @@ class MakeIn(BaseModel):
     images: Literal["auto", "ai", "placeholder"] = "auto"
     quality: Literal["preview", "final"] = "final"
     music: str | None = Field(default=None, max_length=40)
+    music_source: Literal["synth", "library"] | None = None
 
 
 class ScriptIn(BaseModel):
@@ -188,7 +191,8 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
         if music.get("file") and (folder / music["file"]).is_file():
             path = folder / music["file"]
             music["url"] = f"{media_url(path)}?v={path.stat().st_mtime_ns}"
-        music["selected"] = services.music_settings(ws, job_id)["mood"]
+        settings = services.music_settings(ws, job_id)
+        music["selected"], music["selected_source"] = settings["mood"], settings["source"]
         job["music_data"] = music
         run = job.get("run")
         if run and run.get("state") == "running" and app.state.make_job != job_id:
@@ -285,7 +289,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     @app.post("/api/jobs/{job_id}/video")
     def job_video(job_id: str, body: VideoIn) -> dict:
         try:
-            services.make_video(ws, job_id, body.quality, body.music)
+            services.make_video(ws, job_id, body.quality, body.music, body.music_source)
             return job_view(job_id)
         except FileNotFoundError as exc:
             raise HTTPException(404, str(exc)) from exc
@@ -316,7 +320,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     @app.post("/api/jobs/{job_id}/music")
     def job_music(job_id: str, body: MusicIn) -> dict:
         try:
-            services.make_music(ws, job_id, body.mood, force=body.force)
+            services.make_music(ws, job_id, body.mood, force=body.force, source=body.source)
             return job_view(job_id)
         except FileNotFoundError as exc:
             raise HTTPException(404, str(exc)) from exc
@@ -328,17 +332,25 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             raise HTTPException(502, str(exc)) from exc
 
     @app.get("/api/music")
-    def music_info() -> dict:
-        music_id = ws.profile.providers.get(ProviderKind.MUSIC)
+    def music_info(source: Literal["synth", "library"] | None = None) -> dict:
+        music_id = services.music_source_id(ws, source)
         status = {"ready": True, "error": None}
         try:
-            ws.provider(ProviderKind.MUSIC).check()
+            ws.provider(ProviderKind.MUSIC, music_id).check()
         except Exception as exc:  # noqa: BLE001 - status endpoint reports any failure
             status = {"ready": False, "error": str(exc)}
+        tracks = []
+        if music_id == services.MUSIC_LIBRARY:
+            for t in services.music_library_tracks(ws):
+                label = rights.component_label(music_library.license_entry(t))[0]
+                tracks.append({**t.to_dict(), "label": str(label) if t.usable else None})
         return {
             "provider": music_id,
-            "rights": ws.rights(music_id) if music_id else None,
-            "moods": services.music_moods(ws),
+            "source": source or services.music_settings_default_source(ws),
+            "rights": ws.rights(music_id),
+            "moods": services.music_moods(ws, source),
+            "library_dir": str(ws.music_library_dir),
+            "tracks": tracks,
             **status,
         }
 
@@ -394,6 +406,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
                 images=body.images,
                 quality=body.quality,
                 music=body.music,
+                music_source=body.music_source,
             ),
         )
         return {"job_id": job_id}

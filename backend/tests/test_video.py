@@ -427,7 +427,7 @@ def test_api_music(ws: services.Workspace) -> None:
     assert info["rights"]["label"] == "commercial" and info["moods"][0]["id"] == "calm"
 
     job = client.get(f"/api/jobs/{job_id}").json()
-    assert job["music_data"] == {"selected": "uplifting"}
+    assert job["music_data"] == {"selected": "uplifting", "selected_source": "synth"}
     job = client.post(f"/api/jobs/{job_id}/music", json={"mood": "calm"}).json()
     m = job["music_data"]
     assert m["mood"] == "calm" and m["selected"] == "calm" and "?v=" in m["url"]

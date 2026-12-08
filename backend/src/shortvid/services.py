@@ -14,6 +14,7 @@ from shortvid.core import (
     composition,
     config,
     licensing,
+    music_library,
     rights,
     script_check,
     storage,
@@ -65,8 +66,15 @@ class Workspace:
                 options["models_dir"] = self.models_dir
             if kind is ProviderKind.IMAGE and pid != PLACEHOLDER_IMAGE:
                 options["workflows_dir"] = self.root / "configs" / "workflows"
+            if kind is ProviderKind.MUSIC and pid == MUSIC_LIBRARY:
+                options["library_dir"] = self.music_library_dir
             self._providers[key] = registry.create(kind, pid, **options)
         return self._providers[key]
+
+    @property
+    def music_library_dir(self) -> Path:
+        """The user's licensed music folder (roadmap 1.13)."""
+        return storage.resolve_music_library_dir(self.data_dir)
 
     def licenses(self) -> dict[str, licensing.LicenseEntry]:
         return licensing.load_registry(self.root / "registry" / "licenses.toml")
@@ -627,10 +635,46 @@ def _video_inputs(ws: Workspace, job_id: str) -> list[Path]:
 
 MUSIC_FILE = "music/background.wav"
 NO_MUSIC = "none"
+MUSIC_SYNTH = "music-synth-builtin"
+MUSIC_LIBRARY = "music-library-local"
+MUSIC_SOURCES = {"synth": MUSIC_SYNTH, "library": MUSIC_LIBRARY}
 
 
-def music_moods(ws: Workspace) -> list[dict[str, str]]:
-    return [{"id": i, "label": label} for i, label in ws.provider(ProviderKind.MUSIC).moods()]
+def music_source_id(ws: Workspace, source: str | None) -> str:
+    """Provider id for a music source name ("synth", "library", a provider id, None = profile)."""
+    if not source:
+        return ws.profile.providers[ProviderKind.MUSIC]
+    pid = MUSIC_SOURCES.get(source, source)
+    if pid not in MUSIC_SOURCES.values():
+        raise ValueError(f"nguồn nhạc không hợp lệ: {source} (synth | library)")
+    return pid
+
+
+def music_library_tracks(ws: Workspace) -> list[music_library.Track]:
+    return music_library.scan(ws.music_library_dir)
+
+
+def write_track_sheet(ws: Workspace, audio_name: str) -> Path:
+    """Create a license sheet to fill in for a track of the library (never overwrites)."""
+    audio = ws.music_library_dir / Path(audio_name).name
+    if not audio.is_file():
+        raise FileNotFoundError(f"không thấy bài {audio.name} trong {ws.music_library_dir}")
+    sheet = music_library.sheet_path(audio)
+    if sheet.exists():
+        raise FileExistsError(f"đã có phiếu {sheet.name}")
+    sheet.write_text(music_library.sheet_template(audio.name), encoding="utf-8")
+    return sheet
+
+
+def music_moods(ws: Workspace, source: str | None = None) -> list[dict[str, str]]:
+    provider = ws.provider(ProviderKind.MUSIC, music_source_id(ws, source))
+    return [{"id": i, "label": label} for i, label in provider.moods()]
+
+
+def music_settings_default_source(ws: Workspace) -> str:
+    """ "synth" or "library": the profile's music source as a source name."""
+    pid = ws.profile.providers[ProviderKind.MUSIC]
+    return next((k for k, v in MUSIC_SOURCES.items() if v == pid), "synth")
 
 
 def music_settings(ws: Workspace, job_id: str) -> dict[str, Any]:
@@ -642,6 +686,7 @@ def music_settings(ws: Workspace, job_id: str) -> dict[str, Any]:
     saved = job.get("music") or {}
     if saved.get("mood"):
         cfg["mood"] = saved["mood"]
+    cfg["source"] = saved.get("source") or music_settings_default_source(ws)
     return cfg
 
 
@@ -651,9 +696,11 @@ def make_music(
     mood: str | None = None,
     duration_s: float | None = None,
     force: bool = False,
+    source: str | None = None,
 ) -> dict[str, Any]:
     """Write music/background.wav for the job (template mood unless `mood` is given).
-    mood="none" turns music off for the job. Reuses the file if mood and length still fit."""
+    mood="none" turns music off for the job. Reuses the file if mood, source and length still
+    fit. source: "synth" | "library" | None = the job's last choice, else the profile's."""
     job = ws.store.get(job_id)
     folder = ws.store.folder(job_id)
     mood = mood or music_settings(ws, job_id)["mood"]
@@ -669,28 +716,46 @@ def make_music(
             duration_s = script.total_duration_s
         else:
             raise MissingStepError("chưa biết độ dài video — làm giọng đọc ở tab ② trước")
-    provider_id = ws.profile.providers[ProviderKind.MUSIC]
-    path = folder / MUSIC_FILE
     saved = job.get("music") or {}
+    provider_id = music_source_id(ws, source or saved.get("source"))
+    path = folder / MUSIC_FILE
+    track_ok = provider_id != MUSIC_LIBRARY or (
+        (saved.get("track") or {}).get("file")
+        and (ws.music_library_dir / saved["track"]["file"]).is_file()
+    )
     if (
         not force
         and path.is_file()
         and saved.get("mood") == mood
         and saved.get("provider") == provider_id
         and saved.get("duration_s", 0) >= duration_s
+        and track_ok
     ):
         return saved
-    source = ws.provider(ProviderKind.MUSIC)
+    music = ws.provider(ProviderKind.MUSIC, provider_id)
     started = time.perf_counter()
+    track = None
+    if provider_id == MUSIC_LIBRARY:
+        # same job + mood -> same track; force (= "đổi bài") picks with a new seed
+        seed = job_id if not force else f"{job_id}:{time.time_ns()}"
+        track = music.choose(mood, seed)
     # a little longer than needed; the composer fades it out at the video's end
-    source.pick(mood, round(duration_s + 1.0, 2), path)
+    if track is not None:
+        music.pick(mood, round(duration_s + 1.0, 2), path, track=track)
+    else:
+        music.pick(mood, round(duration_s + 1.0, 2), path)
     info = {
         "mood": mood,
         "provider": provider_id,
+        "source": next(k for k, v in MUSIC_SOURCES.items() if v == provider_id)
+        if provider_id in MUSIC_SOURCES.values()
+        else provider_id,
         "file": MUSIC_FILE,
         "duration_s": round(duration_s + 1.0, 2),
         "elapsed_s": round(time.perf_counter() - started, 2),
     }
+    if track is not None:
+        info["track"] = track.to_dict()
     ws.store.update(job_id, music=info)
     return info
 
@@ -720,7 +785,11 @@ def video_status(ws: Workspace, job_id: str) -> dict[str, Any]:
 
 
 def make_video(
-    ws: Workspace, job_id: str, quality: str = "final", mood: str | None = None
+    ws: Workspace,
+    job_id: str,
+    quality: str = "final",
+    mood: str | None = None,
+    music_source: str | None = None,
 ) -> dict[str, Any]:
     """Compose images + narration + karaoke subtitles + background music into
     video/<quality>.mp4. mood=None keeps the job's music choice (template default),
@@ -759,7 +828,7 @@ def make_video(
     ass_path.write_text(subtitles.to_ass(cues, words, rs.width, rs.height), encoding="utf-8")
 
     total = round(shots[-1].end_s - shots[0].start_s, 3)
-    music_info = make_music(ws, job_id, mood, duration_s=total)
+    music_info = make_music(ws, job_id, mood, duration_s=total, source=music_source)
     mix = None
     if music_info.get("mood") != NO_MUSIC:
         mix = composition.MusicMix(
@@ -781,6 +850,7 @@ def make_video(
         "elapsed_s": round(time.perf_counter() - started, 2),
         "music": music_info.get("mood"),
         "music_provider": music_info.get("provider"),
+        "music_track": (music_info.get("track") or {}).get("file"),
         "size_bytes": out.stat().st_size,
         "provider": ws.profile.providers[ProviderKind.COMPOSER],
         "scenes": len(shots),
@@ -834,7 +904,13 @@ def used_components(
     for provider_id, keys in scenes.items():
         out.append(used("images", provider_id, "cảnh " + ", ".join(keys)))
     if video.get("music") not in (None, NO_MUSIC) and video.get("music_provider"):
-        out.append(used("music", video["music_provider"], video["music"]))
+        track = (job.get("music") or {}).get("track")
+        if video["music_provider"] == MUSIC_LIBRARY and track:
+            out.append(
+                used("music", music_library.COMPONENT_PREFIX + track["file"], video["music"])
+            )
+        else:
+            out.append(used("music", video["music_provider"], video["music"]))
     out.append(used("font", FONT_COMPONENT))
     out.append(
         used("composer", video.get("provider") or ws.profile.providers[ProviderKind.COMPOSER])
@@ -849,7 +925,28 @@ def write_video_rights(
     ws: Workspace, job_id: str, quality: str, video: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     """Compute the video's usage-rights label (SPEC §4) and save it next to the video."""
-    data = rights.video_rights(used_components(ws, job_id, quality, video), ws.licenses())
+    entries = ws.licenses()
+    track_data = (ws.store.get(job_id).get("music") or {}).get("track")
+    track = None
+    if track_data:
+        fields = {
+            k: v for k, v in track_data.items() if k in music_library.Track.__dataclass_fields__
+        }
+        fields["moods"], fields["problems"] = tuple(fields.get("moods", ())), ()
+        track = music_library.Track(**fields)
+        entries[track.component_id] = music_library.license_entry(track)
+    data = rights.video_rights(used_components(ws, job_id, quality, video), entries)
+    if track and any(c["id"] == track.component_id for c in data["components"]):
+        if not (track.source_url and track.checked_on) and track.commercial != "conditional":
+            data["warnings"].append(
+                f"Nhạc «{track.title or track.file}»: phiếu chưa ghi nguồn hoặc ngày kiểm tra "
+                "giấy phép — chưa xác minh"
+            )
+        if track.content_id:
+            data["warnings"].append(
+                f"Nhạc «{track.title or track.file}» có đăng ký Content ID: video có thể bị "
+                "nhận bản quyền hoặc chia doanh thu"
+            )
     data = {
         "job_id": job_id,
         "video": VIDEO_FILES[quality],
@@ -897,6 +994,7 @@ class MakeOptions:
     images: str = "auto"  # auto | ai | placeholder
     quality: str = "final"
     music: str | None = None  # mood id, "none", or None = template mood
+    music_source: str | None = None  # "synth" | "library" | None = job's choice / profile
 
 
 class _Run:
@@ -1084,12 +1182,15 @@ def make_all(
 
         done = pipeline_done(ws, job_id, opts.quality)
         existing = video_status(ws, job_id).get(opts.quality) or {}
-        if done["video"] and opts.music in (None, existing.get("music")):
+        same_source = opts.music_source is None or music_source_id(
+            ws, opts.music_source
+        ) == existing.get("music_provider")
+        if done["video"] and opts.music in (None, existing.get("music")) and same_source:
             run.skip("video")
             video = {**existing, "path": VIDEO_FILES[opts.quality]}
         else:
             t0 = run.begin("video")
-            video = make_video(ws, job_id, opts.quality, opts.music)
+            video = make_video(ws, job_id, opts.quality, opts.music, opts.music_source)
             run.done("video", t0)
     except BaseException as exc:
         run.fail(exc)

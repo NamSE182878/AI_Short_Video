@@ -30,6 +30,7 @@ from typing import Any
 from shortvid.core.contracts import Scene, Script, VideoRequest
 
 ENV_DATA_DIR = "SHORTVID_DATA_DIR"
+ENV_MUSIC_LIBRARY_DIR = "SHORTVID_MUSIC_LIBRARY"
 ENV_MODELS_DIR = "SHORTVID_MODELS_DIR"
 
 
@@ -48,6 +49,14 @@ def resolve_data_dir(project_root: Path | None = None) -> Path:
     if project_root is not None:
         return project_root / "data"
     return user_data_dir()
+
+
+def resolve_music_library_dir(data_dir: Path) -> Path:
+    """The user's licensed music folder (roadmap 1.13): env SHORTVID_MUSIC_LIBRARY, else
+    <data dir>/music-library."""
+    if env := os.environ.get(ENV_MUSIC_LIBRARY_DIR):
+        return Path(env).expanduser().resolve()
+    return data_dir / "music-library"
 
 
 def resolve_models_dir(project_root: Path | None = None) -> Path:

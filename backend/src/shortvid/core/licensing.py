@@ -39,6 +39,7 @@ class LicenseEntry:
     notes: str = ""
     user_note: str = ""  # plain Vietnamese explanation shown in the UI (SPEC §4)
     test_only: bool = False  # stand-in for tests: videos made with it must never be published
+    credit: str = ""  # exact attribution text to show, when the license gives one
 
 
 @dataclass(frozen=True)
