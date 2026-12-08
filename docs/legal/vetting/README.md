@@ -10,6 +10,8 @@ Tạo bằng skill `/vet-repo`. Commit ghim (pin) phải khớp với `.claude/s
 |---|---|---|---|
 | ollama/ollama (+ Qwen3) | OK sau review | yes | [link](ollama__ollama.md) |
 | SYSTRAN/faster-whisper | OK | yes | [link](SYSTRAN__faster-whisper.md) |
+| SYSTRAN/faster-whisper 1.2.1 + `Systran/faster-whisper-small` (quét lại khi cài) | OK | yes (MIT) | [link](SYSTRAN__faster-whisper-2026-12-08.md) |
+| OpenNMT/CTranslate2 4.9.2 (runtime của faster-whisper) | OK | yes (MIT) | [link](OpenNMT__CTranslate2.md) |
 | hexgrad/kokoro | OK | yes (espeak-ng GPL → tiến trình riêng) | [link](hexgrad__kokoro.md) |
 | pnnbao97/VieNeu-TTS | OK | **conditional — chưa được phép** | [link](pnnbao97__VieNeu-TTS.md) |
 | pnnbao97/VieNeu-TTS **v3 Turbo** (gói `vieneu` 3.8.7) + MOSS-Audio-Tokenizer-Nano | OK | conditional — **tác giả ghi rõ được dùng thương mại** giọng có sẵn + audio tạo ra; dữ liệu huấn luyện không công khai | [link](pnnbao97__VieNeu-TTS-v3.md) |

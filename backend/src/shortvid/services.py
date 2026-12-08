@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from shortvid import providers
-from shortvid.core import config, licensing, script_check, storage
-from shortvid.core.contracts import Script, VideoRequest
+from shortvid.core import config, licensing, script_check, storage, subtitles
+from shortvid.core.contracts import Script, VideoRequest, WordTiming
 from shortvid.core.providers import ProviderKind, ScriptWriter, SpeechSynthesizer, VoiceInfo
 from shortvid.core.registry import registry
 
@@ -44,7 +44,7 @@ class Workspace:
         key = (kind, pid)
         if key not in self._providers:
             options: dict[str, Any] = {}
-            if kind is ProviderKind.TTS:
+            if kind in (ProviderKind.TTS, ProviderKind.ASR):
                 options["models_dir"] = self.models_dir
             self._providers[key] = registry.create(kind, pid, **options)
         return self._providers[key]
@@ -277,6 +277,8 @@ def synthesize_job(
         ws.store.save_script(job_id, script)  # persist progress after every scene
 
     stages = [s for s in job.get("completed_stages", []) if s != "tts"] + ["tts"]
+    if generated:  # new audio -> later stages (subtitles, video) must be redone
+        stages = [s for s in stages if s in ("script", "tts")]
     ws.store.update(
         job_id,
         status="audio_ready",
@@ -291,3 +293,121 @@ def synthesize_job(
         },
     )
     return script
+
+
+# ---------------------------------------------------------------- subtitles (roadmap 1.4)
+
+ESTIMATE_ASR = "align-estimate"
+
+
+def concat_wavs(paths: list[Path], out: Path) -> float:
+    """Join same-format PCM WAV files (one per scene) into one file; returns its duration."""
+    import wave
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    params = None
+    with wave.open(str(out), "wb") as dst:
+        for path in paths:
+            with wave.open(str(path), "rb") as src:
+                p = src.getparams()
+                if params is None:
+                    params = p
+                    dst.setparams(p)
+                elif (p.nchannels, p.sampwidth, p.framerate) != (
+                    params.nchannels,
+                    params.sampwidth,
+                    params.framerate,
+                ):
+                    raise ValueError(f"audio format differs: {path}")
+                dst.writeframes(src.readframes(src.getnframes()))
+    return subtitles.wav_duration(out)
+
+
+def make_subtitles(ws: Workspace, job_id: str, method: str = "auto") -> dict[str, Any]:
+    """Word-timed subtitles for a job whose scenes already have audio (step 1.3).
+
+    method: "auto" (profile ASR, falls back to estimate if it is unavailable),
+    "whisper" (profile ASR, no fallback) or "estimate" (no model).
+    Writes subtitles.json, subtitles.srt and audio/full.wav (all scenes joined).
+    """
+    script = ws.store.load_script(job_id)
+    if script is None or any(s.audio_path is None for s in script.scenes):
+        raise FileNotFoundError(f"job {job_id} needs audio for every scene first (step 1.3)")
+    job = ws.store.get(job_id)
+    template = ws.template(job["request"].get("template", "default"))
+    sub_cfg = template.get("subtitles", {})
+    words_per_cue = int(sub_cfg.get("words_per_cue", 3))
+    max_chars = int(sub_cfg.get("max_chars", subtitles.DEFAULT_MAX_CHARS))
+    language = job["request"].get("language", "vi")
+
+    audio_files = [
+        ws.store.path_in_job(job_id, scene.audio_path.as_posix()) for scene in script.scenes
+    ]
+
+    def run(aligner: Any) -> tuple[list[WordTiming], list[Any], list[dict[str, Any]]]:
+        all_words: list[WordTiming] = []
+        cues: list[Any] = []
+        scenes_out: list[dict[str, Any]] = []
+        offset = 0.0
+        for scene, audio in zip(script.scenes, audio_files, strict=True):
+            duration = subtitles.wav_duration(audio)
+            words = subtitles.shift(aligner.align(audio, scene.narration, language), offset)
+            all_words.extend(words)
+            cues.extend(subtitles.group_cues(words, words_per_cue, max_chars))
+            scenes_out.append(
+                {
+                    "index": scene.index,
+                    "start_s": round(offset, 3),
+                    "end_s": round(offset + duration, 3),
+                }
+            )
+            offset += duration
+        return all_words, cues, scenes_out
+
+    asr_id = ESTIMATE_ASR if method == "estimate" else ws.profile.providers[ProviderKind.ASR]
+    fallback_reason = None
+    started = time.perf_counter()
+    try:
+        all_words, cues, scenes_out = run(ws.provider(ProviderKind.ASR, asr_id))
+    except Exception as exc:
+        if method != "auto" or asr_id == ESTIMATE_ASR:
+            raise
+        # Whisper missing or broken: redo every scene with the model-free estimate so the
+        # whole video uses one method.
+        fallback_reason = str(exc)
+        asr_id = ESTIMATE_ASR
+        all_words, cues, scenes_out = run(ws.provider(ProviderKind.ASR, asr_id))
+
+    full = ws.store.path_in_job(job_id, "audio/full.wav")
+    total = concat_wavs(audio_files, full)
+    elapsed = round(time.perf_counter() - started, 2)
+    data = {
+        "method": "estimate" if asr_id == ESTIMATE_ASR else "whisper",
+        "provider": asr_id,
+        "fallback_reason": fallback_reason,
+        "duration_s": round(total, 3),
+        "elapsed_s": elapsed,
+        "scenes": scenes_out,
+        "words": [{"text": w.text, "start_s": w.start_s, "end_s": w.end_s} for w in all_words],
+        "cues": [{"start_s": c.start_s, "end_s": c.end_s, "text": c.text} for c in cues],
+    }
+    folder = ws.store.folder(job_id)
+    storage.write_json(folder / "subtitles.json", data)
+    # SRT uses CRLF line endings on every OS (most compatible with players/editors).
+    (folder / "subtitles.srt").write_text(subtitles.to_srt(cues), encoding="utf-8", newline="\r\n")
+
+    stages = [s for s in job.get("completed_stages", []) if s != "subtitles"] + ["subtitles"]
+    ws.store.update(
+        job_id,
+        status="subtitles_ready",
+        completed_stages=stages,
+        subtitles={k: data[k] for k in ("method", "provider", "fallback_reason", "elapsed_s")},
+    )
+    return data
+
+
+def load_subtitles(ws: Workspace, job_id: str) -> dict[str, Any] | None:
+    import json
+
+    path = ws.store.folder(job_id) / "subtitles.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None

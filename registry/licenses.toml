@@ -299,3 +299,48 @@ license = "MIT / BSD-3-Clause / PSF-2.0 / Apache-2.0"
 commercial = "yes"
 source = "https://github.com/fastapi/fastapi"
 notes = "Optional group `api` in backend/pyproject.toml. Dev-only: httpx/httpcore (BSD-3), certifi (MPL-2.0, unmodified, not shipped)."
+
+# ================================================================ subtitles / ASR (roadmap 1.4, 2026-12-08)
+
+[components.shortvid-builtin]
+kind = "runtime"
+name = "ShortVid built-in code (e.g. align-estimate)"
+license = "Proprietary (own code)"
+commercial = "yes"
+notes = "Our own code, no third-party model or data."
+user_note = "Mã của chính ứng dụng, không dùng model bên ngoài."
+
+[components.faster-whisper-small]
+kind = "asr"
+name = "Whisper small, CTranslate2 conversion (Systran/faster-whisper-small)"
+license = "MIT"
+commercial = "yes"
+source = "https://huggingface.co/Systran/faster-whisper-small"
+notes = "Report: docs/legal/vetting/SYSTRAN__faster-whisper-2026-12-08.md. Converted from openai/whisper-small (MIT). Used only for word timings; displayed text comes from the script."
+user_note = "Whisper (MIT) chỉ dùng để lấy thời gian từng chữ: được dùng thương mại."
+
+[components.faster-whisper-large-v3-turbo]
+kind = "asr"
+name = "Whisper large-v3-turbo, CTranslate2 conversion (deepdml/faster-whisper-large-v3-turbo-ct2)"
+license = "MIT"
+commercial = "yes"
+source = "https://huggingface.co/deepdml/faster-whisper-large-v3-turbo-ct2"
+notes = "Community conversion of openai/whisper-large-v3-turbo (MIT); vetted with the faster-whisper report. Not downloaded yet (pro profile)."
+user_note = "Whisper (MIT): được dùng thương mại."
+
+[components.ctranslate2]
+kind = "runtime"
+name = "CTranslate2 inference engine"
+license = "MIT"
+commercial = "yes"
+source = "https://github.com/OpenNMT/CTranslate2"
+notes = "Report: docs/legal/vetting/OpenNMT__CTranslate2.md. Dependency of faster-whisper."
+
+[components.pyav-ffmpeg]
+kind = "runtime"
+name = "PyAV wheel 19.x with bundled FFmpeg DLLs (dependency of faster-whisper)"
+license = "BSD-3-Clause (PyAV) + FFmpeg LGPL-3.0+ + bundled libx264/libx265 (GPL-2.0+)"
+commercial = "conditional"
+source = "https://github.com/PyAV-Org/PyAV"
+notes = "Checked 2026-12-08: av.library_meta says LGPLv3 but the wheel ships libx264/libx265 DLLs (GPL) and H.264/H.265 encoders (patents). We never call av at runtime (audio decoded with soundfile). Before distribution (roadmap 5.0): ship an LGPL-only PyAV build or strip the encoder DLLs."
+

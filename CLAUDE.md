@@ -40,10 +40,11 @@ messages and code comments are in English; user-facing docs (`docs/`) are in Vie
 ## Commands (run from `backend/`)
 
 ```
-uv sync --extra dev --extra api --extra tts-vieneu   # .venv (Python 3.12) from uv.lock
+uv sync --extra dev --extra api --extra tts-vieneu --extra asr-whisper   # .venv (Python 3.12)
 uv run shortvid serve                          # playground UI + API at http://127.0.0.1:8000
 uv run shortvid script "ý tưởng"               # idea -> script (Ollama), saved to data/jobs/
 uv run shortvid tts --job <job_id> --voice "Mai Anh"   # read a job's script (VieNeu, CPU)
+uv run shortvid subtitles --job <job_id>       # word-timed subtitles (faster-whisper, CPU)
 uv run pytest                                  # unit tests (no GPU/network)
 uv run pytest -m integration                   # against real local models; skips if missing
 uv run ruff check . ; uv run ruff format .     # lint + format

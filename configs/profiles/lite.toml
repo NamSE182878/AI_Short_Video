@@ -3,12 +3,12 @@ description = "Máy không có GPU rời: LLM nhỏ, ảnh kho + hiệu ứng ch
 min_vram_gb = 0
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "ctranslate2", "pyav-ffmpeg", "shortvid-builtin", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-4b"
 tts = "vieneu-tts-v3-turbo"
-asr = "whisper-small"
+asr = "faster-whisper-small"
 image = "stock-pexels"
 music = "music-library-local"
 composer = "ffmpeg-gpl-build"

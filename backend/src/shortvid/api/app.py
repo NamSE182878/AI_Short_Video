@@ -6,6 +6,7 @@ import json
 import os
 import urllib.request
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -15,6 +16,7 @@ from pydantic import BaseModel, Field
 from shortvid import __version__, services
 from shortvid.core import script_check, storage
 from shortvid.core.providers import ProviderKind
+from shortvid.providers.asr_whisper import ASRUnavailableError
 from shortvid.providers.llm_ollama import DEFAULT_HOST, OllamaError
 from shortvid.providers.tts_vieneu import TTSUnavailableError
 
@@ -29,6 +31,10 @@ class TTSIn(BaseModel):
 class JobTTSIn(BaseModel):
     voice: str | None = None
     force: bool = False
+
+
+class SubtitlesIn(BaseModel):
+    method: Literal["auto", "whisper", "estimate"] = "auto"
 
 
 class ScriptIn(BaseModel):
@@ -122,6 +128,13 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
                     scene["audio_url"] = media_url(folder / scene["audio_path"])
             data["total_duration_s"] = script.total_duration_s
         job["script"] = data
+        folder = ws.store.folder(job_id)
+        subs = services.load_subtitles(ws, job_id)
+        if subs is not None:
+            subs["srt_url"] = media_url(folder / "subtitles.srt")
+            subs["audio_url"] = media_url(folder / "audio" / "full.wav")
+            subs["stale"] = "subtitles" not in job.get("completed_stages", [])
+        job["subtitles_data"] = subs
         return job
 
     @app.get("/api/tts/voices")
@@ -161,6 +174,21 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             raise HTTPException(404, str(exc)) from exc
         except TTSUnavailableError as exc:
             raise HTTPException(503, str(exc)) from exc
+
+    @app.post("/api/jobs/{job_id}/subtitles")
+    def job_subtitles(job_id: str, body: SubtitlesIn) -> dict:
+        try:
+            services.make_subtitles(ws, job_id, body.method)
+            return job_view(job_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ASRUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+
+    @app.get("/api/asr")
+    def asr_info() -> dict:
+        asr_id = ws.profile.providers.get(ProviderKind.ASR)
+        return {"provider": asr_id, "rights": ws.rights(asr_id) if asr_id else None}
 
     ws.data_dir.mkdir(parents=True, exist_ok=True)
     # Generated audio/video. Server listens on 127.0.0.1 only (see `shortvid serve`).

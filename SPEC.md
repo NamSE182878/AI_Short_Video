@@ -121,3 +121,17 @@ Yêu cầu cho bản desktop:
 - Hiện nhãn quyền sử dụng của giọng và lý do (theo sổ giấy phép).
 - Chạy được không cần GPU (đường ONNX/CPU); 45 giây audio tạo xong dưới 60 giây trên máy dev.
 - Thiếu gói/model → báo lỗi dễ hiểu kèm lệnh cài, không làm sập server.
+
+### 1.4 Phụ đề khớp giọng đọc ✅
+
+- Từ một job đã có audio (bước 1.3): tạo phụ đề có **thời gian từng từ**, dùng đúng chữ của
+  kịch bản (không dùng chữ ASR nghe ra), chia thành dòng ngắn theo `words_per_cue` của mẫu.
+- Lưu `subtitles.json` (từng từ + từng dòng) và `subtitles.srt` trong thư mục job; thời gian
+  tính trên **toàn video** (cảnh sau nối tiếp cảnh trước).
+- Sai lệch thời gian mỗi dòng so với giọng đọc ≤ 0,3 giây (kiểm bằng tai trên giao diện + test
+  tích hợp: thời điểm bắt đầu/kết thúc dòng nằm trong audio của cảnh).
+- Có 2 cách căn: **Whisper** (chính xác, cần model) và **ước lượng** theo độ dài chữ (không
+  cần tải gì, dùng khi thiếu model) — giao diện ghi rõ đang dùng cách nào.
+- Dùng được từ CLI (`shortvid subtitles --job`) và tab ③ Phụ đề: phát audio, chữ đang đọc được
+  tô sáng theo thời gian thật (karaoke), tải file `.srt`.
+- Chạy được không cần GPU; kịch bản 45 giây căn xong dưới 30 giây trên máy dev.

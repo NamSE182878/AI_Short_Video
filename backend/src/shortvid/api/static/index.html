@@ -55,6 +55,15 @@
   #jobs li .t { color: var(--muted); font-size: 11px; }
   .actions { display: flex; gap: 8px; margin-top: 12px; }
   .inline { display: flex; gap: 8px; align-items: center; } .inline input { width: auto; }
+  .stage { background: #000; border-radius: 12px; min-height: 160px; display: grid; place-items: center; padding: 20px; margin: 10px 0; }
+  .karaoke { font: 700 26px/1.35 "Be Vietnam Pro", system-ui, sans-serif; text-align: center; color: #fff; text-shadow: 0 2px 6px #000; }
+  .karaoke span { transition: color .08s; color: #ffffff88; }
+  .karaoke span.done { color: #fff; }
+  .karaoke span.now { color: #ffd84d; }
+  .cues { list-style: none; padding: 0; margin: 0; max-height: 70vh; overflow: auto; font-size: 13px; }
+  .cues li { padding: 5px 8px; border-radius: 6px; cursor: pointer; display: grid; grid-template-columns: 74px 1fr; gap: 6px; }
+  .cues li:hover { background: var(--bg); } .cues li.now { background: #ffd84d22; color: #ffd84d; }
+  .cues li .t { color: var(--muted); font-variant-numeric: tabular-nums; }
   .actions button.primary { background: var(--accent); color: #fff; border: 0; padding: 11px; font: 600 15px system-ui; width: 100%; }
   audio { width: 100%; margin-top: 6px; height: 36px; }
   .rights-title { font-size: 15px; margin: 6px 0; }
@@ -67,7 +76,7 @@
   <nav>
     <button class="active" data-tab="script">① Kịch bản</button>
     <button data-tab="tts">② Giọng đọc</button>
-    <button disabled>③ Phụ đề<small>sắp có</small></button>
+    <button data-tab="subs">③ Phụ đề</button>
     <button disabled>④ Ảnh<small>sắp có</small></button>
     <button disabled>⑤ Ghép video<small>sắp có</small></button>
   </nav>
@@ -98,6 +107,33 @@
     <h2>Lịch sử</h2>
     <ul id="jobs"></ul>
     <div class="hint" id="datadir"></div>
+  </section>
+</main>
+
+<main id="tab-subs" hidden>
+  <section>
+    <h2>Tạo phụ đề</h2>
+    <label for="subJob">Chọn kịch bản đã có giọng đọc 🔊</label>
+    <select id="subJob"></select>
+    <label for="subMethod">Cách căn thời gian</label>
+    <select id="subMethod">
+      <option value="auto">Tự động (Whisper, thiếu thì ước lượng)</option>
+      <option value="whisper">Whisper — chính xác</option>
+      <option value="estimate">Ước lượng — không cần model</option>
+    </select>
+    <button class="primary" id="subGo">Tạo phụ đề</button>
+    <div class="hint">Chữ hiển thị luôn lấy từ kịch bản; Whisper chỉ dùng để lấy thời gian từng chữ.</div>
+    <div class="hint" id="asrRights"></div>
+  </section>
+
+  <section>
+    <h2>Xem thử</h2>
+    <div id="subOut"><div class="empty">Chọn kịch bản rồi bấm "Tạo phụ đề".</div></div>
+  </section>
+
+  <section>
+    <h2>Các dòng phụ đề</h2>
+    <ul id="cueList" class="cues"></ul>
   </section>
 </main>
 
@@ -235,6 +271,7 @@ function showTab(name) {
   document.querySelectorAll("nav button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll("main").forEach((m) => { m.hidden = m.id !== "tab-" + name; });
   if (name === "tts") loadTts();
+  if (name === "subs") loadSubs();
 }
 document.querySelectorAll("nav button[data-tab]").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
 
@@ -333,6 +370,89 @@ $("jobTtsGo").onclick = async () => {
     renderJobAudio(job); loadJobs();
   } catch (err) { $("jobTtsOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
   finally { done("Đọc toàn bộ kịch bản"); }
+};
+
+// ------------------------------------------------------------------ subtitles (1.4)
+let subWords = [], subCues = [], rafId = null;
+
+async function loadSubs() {
+  const jobs = (await api("/api/jobs")).filter((j) => (j.completed_stages || []).includes("tts"));
+  const keep = $("subJob").value;
+  $("subJob").innerHTML = jobs.length
+    ? jobs.map((j) => `<option value="${esc(j.job_id)}">${esc(j.request.idea).slice(0, 50)} · ${esc(j.created_at.slice(5, 16).replace("T", " "))}${(j.completed_stages || []).includes("subtitles") ? " 💬" : ""}</option>`).join("")
+    : `<option value="">Chưa có kịch bản nào có giọng đọc — làm ở tab ②</option>`;
+  if (keep) $("subJob").value = keep;
+  if ($("subJob").value) showSubs($("subJob").value);
+  try {
+    const a = await api("/api/asr"); const rt = a.rights || {};
+    const [txt, cls] = RIGHTS[rt.label] || RIGHTS.test;
+    $("asrRights").innerHTML = `Quyền sử dụng: <span class="badge ${cls}">${txt}</span> ${esc(rt.user_note || "")}`;
+  } catch { /* ignore */ }
+}
+$("subJob").onchange = () => $("subJob").value && showSubs($("subJob").value);
+
+async function showSubs(jobId) {
+  try { renderSubs(await api(`/api/jobs/${jobId}`)); }
+  catch (err) { $("subOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+
+const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, "0")}`;
+
+function renderSubs(job) {
+  const d = job.subtitles_data;
+  cancelAnimationFrame(rafId);
+  if (!d) {
+    $("subOut").innerHTML = `<div class="empty">Chưa có phụ đề. Bấm "Tạo phụ đề".</div>`; $("cueList").innerHTML = "";
+    return;
+  }
+  subWords = d.words; subCues = d.cues;
+  const method = d.method === "whisper"
+    ? `<span class="badge green">Whisper</span>` : `<span class="badge warn">Ước lượng</span>`;
+  const fb = d.fallback_reason ? `<div class="hint">Không dùng được Whisper nên đã ước lượng: ${esc(d.fallback_reason)}</div>` : "";
+  const stale = d.stale ? `<div class="check blk">⚠ Giọng đọc đã thay đổi sau khi tạo phụ đề — hãy tạo lại.</div>` : "";
+  $("subOut").innerHTML = `${stale}
+    <div class="check">${method} ${subCues.length} dòng · ${d.duration_s.toFixed(1)}s audio · căn trong ${d.elapsed_s}s</div>${fb}
+    <div class="stage"><div class="karaoke" id="karaoke">▶ Bấm phát để xem phụ đề chạy</div></div>
+    <audio id="subAudio" controls src="${esc(d.audio_url)}?v=${Date.now()}"></audio>
+    <div class="actions"><a href="${esc(d.srt_url)}" download><button>⬇ Tải file .srt</button></a></div>`;
+  $("cueList").innerHTML = subCues.map((c, i) =>
+    `<li data-i="${i}"><span class="t">${fmt(c.start_s)}</span><span>${esc(c.text)}</span></li>`).join("");
+  const audio = $("subAudio");
+  const tick = () => { paintKaraoke(audio.currentTime); rafId = requestAnimationFrame(tick); };
+  audio.onplay = () => { cancelAnimationFrame(rafId); tick(); };
+  audio.onpause = audio.onended = () => cancelAnimationFrame(rafId);
+  audio.onseeked = () => paintKaraoke(audio.currentTime);
+  $("cueList").onclick = (e) => {
+    const li = e.target.closest("li[data-i]"); if (!li) return;
+    audio.currentTime = subCues[li.dataset.i].start_s + 0.01; audio.play();
+  };
+}
+
+let lastCue = -1;
+function paintKaraoke(t) {
+  const i = subCues.findIndex((c, k) => t >= c.start_s && t < (subCues[k + 1] ? subCues[k + 1].start_s : c.end_s + 0.5));
+  const box = $("karaoke"); if (!box) return;
+  if (i < 0) { box.textContent = ""; lastCue = -1; return; }
+  const c = subCues[i];
+  const words = subWords.filter((w) => w.start_s >= c.start_s - 0.001 && w.end_s <= c.end_s + 0.001);
+  box.innerHTML = words.map((w) =>
+    `<span class="${t >= w.end_s ? "done" : t >= w.start_s ? "now" : ""}">${esc(w.text)}</span>`).join(" ");
+  if (i !== lastCue) {
+    document.querySelectorAll("#cueList li").forEach((li) => li.classList.toggle("now", Number(li.dataset.i) === i));
+    const li = document.querySelector(`#cueList li[data-i="${i}"]`); if (li) li.scrollIntoView({ block: "nearest" });
+    lastCue = i;
+  }
+}
+
+$("subGo").onclick = async () => {
+  const jobId = $("subJob").value; if (!jobId) return;
+  const done = busy($("subGo"), "Đang căn thời gian");
+  try {
+    const job = await api(`/api/jobs/${jobId}/subtitles`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ method: $("subMethod").value }) });
+    renderSubs(job);
+  } catch (err) { $("subOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+  finally { done("Tạo phụ đề"); }
 };
 
 loadStatus(); loadOptions(); loadJobs();

@@ -111,6 +111,23 @@ def _cmd_tts(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_subtitles(args: argparse.Namespace) -> int:
+    from shortvid import services
+
+    ws = services.Workspace.open(args.profile)
+    try:
+        data = services.make_subtitles(ws, args.job, args.method)
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    for cue in data["cues"]:
+        print(f"{cue['start_s']:7.2f} -> {cue['end_s']:7.2f}  {cue['text']}")
+    note = f" (fallback: {data['fallback_reason']})" if data["fallback_reason"] else ""
+    print(f"method={data['method']}{note} cues={len(data['cues'])} in {data['elapsed_s']}s")
+    print(f"-> {ws.store.folder(args.job) / 'subtitles.srt'}")
+    return 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     try:
         import uvicorn
@@ -166,6 +183,12 @@ def build_parser() -> argparse.ArgumentParser:
     tt.add_argument("--tts", help="TTS provider id (default: from profile)")
     tt.add_argument("--profile", default="standard")
     tt.set_defaults(func=_cmd_tts)
+
+    st = sub.add_parser("subtitles", help="word-timed subtitles for a job with audio")
+    st.add_argument("--job", required=True, help="job id (needs audio, see `shortvid tts`)")
+    st.add_argument("--method", choices=["auto", "whisper", "estimate"], default="auto")
+    st.add_argument("--profile", default="standard")
+    st.set_defaults(func=_cmd_subtitles)
 
     sv = sub.add_parser("serve", help="run the HTTP API + playground UI")
     sv.add_argument("--host", default="127.0.0.1")

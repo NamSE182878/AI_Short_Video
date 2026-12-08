@@ -21,7 +21,7 @@
 
 | Thư mục | Chứa gì | Lưu vào đây khi… |
 |---|---|---|
-| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/`, `cli.py`; `tests/` | Viết code backend |
+| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/`, `cli.py`; `tests/` | Viết code backend |
 | `frontend/` | Giao diện (Phase 3) | Viết code UI |
 | `configs/profiles/` | Model nào cho từng bước, theo tier máy | Đổi/thêm model |
 | `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |

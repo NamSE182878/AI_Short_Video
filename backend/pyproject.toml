@@ -20,6 +20,12 @@ api = [
 tts-vieneu = [
     "vieneu>=3.8.7,<4",
 ]
+asr-whisper = [
+    "faster-whisper>=1.2.1,<2",
+    "numpy>=1.26",
+    "soundfile>=0.12",
+    "soxr>=0.5",
+]
 # Added per roadmap step, each one registered in registry/licenses.toml first:
 # llm-ollama = [...]
 # asr-whisper = [...]

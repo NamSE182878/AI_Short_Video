@@ -53,6 +53,15 @@ class SubtitleCue:
     text: str
 
 
+@dataclass(frozen=True)
+class WordTiming:
+    """One spoken word (a Vietnamese syllable) and when it is heard, in seconds."""
+
+    text: str
+    start_s: float
+    end_s: float
+
+
 @dataclass
 class JobContext:
     """Mutable state of one video job. Stages read and write it in order."""

@@ -87,7 +87,7 @@ def script_from_dict(data: dict[str, Any]) -> Script:
     return Script(title=data["title"], scenes=scenes)
 
 
-def _write_json(path: Path, data: Any) -> None:
+def write_json(path: Path, data: Any) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(path)
@@ -104,7 +104,7 @@ class JobStore:
         job_id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
         folder = self.jobs_dir / job_id
         folder.mkdir(parents=True, exist_ok=False)
-        _write_json(
+        write_json(
             folder / "job.json",
             {
                 "job_id": job_id,
@@ -126,7 +126,7 @@ class JobStore:
         path = self.folder(job_id) / "job.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         data.update(fields)
-        _write_json(path, data)
+        write_json(path, data)
         return data
 
     def path_in_job(self, job_id: str, relative: str) -> Path:
@@ -139,7 +139,7 @@ class JobStore:
 
     def save_script(self, job_id: str, script: Script) -> Path:
         path = self.folder(job_id) / "script.json"
-        _write_json(path, script_to_dict(script))
+        write_json(path, script_to_dict(script))
         return path
 
     def load_script(self, job_id: str) -> Script | None:

@@ -50,3 +50,42 @@ def test_real_vieneu_speaks(tmp_path: Path) -> None:
     assert len(tts.list_voices()) >= 10
     duration = tts.synthesize("Xin chào các bạn, chúc ngủ ngon.", "vi", tmp_path / "a.wav")
     assert 1.0 < duration < 10.0
+
+
+def _whisper_installed() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("faster_whisper") is not None
+
+
+@pytest.mark.skipif(
+    not (_vieneu_installed() and _whisper_installed()), reason="vieneu + faster-whisper needed"
+)
+def test_real_whisper_aligns_tts_audio(tmp_path: Path) -> None:
+    """TTS a known text, then check Whisper hears most words and timings make sense."""
+    import difflib
+
+    from shortvid.core import subtitles
+    from shortvid.providers.asr_whisper import FasterWhisperSmall
+    from shortvid.providers.tts_vieneu import VieNeuV3Turbo
+
+    models = storage.resolve_models_dir(ROOT)
+    text = "Tắt đèn trước khi ngủ. Điều này giúp não bộ chuyển sang trạng thái nghỉ ngơi."
+    wav = tmp_path / "a.wav"
+    duration = VieNeuV3Turbo(models_dir=models).synthesize(text, "vi", wav)
+
+    asr = FasterWhisperSmall(models_dir=models)
+    heard = asr.transcribe_words(wav, "vi", hint=text)
+    ratio = difflib.SequenceMatcher(
+        a=[subtitles.normalize(w) for w in text.split()],
+        b=[subtitles.normalize(w.text) for w in heard],
+    ).ratio()
+    assert ratio >= 0.8, (ratio, heard)
+
+    words = asr.align(wav, text, "vi")
+    assert [w.text for w in words] == text.split()
+    assert words[0].start_s < 0.5 and words[-1].end_s > duration - 1.0
+    assert all(a.start_s <= b.start_s for a, b in zip(words, words[1:], strict=False))
+    # sentence pause: "Điều" starts clearly after "ngủ." ends
+    i = text.split().index("ngủ.")
+    assert words[i + 1].start_s - words[i].end_s >= 0.05

@@ -7,7 +7,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
-from shortvid.core.contracts import Scene, Script, SubtitleCue, VideoRequest
+from shortvid.core.contracts import Scene, Script, SubtitleCue, VideoRequest, WordTiming
 
 
 class ProviderKind(StrEnum):
@@ -83,7 +83,10 @@ class VideoGenerator(Provider, Protocol):
 
 
 class Transcriber(Provider, Protocol):
-    def align(self, audio_path: Path, text: str, language: str) -> list[SubtitleCue]: ...
+    def align(self, audio_path: Path, text: str, language: str) -> list[WordTiming]:
+        """Return one WordTiming per whitespace-separated word of `text`, in order, with times
+        relative to the start of audio_path. The words are the script's, not what ASR heard."""
+        ...
 
 
 class MusicSource(Provider, Protocol):

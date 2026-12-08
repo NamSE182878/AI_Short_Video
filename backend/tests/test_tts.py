@@ -122,7 +122,9 @@ def test_provider_reports_missing_package(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_hf_cache_goes_to_models_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.delenv("HF_HUB_CACHE", raising=False)
-    tts_vieneu.configure_hf_cache(tmp_path)
+    from shortvid.providers.hf_cache import configure_hf_cache
+
+    configure_hf_cache(tmp_path)
     import os
 
     assert os.environ["HF_HUB_CACHE"] == str(tmp_path / "huggingface" / "hub")

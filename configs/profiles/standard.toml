@@ -3,12 +3,12 @@ description = "GPU ~8GB VRAM (vd. RTX 4070 Laptop): LLM 8B, sinh ảnh SDXL."
 min_vram_gb = 7.5
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "ctranslate2", "pyav-ffmpeg", "shortvid-builtin", "diffusers", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-8b"
 tts = "vieneu-tts-v3-turbo"
-asr = "whisper-small"
+asr = "faster-whisper-small"
 image = "sdxl-base-1.0"
 music = "music-library-local"
 composer = "ffmpeg-gpl-build"

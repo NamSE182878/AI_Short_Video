@@ -5,6 +5,16 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.4: phụ đề khớp giọng đọc — `core/subtitles.py` (căn chữ kịch bản với thời gian
+  ASR, chia dòng ngắn không để từ cuối câu đứng một mình, xuất SRT), provider `asr_whisper`
+  (faster-whisper small / large-v3-turbo, CPU int8, tự đọc audio bằng soundfile + soxr) và
+  `asr_estimate` (không cần model). Lệnh `shortvid subtitles --job [--method]`, API
+  `/api/jobs/{id}/subtitles`, `/api/asr`, tab ③ Phụ đề (karaoke, bấm dòng để tua, tải .srt).
+  Lưu `subtitles.json`, `subtitles.srt`, `audio/full.wav`; audio mới làm phụ đề cũ bị đánh dấu.
+  Nhóm phụ thuộc `asr-whisper`.
+- Sổ giấy phép: `faster-whisper-small`, `faster-whisper-large-v3-turbo`, `ctranslate2`,
+  `pyav-ffmpeg` (có điều kiện, xử lý ở 5.0), `shortvid-builtin`; báo cáo quét faster-whisper
+  (2026-12-08) và CTranslate2.
 - Bước 1.3: giọng đọc tiếng Việt VieNeu-TTS v3 Turbo (ONNX/CPU, 25 giọng có sẵn) —
   provider `tts_vieneu`, lệnh `shortvid tts` (đoạn chữ, `--job`, `--list-voices`), API
   `/api/tts/voices`, `/api/tts`, `/api/jobs/{id}/tts`, file audio qua `/media/`, tab ② Giọng đọc

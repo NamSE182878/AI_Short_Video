@@ -7,13 +7,13 @@ Vetting + license: docs/legal/vetting/pnnbao97__VieNeu-TTS-v3.md, registry `vien
 
 from __future__ import annotations
 
-import os
 import threading
 from pathlib import Path
 from typing import Any, ClassVar
 
 from shortvid.core.providers import ProviderInfo, ProviderKind, VoiceInfo
 from shortvid.core.registry import register
+from shortvid.providers.hf_cache import configure_hf_cache
 
 INSTALL_HINT = "cd backend; uv sync --extra dev --extra api --extra tts-vieneu"
 DEFAULT_VOICE = "Ngọc Huyền"
@@ -21,14 +21,6 @@ DEFAULT_VOICE = "Ngọc Huyền"
 
 class TTSUnavailableError(RuntimeError):
     """The TTS package or its model is not installed / cannot be loaded."""
-
-
-def configure_hf_cache(models_dir: Path | None) -> None:
-    """Keep Hugging Face downloads inside our models dir (must run before importing vieneu)."""
-    os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
-    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-    if models_dir is not None:
-        os.environ.setdefault("HF_HUB_CACHE", str(models_dir / "huggingface" / "hub"))
 
 
 def _parse_label(label: str) -> tuple[str, bool]:

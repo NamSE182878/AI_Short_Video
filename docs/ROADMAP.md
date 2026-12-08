@@ -32,7 +32,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 1.1 Provider LLM (Ollama) → sinh kịch bản JSON có schema (cảnh, lời thoại, mô tả hình) — *kèm `shortvid script`, `shortvid serve`, API `/api/script`, tab ① Kịch bản, lưu job vào `data/jobs/`*
 - [x] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry); phát hiện chữ lạ ngoài ngôn ngữ đích (đã thấy `qwen3:8b` chèn từ tiếng Nga) → sinh lại câu đó; kịch bản hay **ngắn hơn** độ dài yêu cầu (45 s → ~24 s) → viết dài thêm — *`core/script_check.py`, AI tự viết lại tối đa 2 lần, giao diện hiện báo cáo kiểm tra*
 - [x] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng — *VieNeu v3 Turbo chạy CPU (ONNX), 25 giọng, `shortvid tts`, tab ② Giọng đọc, làm lại không tạo lại cảnh đã có. Kokoro (tiếng Anh) để sau: 4.4*
-- [ ] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ
+- [x] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ — *faster-whisper small chạy CPU (int8), chữ lấy từ kịch bản, Whisper chỉ cho thời gian; cách "ước lượng" không cần model; `shortvid subtitles`, tab ③ Phụ đề (karaoke, tải .srt). FunASR để sau*
 - [ ] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16
 - [ ] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom + audio + phụ đề cháy chữ
 - [ ] 1.7 Nhạc nền từ thư viện có giấy phép rõ ràng, tự giảm âm lượng khi có lời (ducking)
@@ -76,7 +76,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 > Mục tiêu Phase 5 (SPEC §5): người dùng low-tech **chỉ tải 1 file cài hoặc mở web** —
 > không terminal, không cài Python/Git/Ollama bằng tay.
 
-- [ ] 5.0 ADR: cách phân phối các dịch vụ phụ (Ollama/llama.cpp, ComfyUI GPL, FFmpeg LGPL) trong bộ cài
+- [ ] 5.0 ADR: cách phân phối các dịch vụ phụ (Ollama/llama.cpp, ComfyUI GPL, FFmpeg LGPL) trong bộ cài — gồm cả bản FFmpeg trong wheel PyAV (có x264/x265 GPL, xem registry `pyav-ffmpeg`)
 - [ ] 5.1 Bộ cài desktop (Tauri) kèm backend Python đóng gói sẵn
 - [ ] 5.2 Model tải theo yêu cầu từ nguồn chính thức (không nhúng vào bộ cài)
 - [ ] 5.3 Provider cloud (LLM, TTS, ảnh, video) dùng API key của người dùng
@@ -98,6 +98,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-08: Xong 1.4 (faster-whisper small, CPU). Kịch bản 32 giây căn xong ~16 giây; tự chuyển sang ước lượng (làm lại cả bài) khi Whisper lỗi.
 - 2026-12-08: Xong 1.3 (VieNeu v3 Turbo, CPU). Đo tốc độ đọc thật 3,84 từ/giây → chỉnh ước tính của 1.2 (3,0 → 3,8); sửa vòng tự sửa giữ bản gần mục tiêu nhất.
 - 2026-12-08: Xong 1.2 (kiểm tra + tự sửa kịch bản). Áp dụng SDLC Agile lặp (0.10, ADR-0006, `docs/PROCESS.md`).
 - 2026-12-08: Chuyển sang lát cắt dọc có phòng thử nghiệm (ADR-0005). Xong 1.1. Dữ liệu lưu ở `data/` (dev) hoặc thư mục ứng dụng (bản cài).
