@@ -5,6 +5,10 @@
 ## [Unreleased]
 
 ### Added
+- Ollama 0.40.21 + model `qwen3:8b` trên máy dev (quét: `docs/legal/vetting/ollama__ollama.md`);
+  chạy 100% GPU, ~47 token/giây.
+- SPEC §5: trải nghiệm cài đặt cho người low-tech (1 bộ cài hoặc mở web, wizard lần đầu);
+  roadmap 5.0, 5.6–5.8.
 - Khung monorepo: `backend/`, `frontend/`, `configs/`, `registry/`, `docs/`.
 - Roadmap, tài liệu kiến trúc, ADR 0001–0003, chính sách giấy phép.
 - Core (stdlib): contracts, provider interfaces, provider registry, pipeline có resume.

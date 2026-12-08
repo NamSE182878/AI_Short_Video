@@ -8,6 +8,7 @@ Tạo bằng skill `/vet-repo`. Commit ghim (pin) phải khớp với `.claude/s
 
 | Repo | Bảo mật | Thương mại | Báo cáo |
 |---|---|---|---|
+| ollama/ollama (+ Qwen3) | OK sau review | yes | [link](ollama__ollama.md) |
 | SYSTRAN/faster-whisper | OK | yes | [link](SYSTRAN__faster-whisper.md) |
 | hexgrad/kokoro | OK | yes (espeak-ng GPL → tiến trình riêng) | [link](hexgrad__kokoro.md) |
 | pnnbao97/VieNeu-TTS | OK | **conditional — chưa được phép** | [link](pnnbao97__VieNeu-TTS.md) |

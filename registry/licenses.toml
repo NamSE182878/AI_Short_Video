@@ -15,6 +15,7 @@ name = "Ollama (local LLM runtime)"
 license = "MIT"
 commercial = "yes"
 source = "https://github.com/ollama/ollama"
+notes = "Report: docs/legal/vetting/ollama__ollama.md. Dev machine: v0.40.21 via winget, listening on 127.0.0.1:11434."
 
 [components.faster-whisper]
 kind = "runtime"

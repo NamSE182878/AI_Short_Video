@@ -47,13 +47,38 @@ Yêu cầu giao diện:
 - Mọi video luôn kèm gợi ý gắn nhãn "nội dung do AI tạo" theo quy định của nền tảng.
 - Nhãn là **công cụ hỗ trợ, không phải tư vấn pháp lý** — ghi rõ trong ứng dụng.
 
-## 5. Yêu cầu phi chức năng
+## 5. Trải nghiệm cài đặt — cho người dùng ít rành công nghệ
+
+> Giai đoạn hiện tại: chủ dự án tự dùng, test, cải tiến (cài tay bằng dòng lệnh là chấp nhận
+> được). **Sản phẩm phát hành** thì người dùng **không bao giờ phải mở terminal**.
+
+Hai cách dùng, cùng một backend:
+
+| Cách | Người dùng làm gì | Ghi chú |
+|---|---|---|
+| **Ứng dụng desktop** | Tải 1 file cài → bấm Next → mở app | Chạy trên máy họ, miễn phí chi phí GPU cho mình |
+| **Web** | Mở trang web → đăng nhập → dùng | Chạy trên server GPU của mình; tính phí theo gói |
+
+Yêu cầu cho bản desktop:
+
+1. **Một bộ cài duy nhất** chứa sẵn: giao diện, backend Python (đã đóng gói, không cần cài
+   Python), FFmpeg. Không yêu cầu cài uv, Git, Bun, Node.
+2. **Trình hướng dẫn lần đầu (first-run wizard):** tự đo cấu hình máy → đề xuất gói chất lượng
+   phù hợp bằng lời dễ hiểu ("Máy bạn hợp với gói Tiêu chuẩn") → tải model với thanh tiến độ,
+   tạm dừng/tiếp tục được, báo dung lượng ổ cứng cần dùng.
+3. **Dịch vụ phụ** (LLM runtime, ComfyUI…) được app **tự khởi động/tắt** ở nền, chỉ nghe trên
+   `localhost`; người dùng không thấy chúng.
+4. **Lỗi hiển thị bằng tiếng người**, kèm nút "Sửa giúp tôi" (chạy chẩn đoán như `doctor`).
+5. Tự cập nhật app; model mới được đề xuất, không tự tải khi chưa hỏi.
+6. Máy quá yếu → gợi ý dùng bản web thay vì để app chạy chậm.
+
+## 6. Yêu cầu phi chức năng
 
 - Chạy local-first; không gửi dữ liệu người dùng ra ngoài trừ khi họ bật dịch vụ cloud.
 - Mọi thành phần bên thứ ba qua `/vet-repo` + sổ giấy phép.
 - Dữ liệu giọng nói là dữ liệu cá nhân nhạy cảm: xin đồng ý, cho xóa, không dùng vào việc khác.
 - Mọi tính năng chạy được từ CLI trước khi có giao diện.
 
-## 6. Ngoài phạm vi (hiện tại)
+## 7. Ngoài phạm vi (hiện tại)
 
 - Ứng dụng di động; chỉnh sửa video kiểu timeline chuyên nghiệp; livestream.

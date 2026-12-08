@@ -99,3 +99,6 @@ TTS: VieNeu-TTS (Vietnamese) + Kokoro (English) · ASR: faster-whisper (default)
 
 RTX 4070 Laptop 8GB VRAM, 32GB RAM, Ryzen AI 9 HX 370, Windows 11 → tier `standard`.
 System Python is 3.15 (too new for PyTorch/CUDA wheels) — the project targets Python 3.12.
+Installed: Ollama 0.40.21 (`127.0.0.1:11434`, model `qwen3:8b`), Bun 1.4.5, FFmpeg 9.1 (GPL build).
+Now: owner uses/tests it himself (CLI is fine). Later: low-tech users must only download one
+installer or open a website (SPEC §5) — never design something that needs manual setup.

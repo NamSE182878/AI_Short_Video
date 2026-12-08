@@ -21,12 +21,12 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 0.7b Công cụ `vet-repo` + skill `/vet-repo`: quét mã độc & giấy phép trước khi clone
 - [x] 0.7c Harness Claude 3 tầng: MAP, SPEC, AGENTS, WORKTREE, `context/`, `sources/`, rules, agent, plugin ghim commit, luật chặn secrets
 - [ ] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push — *đã viết `.github/workflows/ci.yml`, chờ push để chạy lần đầu*
-- [ ] 0.9 Cài Ollama + tải model LLM đầu tiên, kiểm tra chạy trên GPU
+- [x] 0.9 Cài Ollama + tải model LLM đầu tiên, kiểm tra chạy trên GPU — *Ollama 0.40.21, `qwen3:8b` 100% GPU, ~47 tok/s (nạp lần đầu ~54 s)*
 
 ## Phase 1 — MVP dòng lệnh: ý tưởng → video (v0.1)
 
 - [ ] 1.1 Provider LLM (Ollama) → sinh kịch bản JSON có schema (cảnh, lời thoại, mô tả hình)
-- [ ] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry)
+- [ ] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry); phát hiện chữ lạ ngoài ngôn ngữ đích (đã thấy `qwen3:8b` chèn từ tiếng Nga) → sinh lại câu đó
 - [ ] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng; Kokoro cho tiếng Anh
 - [ ] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ
 - [ ] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16
@@ -69,11 +69,18 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Phase 5 — Đóng gói & Cloud (v0.5)
 
+> Mục tiêu Phase 5 (SPEC §5): người dùng low-tech **chỉ tải 1 file cài hoặc mở web** —
+> không terminal, không cài Python/Git/Ollama bằng tay.
+
+- [ ] 5.0 ADR: cách phân phối các dịch vụ phụ (Ollama/llama.cpp, ComfyUI GPL, FFmpeg LGPL) trong bộ cài
 - [ ] 5.1 Bộ cài desktop (Tauri) kèm backend Python đóng gói sẵn
 - [ ] 5.2 Model tải theo yêu cầu từ nguồn chính thức (không nhúng vào bộ cài)
 - [ ] 5.3 Provider cloud (LLM, TTS, ảnh, video) dùng API key của người dùng
 - [ ] 5.4 Docker image cho chế độ server
 - [ ] 5.5 Tự động cập nhật ứng dụng
+- [ ] 5.6 Trình hướng dẫn lần đầu: đo máy → chọn gói chất lượng → tải model có thanh tiến độ/tiếp tục được
+- [ ] 5.7 App tự quản lý dịch vụ nền (bật/tắt/kiểm tra sức khỏe), lỗi hiển thị bằng tiếng người + nút "Sửa giúp tôi"
+- [ ] 5.8 Bản web (SaaS): đăng nhập, hàng đợi GPU trên server, tính phí theo gói
 
 ## Phase 6 — Thương mại hóa (v1.0)
 
@@ -89,5 +96,6 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - 2026-12-08: Khởi tạo roadmap, hoàn thành Phase 0.1–0.6.
 - 2026-12-08: Hoàn thành 0.7 (uv 0.13, Python 3.12.16, `uv.lock`, pytest + ruff sạch).
+- 2026-12-08: Xong 0.9 (Ollama + qwen3:8b trên GPU). Thêm 5.0, 5.6–5.8: đóng gói cho người low-tech (SPEC §5).
 - 2026-12-08: Harness 3 tầng (0.7c); viết CI (0.8, chờ push). Thêm 1.11, 3.6 (nhãn quyền sử dụng) và 4.6–4.10 (giọng riêng, tạo giọng 3 mức) — chủ dự án duyệt.
 - 2026-12-08: Thêm 0.7b (vet-repo). Chọn stack: VieNeu + Kokoro, faster-whisper/FunASR, ComfyUI (ADR-0004).
