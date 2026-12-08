@@ -49,7 +49,8 @@ uv run shortvid tts --job <job_id> --voice "Mai Anh"   # read a job's script (Vi
 uv run shortvid subtitles --job <job_id>       # word-timed subtitles (faster-whisper, CPU)
 uv run shortvid comfyui                        # start ComfyUI (tools/ComfyUI) on 127.0.0.1:8188
 uv run shortvid images --job <job_id>          # one 9:16 image per scene (FLUX schnell via ComfyUI)
-uv run shortvid video --job <job_id> [--quality preview]   # MP4 with Ken Burns + karaoke subtitles (FFmpeg)
+uv run shortvid music --job <job_id> [--mood calm]      # background music, made locally (FFmpeg synth)
+uv run shortvid video --job <job_id> [--quality preview] [--music none]   # MP4: Ken Burns + karaoke + ducked music
 uv run pytest                                  # unit tests (no GPU/network)
 uv run pytest -m integration                   # against real local models; skips if missing
 uv run ruff check . ; uv run ruff format .     # lint + format

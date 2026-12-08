@@ -11,5 +11,5 @@ tts = "vieneu-tts-v3-turbo"
 asr = "faster-whisper-large-v3-turbo"
 image = "flux1-schnell"
 video = "wan2.1-t2v-1.3b"
-music = "music-library-local"
+music = "music-synth-builtin"     # 1.7: our own FFmpeg-synthesised music
 composer = "ffmpeg-gpl-build"

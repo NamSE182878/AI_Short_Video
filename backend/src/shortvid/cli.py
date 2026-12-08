@@ -160,15 +160,39 @@ def _cmd_video(args: argparse.Namespace) -> int:
 
     ws = services.Workspace.open(args.profile)
     try:
-        info = services.make_video(ws, args.job, args.quality)
+        info = services.make_video(ws, args.job, args.quality, args.music)
     except (FileNotFoundError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     print(
         f"{info['quality']} {info['width']}x{info['height']} {info['duration_s']}s video "
-        f"in {info['elapsed_s']}s ({info['size_bytes'] / 1e6:.1f} MB)"
+        f"in {info['elapsed_s']}s ({info['size_bytes'] / 1e6:.1f} MB), music={info['music']}"
     )
     print(f"-> {ws.store.folder(args.job) / info['path']}")
+    return 0
+
+
+def _cmd_music(args: argparse.Namespace) -> int:
+    from shortvid import services
+
+    ws = services.Workspace.open(args.profile)
+    if args.list:
+        for mood in services.music_moods(ws):
+            print(f"{mood['id']:<10} {mood['label']}")
+        return 0
+    if not args.job:
+        print("error: --job is required (or use --list)", file=sys.stderr)
+        return 1
+    try:
+        info = services.make_music(ws, args.job, args.mood, force=args.force)
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if info["mood"] == services.NO_MUSIC:
+        print("music off for this job")
+        return 0
+    print(f"mood={info['mood']} {info['duration_s']}s by {info['provider']}")
+    print(f"-> {ws.store.folder(args.job) / info['file']}")
     return 0
 
 
@@ -252,8 +276,19 @@ def build_parser() -> argparse.ArgumentParser:
     vd = sub.add_parser("video", help="compose images + voice + karaoke subtitles into an MP4")
     vd.add_argument("--job", required=True, help="job id (needs images, audio and subtitles)")
     vd.add_argument("--quality", choices=["preview", "final"], default="final")
+    vd.add_argument(
+        "--music", metavar="MOOD", help="music mood (see `shortvid music --list`) or 'none'"
+    )
     vd.add_argument("--profile", default="standard")
     vd.set_defaults(func=_cmd_video)
+
+    mu = sub.add_parser("music", help="background music for a job (made locally, no samples)")
+    mu.add_argument("--job", help="job id (needs voice audio for the length)")
+    mu.add_argument("--mood", help="calm, uplifting, energetic, emotional or 'none' (off)")
+    mu.add_argument("--force", action="store_true", help="make it again")
+    mu.add_argument("--list", action="store_true", help="list the moods")
+    mu.add_argument("--profile", default="standard")
+    mu.set_defaults(func=_cmd_music)
 
     cu = sub.add_parser("comfyui", help="start the local ComfyUI server (tools/ComfyUI)")
     cu.add_argument("--port", type=int, default=8188)

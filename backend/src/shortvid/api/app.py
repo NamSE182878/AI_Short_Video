@@ -18,6 +18,7 @@ from shortvid.core import script_check, storage
 from shortvid.core.providers import (
     ComposerUnavailableError,
     ImageUnavailableError,
+    MusicUnavailableError,
     ProviderKind,
 )
 from shortvid.providers.asr_whisper import ASRUnavailableError
@@ -50,6 +51,12 @@ class ImagesIn(BaseModel):
 
 class VideoIn(BaseModel):
     quality: Literal["preview", "final"] = "final"
+    music: str | None = Field(default=None, max_length=40)  # mood id, "none", or None = keep
+
+
+class MusicIn(BaseModel):
+    mood: str | None = Field(default=None, max_length=40)
+    force: bool = False
 
 
 class ScriptIn(BaseModel):
@@ -165,6 +172,12 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
         for item in videos.values():
             item["url"] = f"{media_url(folder / item['path'])}?v={item['mtime_ns']}"
         job["video_data"] = videos or None
+        music = dict(job.get("music") or {})
+        if music.get("file") and (folder / music["file"]).is_file():
+            path = folder / music["file"]
+            music["url"] = f"{media_url(path)}?v={path.stat().st_mtime_ns}"
+        music["selected"] = services.music_settings(ws, job_id)["mood"]
+        job["music_data"] = music
         return job
 
     @app.get("/api/tts/voices")
@@ -257,13 +270,13 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     @app.post("/api/jobs/{job_id}/video")
     def job_video(job_id: str, body: VideoIn) -> dict:
         try:
-            services.make_video(ws, job_id, body.quality)
+            services.make_video(ws, job_id, body.quality, body.music)
             return job_view(job_id)
         except FileNotFoundError as exc:
             raise HTTPException(404, str(exc)) from exc
         except services.MissingStepError as exc:
             raise HTTPException(409, str(exc)) from exc
-        except ComposerUnavailableError as exc:
+        except (ComposerUnavailableError, MusicUnavailableError) as exc:
             raise HTTPException(503, str(exc)) from exc
         except (RuntimeError, ValueError) as exc:
             raise HTTPException(502, str(exc)) from exc
@@ -280,6 +293,37 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             "provider": composer_id,
             "rights": ws.rights(composer_id) if composer_id else None,
             "font_rights": ws.rights("font-be-vietnam-pro"),
+            **status,
+        }
+
+    # ------------------------------------------------------------ background music (1.7)
+
+    @app.post("/api/jobs/{job_id}/music")
+    def job_music(job_id: str, body: MusicIn) -> dict:
+        try:
+            services.make_music(ws, job_id, body.mood, force=body.force)
+            return job_view(job_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except services.MissingStepError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except MusicUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(502, str(exc)) from exc
+
+    @app.get("/api/music")
+    def music_info() -> dict:
+        music_id = ws.profile.providers.get(ProviderKind.MUSIC)
+        status = {"ready": True, "error": None}
+        try:
+            ws.provider(ProviderKind.MUSIC).check()
+        except Exception as exc:  # noqa: BLE001 - status endpoint reports any failure
+            status = {"ready": False, "error": str(exc)}
+        return {
+            "provider": music_id,
+            "rights": ws.rights(music_id) if music_id else None,
+            "moods": services.music_moods(ws),
             **status,
         }
 

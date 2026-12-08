@@ -15,12 +15,12 @@ from pathlib import Path
 from typing import ClassVar
 
 from shortvid.core import composition
-from shortvid.core.composition import RenderSettings, Shot
+from shortvid.core.composition import MusicMix, RenderSettings, Shot
 from shortvid.core.providers import ComposerUnavailableError, ProviderInfo, ProviderKind
 from shortvid.core.registry import register
 
 ENV_FFMPEG = "SHORTVID_FFMPEG"
-REQUIRED_FILTERS = ("zoompan", "xfade", "eq", "ass")
+REQUIRED_FILTERS = ("zoompan", "xfade", "eq", "ass", "sidechaincompress", "amix")
 INSTALL_HINT = "winget install Gyan.FFmpeg (rồi mở lại cửa sổ dòng lệnh)"
 
 
@@ -73,6 +73,25 @@ def filter_graph(
             post += f":fontsdir='{fonts_dir}'"
     parts.append(f"[{last}]{post},format=yuv420p[vout]")
     return ";\n".join(parts)
+
+
+def audio_graph(voice: int, music: MusicMix | None, total_s: float) -> str | None:
+    """Audio part of the graph (output label [aout]), or None to map the voice directly.
+    The voice is split: one copy is heard, the other keys the compressor that ducks the music."""
+    if music is None:
+        return None
+    fmt = "aformat=sample_rates=48000:channel_layouts=stereo"
+    fade_out = max(round(total_s - music.fade_out_s, 3), 0.0)
+    return ";\n".join(
+        [
+            f"[{voice}:a]{fmt},asplit=2[voice][key]",
+            f"[{voice + 1}:a]{fmt},volume={music.volume_db}dB,"
+            f"afade=t=in:d={music.fade_in_s},afade=t=out:st={fade_out}:d={music.fade_out_s}[bed]",
+            f"[bed][key]sidechaincompress=threshold={music.duck_threshold}:ratio={music.duck_ratio}"
+            f":attack={music.attack_ms}:release={music.release_ms}[ducked]",
+            "[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.97[aout]",
+        ]
+    )
 
 
 def _filter_path(path: Path, cwd: Path) -> str:
@@ -128,28 +147,32 @@ class FFmpegComposer:
         cwd: Path,
         subtitles_ass: Path | None = None,
         fonts_dir: Path | None = None,
-        music_path: Path | None = None,
+        music: MusicMix | None = None,
     ) -> list[str]:
-        if music_path is not None:
-            raise NotImplementedError("nhạc nền: roadmap 1.7")
         total = round(shots[-1].end_s - shots[0].start_s, 3)
         cmd = [self.binary, "-hide_banner", "-loglevel", "error", "-y"]
         for shot in shots:
             cmd += ["-i", str(shot.image)]
         cmd += ["-i", str(audio_path)]
+        if music is not None:
+            # loop the track in case it is shorter than the video (-t cuts the end)
+            cmd += ["-stream_loop", "-1", "-i", str(music.path)]
         graph = filter_graph(
             shots,
             rs,
             _filter_path(subtitles_ass, cwd) if subtitles_ass else None,
             _filter_path(fonts_dir, cwd) if fonts_dir else None,
         )
+        mix = audio_graph(len(shots), music, total)
+        if mix:
+            graph += ";\n" + mix
         cmd += [
             "-filter_complex",
             graph,
             "-map",
             "[vout]",
             "-map",
-            f"{len(shots)}:a",
+            "[aout]" if mix else f"{len(shots)}:a",
             "-c:v",
             "libx264",
             "-preset",
@@ -182,7 +205,7 @@ class FFmpegComposer:
         settings: RenderSettings,
         subtitles_ass: Path | None = None,
         fonts_dir: Path | None = None,
-        music_path: Path | None = None,
+        music: MusicMix | None = None,
     ) -> Path:
         self.check()
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -195,7 +218,7 @@ class FFmpegComposer:
                 shutil.copytree(fonts_dir, local, dirs_exist_ok=True)
                 fonts_dir = local
         cmd = self.command(
-            shots, audio_path, out_path, settings, cwd, subtitles_ass, fonts_dir, music_path
+            shots, audio_path, out_path, settings, cwd, subtitles_ass, fonts_dir, music
         )
         try:
             result = subprocess.run(

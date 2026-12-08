@@ -32,4 +32,4 @@ position = "center-lower"
 
 [music]
 mood = "uplifting"
-volume_db = -18
+volume_db = -4     # gain on the music before it ducks under the voice (1.7)

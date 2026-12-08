@@ -10,5 +10,5 @@ llm = "qwen3-8b"
 tts = "vieneu-tts-v3-turbo"
 asr = "faster-whisper-small"
 image = "flux1-schnell"          # owner choice 2026-12-08; SDXL adapter also available
-music = "music-library-local"
+music = "music-synth-builtin"     # 1.7: our own FFmpeg-synthesised music
 composer = "ffmpeg-gpl-build"

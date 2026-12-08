@@ -14,3 +14,4 @@ Khác với chỗ khác:
 | [product-decisions.md](product-decisions.md) | Các quyết định sản phẩm đã chốt |
 | [voice-strategy.md](voice-strategy.md) | Chiến lược giọng đọc tiếng Việt & tạo giọng |
 | [legal-findings.md](legal-findings.md) | Phát hiện pháp lý/giấy phép quan trọng |
+| [music-sources.md](music-sources.md) | Nguồn nhạc nền: đang dùng gì, nguồn cần nghiên cứu sau |

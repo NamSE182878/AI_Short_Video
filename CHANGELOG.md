@@ -5,6 +5,15 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.7 (+ Q.10): nhạc nền — provider `music_synth` (`music-synth-builtin`): FFmpeg `aevalsrc`
+  tự tạo hợp âm êm + tiếng gảy rải nốt, 4 tâm trạng (calm, uplifting, energetic, emotional, có
+  tên gọi khác như sad/happy), không dùng bài hay mẫu thu âm nào → 🟢. Composer trộn nhạc dưới
+  lời đọc với **ducking** (`sidechaincompress` theo giọng), fade vào/ra, `alimiter`.
+  `core.composition.MusicMix`; use case `make_music` (dùng lại file nếu cùng tâm trạng và đủ
+  dài, `none` = tắt nhạc, nhớ lựa chọn theo job); video bị đánh dấu cũ khi đổi nhạc. Lệnh
+  `shortvid music --job [--mood] [--list]`, `shortvid video --music`; API
+  `/api/jobs/{id}/music`, `/api/music`, `music` trong `/api/jobs/{id}/video`; tab ⑤ chọn tâm
+  trạng + nghe thử nhạc. Roadmap thêm 1.13 (thư viện nhạc có giấy phép).
 - Bước 1.6: ghép video — `core/composition.py` (cảnh theo dòng thời gian giọng đọc, Ken Burns
   luân phiên zoom/pan, chuyển cảnh không làm lệch tiếng), `subtitles.to_ass` (phụ đề karaoke:
   chữ đang đọc tô vàng, chữ sắp đọc hơi mờ), provider `composer_ffmpeg` (zoompan trên ảnh phóng
@@ -87,6 +96,9 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- Interface `MusicSource`: `moods()`, `check()`, `pick(mood, min_duration_s, out_path)`;
+  `Composer.compose(..., music: MusicMix | None)` thay cho `music_path`. Profile dùng
+  `music-synth-builtin`; template `[music] volume_db` giờ là mức nhạc trước ducking (-4/-6 dB).
 - Interface `Composer`: `check()` + `compose(shots, audio_path, out_path, settings,
   subtitles_ass, fonts_dir, music_path)` thay cho bản dùng `Script` (chưa có adapter cũ).
 - `.claude/launch.json`: playground chạy `uv run --no-sync` để không đụng `shortvid.exe` khi

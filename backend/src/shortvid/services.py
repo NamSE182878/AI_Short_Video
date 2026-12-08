@@ -581,7 +581,84 @@ class MissingStepError(RuntimeError):
 
 def _video_inputs(ws: Workspace, job_id: str) -> list[Path]:
     folder = ws.store.folder(job_id)
-    return [folder / "audio" / "full.wav", folder / "subtitles.json", folder / IMAGES_MANIFEST]
+    return [
+        folder / "audio" / "full.wav",
+        folder / "subtitles.json",
+        folder / IMAGES_MANIFEST,
+        folder / MUSIC_FILE,
+    ]
+
+
+# ---------------------------------------------------------------- background music (1.7)
+
+MUSIC_FILE = "music/background.wav"
+NO_MUSIC = "none"
+
+
+def music_moods(ws: Workspace) -> list[dict[str, str]]:
+    return [{"id": i, "label": label} for i, label in ws.provider(ProviderKind.MUSIC).moods()]
+
+
+def music_settings(ws: Workspace, job_id: str) -> dict[str, Any]:
+    """The template's [music] table merged with the choice saved on the job."""
+    job = ws.store.get(job_id)
+    template = ws.template(job["request"].get("template", "default"))
+    cfg = {"mood": "calm", "volume_db": composition.MusicMix.volume_db}
+    cfg.update(template.get("music", {}))
+    saved = job.get("music") or {}
+    if saved.get("mood"):
+        cfg["mood"] = saved["mood"]
+    return cfg
+
+
+def make_music(
+    ws: Workspace,
+    job_id: str,
+    mood: str | None = None,
+    duration_s: float | None = None,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Write music/background.wav for the job (template mood unless `mood` is given).
+    mood="none" turns music off for the job. Reuses the file if mood and length still fit."""
+    job = ws.store.get(job_id)
+    folder = ws.store.folder(job_id)
+    mood = mood or music_settings(ws, job_id)["mood"]
+    if mood == NO_MUSIC:
+        ws.store.update(job_id, music={"mood": NO_MUSIC})
+        return {"mood": NO_MUSIC}
+    if duration_s is None:
+        subs = load_subtitles(ws, job_id)
+        script = ws.store.load_script(job_id)
+        if subs and subs.get("scenes"):
+            duration_s = max(sc["end_s"] for sc in subs["scenes"])
+        elif script and script.total_duration_s:
+            duration_s = script.total_duration_s
+        else:
+            raise MissingStepError("chưa biết độ dài video — làm giọng đọc ở tab ② trước")
+    provider_id = ws.profile.providers[ProviderKind.MUSIC]
+    path = folder / MUSIC_FILE
+    saved = job.get("music") or {}
+    if (
+        not force
+        and path.is_file()
+        and saved.get("mood") == mood
+        and saved.get("provider") == provider_id
+        and saved.get("duration_s", 0) >= duration_s
+    ):
+        return saved
+    source = ws.provider(ProviderKind.MUSIC)
+    started = time.perf_counter()
+    # a little longer than needed; the composer fades it out at the video's end
+    source.pick(mood, round(duration_s + 1.0, 2), path)
+    info = {
+        "mood": mood,
+        "provider": provider_id,
+        "file": MUSIC_FILE,
+        "duration_s": round(duration_s + 1.0, 2),
+        "elapsed_s": round(time.perf_counter() - started, 2),
+    }
+    ws.store.update(job_id, music=info)
+    return info
 
 
 def video_status(ws: Workspace, job_id: str) -> dict[str, Any]:
@@ -591,6 +668,7 @@ def video_status(ws: Workspace, job_id: str) -> dict[str, Any]:
     newest_input = max(
         (p.stat().st_mtime_ns for p in _video_inputs(ws, job_id) if p.is_file()), default=0
     )
+    current_music = (job.get("music") or {}).get("mood")
     out: dict[str, Any] = {}
     for quality, rel in VIDEO_FILES.items():
         path = folder / rel
@@ -600,13 +678,18 @@ def video_status(ws: Workspace, job_id: str) -> dict[str, Any]:
                 **info,
                 "path": rel,
                 "mtime_ns": path.stat().st_mtime_ns,
-                "stale": path.stat().st_mtime_ns < newest_input,
+                "stale": path.stat().st_mtime_ns < newest_input
+                or ("music" in info and info["music"] != current_music),
             }
     return out
 
 
-def make_video(ws: Workspace, job_id: str, quality: str = "final") -> dict[str, Any]:
-    """Compose images + narration + karaoke subtitles into video/<quality>.mp4."""
+def make_video(
+    ws: Workspace, job_id: str, quality: str = "final", mood: str | None = None
+) -> dict[str, Any]:
+    """Compose images + narration + karaoke subtitles + background music into
+    video/<quality>.mp4. mood=None keeps the job's music choice (template default),
+    "none" makes a video without music."""
     rs = composition.settings(quality)
     script = ws.store.load_script(job_id)
     if script is None:
@@ -640,17 +723,29 @@ def make_video(ws: Workspace, job_id: str, quality: str = "final") -> dict[str, 
     ass_path.parent.mkdir(parents=True, exist_ok=True)
     ass_path.write_text(subtitles.to_ass(cues, words, rs.width, rs.height), encoding="utf-8")
 
+    total = round(shots[-1].end_s - shots[0].start_s, 3)
+    music_info = make_music(ws, job_id, mood, duration_s=total)
+    mix = None
+    if music_info.get("mood") != NO_MUSIC:
+        mix = composition.MusicMix(
+            folder / MUSIC_FILE, volume_db=float(music_settings(ws, job_id)["volume_db"])
+        )
+
     composer = ws.provider(ProviderKind.COMPOSER)
     out = folder / VIDEO_FILES[quality]
     started = time.perf_counter()
-    composer.compose(shots, audio, out, rs, subtitles_ass=ass_path, fonts_dir=ws.root / FONTS_DIR)
+    composer.compose(
+        shots, audio, out, rs, subtitles_ass=ass_path, fonts_dir=ws.root / FONTS_DIR, music=mix
+    )
     info = {
         "quality": quality,
         "width": rs.width,
         "height": rs.height,
         "fps": rs.fps,
-        "duration_s": round(shots[-1].end_s - shots[0].start_s, 3),
+        "duration_s": total,
         "elapsed_s": round(time.perf_counter() - started, 2),
+        "music": music_info.get("mood"),
+        "music_provider": music_info.get("provider"),
         "size_bytes": out.stat().st_size,
         "provider": ws.profile.providers[ProviderKind.COMPOSER],
         "scenes": len(shots),

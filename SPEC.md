@@ -151,6 +151,19 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### 1.7 Nhạc nền ✅
+
+- Video có **nhạc nền** hợp tâm trạng của mẫu nội dung (`[music] mood` trong template); người
+  dùng đổi được tâm trạng hoặc chọn **không có nhạc**.
+- Nguồn nhạc phải có quyền dùng thương mại rõ ràng (mục trong `registry/licenses.toml`); bản đầu:
+  nhạc **do ứng dụng tự tạo** bằng FFmpeg (không mẫu thu âm, không bài của người khác) → 🟢.
+- **Ducking**: khi có lời đọc nhạc tự nhỏ lại (đo trên video thật: thấp hơn ≥ 5 dB so với lúc
+  nghỉ), lời đọc luôn nghe rõ; nhạc vào/ra nhẹ (fade) ở đầu và cuối video.
+- Dùng được từ CLI (`shortvid music --job`, `shortvid video --music <tâm trạng|none>`) và tab ⑤:
+  chọn tâm trạng, **nghe thử nhạc riêng**, ghép video; đổi nhạc làm video cũ bị đánh dấu "cần
+  ghép lại".
+- Máy dev: tạo 1 phút nhạc dưới 10 giây.
+
 ### 1.6 Ghép video ✅
 
 - Từ một job đã có **ảnh (1.5) + giọng đọc (1.3) + phụ đề (1.4)**: xuất `video/final.mp4` dọc

@@ -7,7 +7,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
-from shortvid.core.composition import RenderSettings, Shot
+from shortvid.core.composition import MusicMix, RenderSettings, Shot
 from shortvid.core.contracts import Scene, Script, VideoRequest, WordTiming
 
 
@@ -110,8 +110,23 @@ class Transcriber(Provider, Protocol):
         ...
 
 
+class MusicUnavailableError(RuntimeError):
+    """The music source (e.g. FFmpeg for synthesised music) is not available."""
+
+
 class MusicSource(Provider, Protocol):
-    def pick(self, mood: str, min_duration_s: float, out_dir: Path) -> Path: ...
+    def moods(self) -> list[tuple[str, str]]:
+        """(id, Vietnamese label) of the moods this source can deliver."""
+        ...
+
+    def check(self) -> None:
+        """Raise MusicUnavailableError (Vietnamese message + how to fix) if it cannot run."""
+        ...
+
+    def pick(self, mood: str, min_duration_s: float, out_path: Path) -> Path:
+        """Write a background track of at least min_duration_s (WAV, faded out at the end) for
+        the mood to out_path and return it. Unknown moods fall back to the source's default."""
+        ...
 
 
 class ComposerUnavailableError(RuntimeError):
@@ -131,8 +146,9 @@ class Composer(Provider, Protocol):
         settings: RenderSettings,
         subtitles_ass: Path | None = None,
         fonts_dir: Path | None = None,
-        music_path: Path | None = None,
+        music: MusicMix | None = None,
     ) -> Path:
         """Render the shots on the audio timeline (Ken Burns, cross-fades, colour grade,
-        burned-in ASS subtitles) to an MP4 at out_path."""
+        burned-in ASS subtitles, optional background music ducked under the voice) to an MP4
+        at out_path."""
         ...

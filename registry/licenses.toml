@@ -171,12 +171,21 @@ source = "https://www.pexels.com/license/"
 attribution = true
 notes = "API terms ask to credit Pexels; restrictions on identifiable people/brands and resale."
 
+[components.music-synth-builtin]
+kind = "music"
+name = "ShortVid synthesised background music (FFmpeg aevalsrc)"
+license = "Proprietary (own code)"
+commercial = "yes"
+verified = true
+notes = "Music generated at run time by our own code from math expressions (sine chord pads + plucked arpeggio) through FFmpeg's aevalsrc filter. No samples, recordings or third-party compositions; chord progressions are common, uncopyrightable patterns. FFmpeg is only the tool (see ffmpeg-gpl-build); its output is ours. No Content ID registration exists for it. Owner choice 2026-12-09 (roadmap 1.7)."
+user_note = "Nhạc nền do chính ứng dụng tự tạo (không lấy bài của ai) — dùng thương mại thoải mái, không lo bị nhận bản quyền."
+
 [components.music-library-local]
 kind = "music"
 name = "Local curated music library"
 license = "per-track"
 commercial = "unknown"
-notes = "Every track needs its own license record before this can be 'yes' — Roadmap 1.7."
+notes = "Not used by any profile. Every track needs its own license record before this can be 'yes'. Candidate sources researched by the owner 2026-12-09: context/music-sources.md."
 
 [components.font-be-vietnam-pro]
 kind = "font"

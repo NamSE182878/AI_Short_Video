@@ -12,6 +12,7 @@ _MODULES = [
     "image_comfyui",
     "image_placeholder",
     "composer_ffmpeg",
+    "music_synth",
 ]
 _loaded = False
 

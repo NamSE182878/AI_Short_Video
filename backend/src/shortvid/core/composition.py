@@ -34,6 +34,21 @@ QUALITIES = {
 
 
 @dataclass(frozen=True)
+class MusicMix:
+    """Background music under the narration. The music ducks (gets quieter) while the voice
+    speaks: a sidechain compressor keyed by the voice."""
+
+    path: Path
+    volume_db: float = -4.0  # gain on the track (synth music is ~-23 dB RMS) before ducking
+    duck_threshold: float = 0.03  # voice level (0..1) above which the music ducks
+    duck_ratio: float = 8.0
+    attack_ms: float = 20.0
+    release_ms: float = 500.0
+    fade_in_s: float = 1.0
+    fade_out_s: float = 2.0
+
+
+@dataclass(frozen=True)
 class Shot:
     index: int
     image: Path

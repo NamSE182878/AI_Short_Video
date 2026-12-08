@@ -183,3 +183,19 @@ def test_real_ffmpeg_composes_vertical_video(
     assert (video["width"], video["height"]) == (720, 1280)
     assert any(s["codec_type"] == "audio" for s in data["streams"])
     assert abs(float(data["format"]["duration"]) - 3.0) < 0.1
+
+    # 1.7: the narration here is silence, so everything audible is the synthesised music
+    def mean_volume(path: Path) -> float:
+        log = subprocess.run(
+            ["ffmpeg", "-hide_banner", "-i", str(path), "-af", "volumedetect", "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stderr
+        return float(log.split("mean_volume:")[1].split("dB")[0])
+
+    assert info["music"] == "uplifting"  # default template mood
+    assert mean_volume(out) > -45
+    silent = services.make_video(ws, job_id, "preview", "none")
+    assert silent["music"] == "none"
+    assert mean_volume(ws.store.folder(job_id) / silent["path"]) < -80

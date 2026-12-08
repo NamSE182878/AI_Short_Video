@@ -1,5 +1,5 @@
-"""Tests for roadmap 1.6: composition plan, karaoke ASS, FFmpeg graph/command (no FFmpeg run),
-the video use case and the API."""
+"""Tests for roadmap 1.6 + 1.7: composition plan, karaoke ASS, FFmpeg graph/command (no FFmpeg
+run), synthesised music expressions, music ducking, the video/music use cases and the API."""
 
 from __future__ import annotations
 
@@ -14,8 +14,13 @@ import pytest
 from shortvid import services
 from shortvid.core import composition, storage, subtitles
 from shortvid.core.contracts import Scene, Script, SubtitleCue, VideoRequest, WordTiming
-from shortvid.core.providers import ComposerUnavailableError, ProviderInfo, ProviderKind
-from shortvid.providers import composer_ffmpeg, image_placeholder
+from shortvid.core.providers import (
+    ComposerUnavailableError,
+    MusicUnavailableError,
+    ProviderInfo,
+    ProviderKind,
+)
+from shortvid.providers import composer_ffmpeg, image_placeholder, music_synth
 
 ROOT = Path(__file__).resolve().parents[2]
 W = WordTiming
@@ -138,14 +143,73 @@ def test_command_maps_audio_and_limits_length(tmp_path: Path) -> None:
     assert cmd[cmd.index("-t") + 1] == "6.0" and "libx264" in cmd and "+faststart" in cmd
     graph = cmd[cmd.index("-filter_complex") + 1]
     assert "ass=filename='s.ass'" in graph  # relative to the working dir, no drive colon
-    with pytest.raises(NotImplementedError):
-        comp.command(
-            shots(),
-            tmp_path / "a",
-            tmp_path / "b",
-            composition.settings("final"),
-            cwd=tmp_path,
-            music_path=tmp_path / "m.mp3",
+    assert "[aout]" not in graph  # no music: the voice is mapped directly
+
+
+def test_command_mixes_music_ducked_under_voice(tmp_path: Path) -> None:
+    comp = composer_ffmpeg.FFmpegComposer(binary="ffmpeg")
+    mix = composition.MusicMix(tmp_path / "m.wav", volume_db=-6)
+    cmd = comp.command(
+        shots(),
+        tmp_path / "full.wav",
+        tmp_path / "out.mp4",
+        composition.settings("preview"),
+        cwd=tmp_path,
+        music=mix,
+    )
+    assert cmd.count("-i") == 5 and cmd[cmd.index("-stream_loop") + 3] == str(mix.path)
+    assert cmd[cmd.index("-map") + 3] == "[aout]"
+    graph = cmd[cmd.index("-filter_complex") + 1]
+    assert "[3:a]aformat=sample_rates=48000:channel_layouts=stereo,asplit=2[voice][key]" in graph
+    assert "[4:a]" in graph and "volume=-6dB" in graph
+    assert "[bed][key]sidechaincompress=threshold=0.03:ratio=8.0" in graph
+    assert "afade=t=out:st=4.0:d=2.0" in graph  # video is 6 s long
+    assert graph.rstrip().endswith("[aout]")
+
+
+def test_audio_graph_without_music_is_none() -> None:
+    assert composer_ffmpeg.audio_graph(3, None, 6.0) is None
+
+
+# ------------------------------------------------------------------ synthesised music
+
+
+def test_moods_and_aliases() -> None:
+    assert music_synth.resolve_mood("sad").id == "emotional"
+    assert music_synth.resolve_mood(" Uplifting ").id == "uplifting"
+    assert music_synth.resolve_mood("metal").id == music_synth.DEFAULT_MOOD
+    assert music_synth.resolve_mood(None).id == music_synth.DEFAULT_MOOD
+    assert music_synth.hz(69) == 440.0 and music_synth.hz(57) == 220.0
+    ids = [m for m, _ in music_synth.SynthMusic(binary="ffmpeg").moods()]
+    assert ids == ["calm", "uplifting", "energetic", "emotional"]
+
+
+def test_expression_uses_only_ffmpeg_variables() -> None:
+    import re
+
+    for mood in music_synth.MOODS.values():
+        expr = music_synth.expression(mood)
+        used = {int(n) for n in re.findall(r"(?:st|ld)\((\d+)", expr)}
+        assert used and max(used) <= 9  # FFmpeg has only 10 expression variables
+        assert expr.count("(") == expr.count(")")
+        assert ("ld(8)" in expr) == bool(mood.arp_s)  # arpeggio only where the mood has one
+    with pytest.raises(ValueError):
+        music_synth.expression(music_synth.Mood("x", "x", ((1,),) * 5, 1.0))
+
+
+def test_synth_command(tmp_path: Path) -> None:
+    cmd = music_synth.command("ffmpeg", music_synth.MOODS["calm"], 30.0, tmp_path / "m.wav")
+    src = cmd[cmd.index("-i") + 1]
+    assert src.startswith("aevalsrc=exprs='") and src.endswith(":s=22050:d=30.0")
+    post = cmd[cmd.index("-af") + 1]
+    assert "lowpass=f=1500" in post and "afade=t=out:st=28.0:d=2" in post
+    assert "aresample=48000" in post and cmd[-1].endswith("m.wav")
+
+
+def test_synth_check_reports_missing_ffmpeg(tmp_path: Path) -> None:
+    with pytest.raises(MusicUnavailableError, match="FFmpeg"):
+        music_synth.SynthMusic(binary=str(Path("nope") / "ffmpeg.exe")).pick(
+            "calm", 5, tmp_path / "m.wav"
         )
 
 
@@ -174,7 +238,7 @@ class FakeComposer:
         settings,
         subtitles_ass=None,
         fonts_dir=None,
-        music_path=None,
+        music=None,
     ) -> Path:
         self.calls.append(
             {
@@ -183,6 +247,7 @@ class FakeComposer:
                 "settings": settings,
                 "ass": subtitles_ass,
                 "fonts": fonts_dir,
+                "music": music,
             }
         )
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -190,10 +255,36 @@ class FakeComposer:
         return out_path
 
 
+class FakeMusic:
+    info: ClassVar[ProviderInfo] = ProviderInfo(
+        ProviderKind.MUSIC, "music-synth-builtin", license_id="music-synth-builtin"
+    )
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, float]] = []
+
+    def moods(self) -> list[tuple[str, str]]:
+        return [("calm", "Nhẹ nhàng"), ("uplifting", "Tươi sáng")]
+
+    def check(self) -> None:
+        return None
+
+    def pick(self, mood: str, min_duration_s: float, out_path: Path) -> Path:
+        self.calls.append((mood, min_duration_s))
+        write_wav(out_path, min_duration_s)
+        return out_path
+
+
 @pytest.fixture
 def ws(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> services.Workspace:
     monkeypatch.setenv(storage.ENV_DATA_DIR, str(tmp_path / "data"))
-    return services.Workspace.open("standard", root=ROOT)
+    w = services.Workspace.open("standard", root=ROOT)
+    w._providers[(ProviderKind.MUSIC, "music-synth-builtin")] = FakeMusic()
+    return w
+
+
+def fake_music(ws: services.Workspace) -> FakeMusic:
+    return ws._providers[(ProviderKind.MUSIC, "music-synth-builtin")]
 
 
 def make_ready_job(ws: services.Workspace, with_images: bool = True) -> str:
@@ -222,6 +313,9 @@ def test_make_video_writes_ass_and_records_job(ws: services.Workspace) -> None:
     assert call["audio"].name == "full.wav" and call["fonts"].name == "ttf"
     assert (call["fonts"] / "BeVietnamPro-Bold.ttf").is_file()
     assert "PlayResY: 1920" in call["ass"].read_text(encoding="utf-8")
+    # 1.7: default template mood, music as long as the video (+1 s), template volume
+    assert call["music"].path.name == "background.wav" and call["music"].volume_db == -4
+    assert fake_music(ws).calls == [("uplifting", 4.5)] and info["music"] == "uplifting"
     job = ws.store.get(job_id)
     assert job["status"] == "video_ready" and "video" in job["completed_stages"]
     status = services.video_status(ws, job_id)
@@ -283,3 +377,64 @@ def test_placeholder_images_are_valid_inputs(tmp_path: Path) -> None:
     # the composer accepts what the 1.5 placeholder writes (sanity for the integration test)
     out = image_placeholder.PlaceholderImage().generate("x", tmp_path / "a.png", 64, 112)
     assert out.read_bytes()[:4] == b"\x89PNG"
+
+
+def test_music_is_reused_switched_and_turned_off(ws: services.Workspace) -> None:
+    fake = FakeComposer()
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = fake
+    job_id = make_ready_job(ws)
+    music = fake_music(ws)
+
+    services.make_video(ws, job_id, "preview")
+    services.make_video(ws, job_id, "final")  # same mood + long enough: not made again
+    assert len(music.calls) == 1
+
+    info = services.make_video(ws, job_id, "final", "calm")
+    assert music.calls[-1][0] == "calm" and info["music"] == "calm"
+    assert ws.store.get(job_id)["music"]["mood"] == "calm"  # remembered for the job
+    services.make_video(ws, job_id, "final")
+    assert len(music.calls) == 2 and services.music_settings(ws, job_id)["mood"] == "calm"
+
+    info = services.make_video(ws, job_id, "final", "none")
+    assert info["music"] == "none" and fake.calls[-1]["music"] is None
+    # switching music makes the other rendered video stale
+    services.make_music(ws, job_id, "uplifting")
+    status = services.video_status(ws, job_id)
+    assert status["final"]["stale"] is True
+
+
+def test_make_music_needs_audio_length(ws: services.Workspace) -> None:
+    job_id = ws.store.new_job(VideoRequest(idea="x"))
+    ws.store.save_script(job_id, Script("T", [Scene(1, "a", "v")]))
+    with pytest.raises(services.MissingStepError, match="tab ②"):
+        services.make_music(ws, job_id)
+    ready = make_ready_job(ws, with_images=False)
+    info = services.make_music(ws, ready, "calm")
+    assert info["duration_s"] == 4.5 and info["provider"] == "music-synth-builtin"
+
+
+def test_api_music(ws: services.Workspace) -> None:
+    from fastapi.testclient import TestClient
+
+    from shortvid.api.app import create_app
+
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer()
+    job_id = make_ready_job(ws)
+    client = TestClient(create_app(ws))
+    info = client.get("/api/music").json()
+    assert info["provider"] == "music-synth-builtin" and info["ready"] is True
+    assert info["rights"]["label"] == "commercial" and info["moods"][0]["id"] == "calm"
+
+    job = client.get(f"/api/jobs/{job_id}").json()
+    assert job["music_data"] == {"selected": "uplifting"}
+    job = client.post(f"/api/jobs/{job_id}/music", json={"mood": "calm"}).json()
+    m = job["music_data"]
+    assert m["mood"] == "calm" and m["selected"] == "calm" and "?v=" in m["url"]
+    assert client.get(m["url"]).content[:4] == b"RIFF"
+
+    job = client.post(f"/api/jobs/{job_id}/video", json={"quality": "preview", "music": "none"})
+    assert job.json()["video_data"]["preview"]["music"] == "none"
+    assert client.post("/api/jobs/nope/music", json={}).status_code == 404
+    fresh = ws.store.new_job(VideoRequest(idea="x"))
+    ws.store.save_script(fresh, Script("T", [Scene(1, "a", "v")]))
+    assert client.post(f"/api/jobs/{fresh}/music", json={}).status_code == 409
