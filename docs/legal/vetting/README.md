@@ -12,6 +12,8 @@ Tạo bằng skill `/vet-repo`. Commit ghim (pin) phải khớp với `.claude/s
 | SYSTRAN/faster-whisper | OK | yes | [link](SYSTRAN__faster-whisper.md) |
 | hexgrad/kokoro | OK | yes (espeak-ng GPL → tiến trình riêng) | [link](hexgrad__kokoro.md) |
 | pnnbao97/VieNeu-TTS | OK | **conditional — chưa được phép** | [link](pnnbao97__VieNeu-TTS.md) |
+| pnnbao97/VieNeu-TTS **v3 Turbo** (gói `vieneu` 3.8.7) + MOSS-Audio-Tokenizer-Nano | OK | conditional — **tác giả ghi rõ được dùng thương mại** giọng có sẵn + audio tạo ra; dữ liệu huấn luyện không công khai | [link](pnnbao97__VieNeu-TTS-v3.md) |
+| pnnbao97/sea-g2p (chuyển chữ → âm cho VieNeu v3) | OK | yes (Apache-2.0, không dùng espeak) | [link](pnnbao97__sea-g2p.md) |
 | modelscope/FunASR | OK sau review | conditional | [link](modelscope__FunASR.md) |
 | comfyanonymous/ComfyUI | OK | conditional (GPL) | [link](comfyanonymous__ComfyUI.md) |
 

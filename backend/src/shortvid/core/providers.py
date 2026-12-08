@@ -51,9 +51,26 @@ class ScriptWriter(Provider, Protocol):
         ...
 
 
+@dataclass(frozen=True)
+class VoiceInfo:
+    """A selectable voice of a TTS provider."""
+
+    id: str  # passed back to synthesize(voice=...)
+    label: str  # human-readable, may contain gender/region/style
+    language: str = "vi"
+    featured: bool = False
+
+
 class SpeechSynthesizer(Provider, Protocol):
-    def synthesize(self, text: str, language: str, out_path: Path) -> float:
-        """Write audio to out_path and return its duration in seconds."""
+    def list_voices(self) -> list[VoiceInfo]: ...
+
+    def synthesize(
+        self, text: str, language: str, out_path: Path, voice: str | None = None
+    ) -> float:
+        """Write a WAV file to out_path and return its duration in seconds.
+
+        voice=None uses the provider's default voice.
+        """
         ...
 
 

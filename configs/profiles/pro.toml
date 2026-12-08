@@ -3,11 +3,11 @@ description = "GPU >=16GB VRAM: LLM 14B, FLUX schnell, clip video AI."
 min_vram_gb = 16
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "python-api-stack", "piper-runtime", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-14b"
-tts = "piper-vi-voice"
+tts = "vieneu-tts-v3-turbo"
 asr = "whisper-large-v3-turbo"
 image = "flux1-schnell"
 video = "wan2.1-t2v-1.3b"

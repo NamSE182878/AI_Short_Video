@@ -23,6 +23,7 @@
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
   .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
   main { display: grid; grid-template-columns: 380px 1fr 260px; gap: 20px; padding: 20px 24px; }
+  main[hidden] { display: none; }
   @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
   h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 14px; }
@@ -53,6 +54,10 @@
   #jobs li:hover { background: var(--bg); }
   #jobs li .t { color: var(--muted); font-size: 11px; }
   .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .inline { display: flex; gap: 8px; align-items: center; } .inline input { width: auto; }
+  .actions button.primary { background: var(--accent); color: #fff; border: 0; padding: 11px; font: 600 15px system-ui; width: 100%; }
+  audio { width: 100%; margin-top: 6px; height: 36px; }
+  .rights-title { font-size: 15px; margin: 6px 0; }
   .actions button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
 </style>
 </head>
@@ -60,8 +65,8 @@
 <header>
   <h1>Short<span>Vid</span> · phòng thử nghiệm</h1>
   <nav>
-    <button class="active">① Kịch bản</button>
-    <button disabled>② Giọng đọc<small>sắp có</small></button>
+    <button class="active" data-tab="script">① Kịch bản</button>
+    <button data-tab="tts">② Giọng đọc</button>
     <button disabled>③ Phụ đề<small>sắp có</small></button>
     <button disabled>④ Ảnh<small>sắp có</small></button>
     <button disabled>⑤ Ghép video<small>sắp có</small></button>
@@ -69,7 +74,7 @@
   <div id="status"><span class="dot"></span>đang kiểm tra…</div>
 </header>
 
-<main>
+<main id="tab-script">
   <section>
     <h2>Nhập ý tưởng</h2>
     <form id="form">
@@ -93,6 +98,35 @@
     <h2>Lịch sử</h2>
     <ul id="jobs"></ul>
     <div class="hint" id="datadir"></div>
+  </section>
+</main>
+
+<main id="tab-tts" hidden>
+  <section>
+    <h2>Đọc thử đoạn chữ</h2>
+    <label for="voice">Giọng đọc</label>
+    <select id="voice"><option>đang tải danh sách giọng…</option></select>
+    <label for="ttsText">Đoạn chữ tiếng Việt</label>
+    <textarea id="ttsText">Xin chào! Đây là giọng đọc thử cho video ngắn của bạn.</textarea>
+    <button class="primary" id="ttsGo">Đọc thử</button>
+    <div id="ttsOut"></div>
+    <div class="hint">Lần đầu mất vài giây để nạp model. Chạy bằng CPU, không chiếm GPU.</div>
+  </section>
+
+  <section>
+    <h2>Đọc toàn bộ kịch bản</h2>
+    <label for="ttsJob">Chọn kịch bản (từ Lịch sử)</label>
+    <select id="ttsJob"></select>
+    <div class="actions">
+      <button class="primary" id="jobTtsGo" style="margin-top:0">Đọc toàn bộ kịch bản</button>
+    </div>
+    <label class="inline"><input type="checkbox" id="ttsForce"> Đọc lại cả cảnh đã có audio</label>
+    <div id="jobTtsOut"><div class="empty">Chọn một kịch bản rồi bấm đọc.</div></div>
+  </section>
+
+  <section>
+    <h2>Quyền sử dụng giọng</h2>
+    <div id="rights" class="hint">…</div>
   </section>
 </main>
 
@@ -159,7 +193,8 @@ function renderScript(job_id, script, stats, check, attempts) {
     ${script.scenes.map((s) => `
       <div class="scene"><div class="n">${s.index}</div>
         <div><div class="say">${esc(s.narration)}</div><div class="see">${esc(s.visual_prompt)}</div></div></div>`).join("")}
-    <div class="actions"><button id="copy">Sao chép lời thoại</button><button id="dl">Tải JSON</button></div>`;
+    <div class="actions"><button id="copy">Sao chép lời thoại</button><button id="dl">Tải JSON</button><button id="toTts">② Đọc kịch bản này →</button></div>`;
+  $("toTts").onclick = () => { showTab("tts"); selectJobForTts(job_id); };
   $("copy").onclick = () => navigator.clipboard.writeText(script.scenes.map((s) => s.narration).join("\n"));
   $("dl").onclick = () => {
     const a = document.createElement("a");
@@ -193,6 +228,111 @@ $("jobs").onclick = async (e) => {
   const j = await api(`/api/jobs/${li.dataset.id}`);
   if (j.script) renderScript(j.job_id, j.script, j.stats, j.check, j.attempts);
   else $("result").innerHTML = `<h2>Lỗi</h2><div class="error">${esc(j.error || "Chưa có kịch bản")}</div>`;
+};
+
+// ------------------------------------------------------------------ tabs
+function showTab(name) {
+  document.querySelectorAll("nav button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("main").forEach((m) => { m.hidden = m.id !== "tab-" + name; });
+  if (name === "tts") loadTts();
+}
+document.querySelectorAll("nav button[data-tab]").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+
+// ------------------------------------------------------------------ text to speech
+let ttsLoaded = false;
+const RIGHTS = {
+  commercial: ["🟢 Thương mại", "green"],
+  commercial_conditional: ["🟢 Thương mại (có điều kiện)", "green"],
+  personal: ["🟡 Chỉ cá nhân / phi thương mại", "warn"],
+  test: ["🔴 Chỉ thử nghiệm", "warn"],
+};
+
+async function loadTts() {
+  await loadTtsJobs();
+  if (ttsLoaded) return;
+  try {
+    const r = await api("/api/tts/voices");
+    const opt = (v) => `<option value="${esc(v.id)}">${v.featured ? "⭐ " : ""}${esc(v.label)}</option>`;
+    $("voice").innerHTML =
+      `<optgroup label="Nổi bật">${r.voices.filter((v) => v.featured).map(opt).join("")}</optgroup>` +
+      `<optgroup label="Khác">${r.voices.filter((v) => !v.featured).map(opt).join("")}</optgroup>`;
+    const rt = r.rights || {}; const [txt, cls] = RIGHTS[rt.label] || RIGHTS.test;
+    $("rights").innerHTML = `<div class="rights-title"><span class="badge ${cls}">${txt}</span></div>
+      <div>${esc(rt.name || r.provider)} — giấy phép ${esc(rt.license || "?")}</div>
+      <p>${esc(rt.user_note || rt.notes || "")}</p>
+      <p>Nhãn này là công cụ hỗ trợ, không phải tư vấn pháp lý.</p>`;
+    ttsLoaded = true;
+  } catch (err) {
+    $("voice").innerHTML = `<option>Không tải được giọng</option>`;
+    $("rights").innerHTML = `<div class="error">${esc(err.message)}</div>`;
+  }
+}
+
+async function loadTtsJobs(selected) {
+  const jobs = (await api("/api/jobs")).filter((j) => (j.completed_stages || []).includes("script"));
+  const keep = selected || $("ttsJob").value;
+  $("ttsJob").innerHTML = jobs.length
+    ? jobs.map((j) => `<option value="${esc(j.job_id)}">${esc(j.request.idea).slice(0, 50)} · ${esc(j.created_at.slice(5, 16).replace("T", " "))}${(j.completed_stages || []).includes("tts") ? " 🔊" : ""}</option>`).join("")
+    : `<option value="">Chưa có kịch bản — hãy viết ở tab ①</option>`;
+  if (keep) $("ttsJob").value = keep;
+  if ($("ttsJob").value) showJobAudio($("ttsJob").value);
+}
+
+async function selectJobForTts(jobId) { await loadTtsJobs(jobId); }
+
+function busy(btn, label) {
+  const t0 = Date.now(); btn.disabled = true;
+  const tick = setInterval(() => { btn.textContent = `${label}… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250);
+  return (text) => { clearInterval(tick); btn.disabled = false; btn.textContent = text; };
+}
+
+$("ttsGo").onclick = async () => {
+  const done = busy($("ttsGo"), "Đang đọc");
+  try {
+    const r = await api("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: $("ttsText").value, voice: $("voice").value }) });
+    $("ttsOut").innerHTML = `<audio controls autoplay src="${esc(r.url)}"></audio>
+      <div class="hint">${r.duration_s.toFixed(1)}s audio · tạo trong ${r.elapsed_s}s · giọng ${esc(r.voice)}</div>`;
+  } catch (err) { $("ttsOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+  finally { done("Đọc thử"); }
+};
+
+function renderJobAudio(job) {
+  const sc = job.script;
+  if (!sc) { $("jobTtsOut").innerHTML = `<div class="empty">Job chưa có kịch bản.</div>`; return; }
+  const has = sc.scenes.some((s) => s.audio_url);
+  const t = job.tts || {};
+  const head = has
+    ? `<div class="check"><span class="badge green">🔊 Đã có giọng đọc</span> tổng ${sc.total_duration_s ? sc.total_duration_s.toFixed(1) + "s" : "?"} · mục tiêu ${job.request.target_seconds}s` +
+      (t.voice ? ` · giọng ${esc(t.voice)}` : "") + (t.elapsed_s != null ? ` · lần cuối tạo ${t.generated} cảnh trong ${t.elapsed_s}s` : "") +
+      ` <button id="playAll">▶ Phát liên tục</button></div>`
+    : `<div class="hint">Chưa có audio. Bấm "Đọc toàn bộ kịch bản".</div>`;
+  $("jobTtsOut").innerHTML = `<p class="title">${esc(sc.title)}</p>${head}` + sc.scenes.map((s) => `
+    <div class="scene"><div class="n">${s.index}</div><div><div class="say">${esc(s.narration)}</div>
+      ${s.audio_url ? `<audio controls preload="none" src="${esc(s.audio_url)}?v=${Date.now()}"></audio><div class="hint">${s.duration_s.toFixed(1)}s</div>` : ""}</div></div>`).join("");
+  const btn = $("playAll");
+  if (btn) btn.onclick = () => {
+    const players = [...$("jobTtsOut").querySelectorAll("audio")];
+    players.forEach((a, i) => { a.onended = () => players[i + 1] && players[i + 1].play(); });
+    players[0] && players[0].play();
+  };
+}
+
+async function showJobAudio(jobId) {
+  try { renderJobAudio(await api(`/api/jobs/${jobId}`)); }
+  catch (err) { $("jobTtsOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+$("ttsJob").onchange = () => $("ttsJob").value && showJobAudio($("ttsJob").value);
+
+$("jobTtsGo").onclick = async () => {
+  const jobId = $("ttsJob").value; if (!jobId) return;
+  const done = busy($("jobTtsGo"), "Đang đọc từng cảnh");
+  try {
+    const job = await api(`/api/jobs/${jobId}/tts`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ voice: $("voice").value, force: $("ttsForce").checked }) });
+    renderJobAudio(job); loadJobs();
+  } catch (err) { $("jobTtsOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+  finally { done("Đọc toàn bộ kịch bản"); }
 };
 
 loadStatus(); loadOptions(); loadJobs();

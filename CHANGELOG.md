@@ -5,6 +5,14 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.3: giọng đọc tiếng Việt VieNeu-TTS v3 Turbo (ONNX/CPU, 25 giọng có sẵn) —
+  provider `tts_vieneu`, lệnh `shortvid tts` (đoạn chữ, `--job`, `--list-voices`), API
+  `/api/tts/voices`, `/api/tts`, `/api/jobs/{id}/tts`, file audio qua `/media/`, tab ② Giọng đọc
+  (nghe thử, đọc cả kịch bản, phát liên tục, nhãn quyền sử dụng). Audio từng cảnh lưu ở
+  `data/jobs/<id>/audio/`; chạy lại chỉ tạo cảnh mới/sửa/đổi giọng.
+- Thư mục model `models/` (`SHORTVID_MODELS_DIR`), cache Hugging Face đặt trong đó.
+- Sổ giấy phép: `moss-audio-tokenizer-nano`, `sea-g2p`, `python-tts-stack` (soxr LGPL), trường
+  `user_note` tiếng Việt hiển thị trên giao diện; báo cáo quét VieNeu v3 và sea-g2p.
 - Bước 1.2: `core/script_check.py` kiểm tra kịch bản (độ dài so với mục tiêu ±25%, chữ ngoài
   ngôn ngữ đích, số cảnh, độ dài câu); AI tự viết lại tối đa 2 lần và giữ bản tốt nhất; giao
   diện + CLI hiện báo cáo kiểm tra. Ngưỡng cấu hình trong template (`max_words_per_sentence`,
@@ -50,5 +58,9 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- Profile lite/standard/pro dùng TTS `vieneu-tts-v3-turbo` thay cho giọng Piper chưa rõ giấy phép.
+- `SpeechSynthesizer` có `list_voices()` và tham số `voice`; thêm `VoiceInfo`.
+- Tốc độ đọc tiếng Việt ước tính 3,8 từ/giây (đo thật trên VieNeu); vòng tự sửa kịch bản giữ bản
+  gần độ dài mục tiêu nhất khi số lỗi bằng nhau, và báo model số từ cần cho từng cảnh.
 - `ScriptWriter` có thêm `revise_script(...)`; lỗi JSON từ model là `ScriptFormatError`.
 - Ước tính tốc độ đọc tiếng Việt 3 từ/giây (trước là 2,5).

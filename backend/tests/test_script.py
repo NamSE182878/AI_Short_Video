@@ -102,7 +102,8 @@ def test_build_prompt_uses_template() -> None:
     template = {"scene_count": [3, 4], "script": {"tone": "vui"}, "visuals": {"style": "anime"}}
     system, user = llm_ollama.build_prompt(VideoRequest(idea="mèo", target_seconds=20), template)
     assert "JSON" in system
-    assert "mèo" in user and "3-4 cảnh" in user and "anime" in user and "60 từ" in user
+    assert "mèo" in user and "3-4 cảnh" in user and "anime" in user
+    assert f"{round(20 * script_check.words_per_second('vi'))} từ" in user
 
 
 def test_parse_script_drops_empty_scenes() -> None:

@@ -84,6 +84,33 @@ def _cmd_script(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_tts(args: argparse.Namespace) -> int:
+    from shortvid import services
+    from shortvid.providers.tts_vieneu import TTSUnavailableError
+
+    ws = services.Workspace.open(args.profile)
+    try:
+        if args.list_voices:
+            for v in services.list_voices(ws, args.tts):
+                print(f"{'*' if v.featured else ' '} {v.id:16} {v.label}")
+            return 0
+        if args.job:
+            script = services.synthesize_job(ws, args.job, args.voice, args.tts, args.force)
+            for scene in script.scenes:
+                print(f"[{scene.index}] {scene.duration_s:5.1f}s  {scene.audio_path}")
+            print(f"total {script.total_duration_s:.1f}s -> {ws.store.folder(args.job)}")
+            return 0
+        if not args.text:
+            print("error: give TEXT, --job JOB_ID or --list-voices", file=sys.stderr)
+            return 2
+        result = services.synthesize_text(ws, args.text, args.voice, args.tts)
+    except (TTSUnavailableError, FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"{result.path}  {result.duration_s:.1f}s audio in {result.elapsed_s:.1f}s")
+    return 0
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     try:
         import uvicorn
@@ -127,6 +154,18 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--llm", help="LLM provider id (default: from profile)")
     sc.add_argument("--profile", default="standard")
     sc.set_defaults(func=_cmd_script)
+
+    tt = sub.add_parser("tts", help="text to speech (free text or a job's script)")
+    tt.add_argument("text", nargs="?", help="text to read")
+    tt.add_argument("--job", help="read every scene of this job's script")
+    tt.add_argument("--voice", help="voice id (see --list-voices)")
+    tt.add_argument("--list-voices", action="store_true")
+    tt.add_argument(
+        "--force", action="store_true", help="regenerate scenes that already have audio"
+    )
+    tt.add_argument("--tts", help="TTS provider id (default: from profile)")
+    tt.add_argument("--profile", default="standard")
+    tt.set_defaults(func=_cmd_tts)
 
     sv = sub.add_parser("serve", help="run the HTTP API + playground UI")
     sv.add_argument("--host", default="127.0.0.1")

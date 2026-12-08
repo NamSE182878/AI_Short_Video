@@ -109,8 +109,15 @@ Yêu cầu cho bản desktop:
 - Giao diện hiện: đạt hay chưa, thời lượng ước tính so với mục tiêu, số lần AI đã viết lại,
   danh sách cảnh báo.
 
-### 1.3 Giọng đọc (chưa làm)
+### 1.3 Giọng đọc ✅
 
-- Mỗi cảnh → một file audio tiếng Việt; trả về thời lượng thật.
-- Nghe thử được trên phòng thử nghiệm (tab ② Giọng đọc); hiện nhãn quyền sử dụng của giọng.
-- (Bổ sung chi tiết trước khi bắt đầu bước này.)
+- Nhập một đoạn chữ tiếng Việt, chọn giọng có sẵn → nhận file WAV; trả về thời lượng thật
+  (giây) và thời gian tạo.
+- Từ một job đã có kịch bản: tạo audio cho **từng cảnh**, lưu vào
+  `data/jobs/<job_id>/audio/scene_XX.wav`, ghi thời lượng vào `script.json`
+  (`duration_s`, `audio_path`); làm lại được (resume) mà không tạo lại cảnh đã có.
+- Dùng được từ CLI (`shortvid tts`) và phòng thử nghiệm (tab ② Giọng đọc): nghe thử ngay trên
+  trình duyệt, chọn giọng từ danh sách, nút "Đọc toàn bộ kịch bản" cho job đang mở.
+- Hiện nhãn quyền sử dụng của giọng và lý do (theo sổ giấy phép).
+- Chạy được không cần GPU (đường ONNX/CPU); 45 giây audio tạo xong dưới 60 giây trên máy dev.
+- Thiếu gói/model → báo lỗi dễ hiểu kèm lệnh cài, không làm sập server.

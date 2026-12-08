@@ -21,7 +21,7 @@
 
 | Thư mục | Chứa gì | Lưu vào đây khi… |
 |---|---|---|
-| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/`, `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/`, `cli.py`; `tests/` | Viết code backend |
+| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/`, `cli.py`; `tests/` | Viết code backend |
 | `frontend/` | Giao diện (Phase 3) | Viết code UI |
 | `configs/profiles/` | Model nào cho từng bước, theo tier máy | Đổi/thêm model |
 | `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |
@@ -45,4 +45,4 @@
 
 ## Thư mục sinh ra lúc chạy (git-ignored, không commit)
 
-`data/` (job, kịch bản, audio, video — ADR-0005) · `backend/.venv/` · `models/` · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/`
+`data/` (job, kịch bản, audio, video — ADR-0005) · `backend/.venv/` · `models/` (model tải về, vd. `models/huggingface/` của VieNeu) · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/`

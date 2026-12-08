@@ -34,3 +34,19 @@ def test_real_script_passes_checks(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     result = services.generate_script(ws, "5 mẹo ngủ ngon cho dân văn phòng", target_seconds=45)
     assert result.check.ok, result.check.issues
     assert all(s.visual_prompt for s in result.script.scenes)
+
+
+def _vieneu_installed() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("vieneu") is not None
+
+
+@pytest.mark.skipif(not _vieneu_installed(), reason="vieneu not installed (extra tts-vieneu)")
+def test_real_vieneu_speaks(tmp_path: Path) -> None:
+    from shortvid.providers.tts_vieneu import VieNeuV3Turbo
+
+    tts = VieNeuV3Turbo(models_dir=storage.resolve_models_dir(ROOT))
+    assert len(tts.list_voices()) >= 10
+    duration = tts.synthesize("Xin chào các bạn, chúc ngủ ngon.", "vi", tmp_path / "a.wav")
+    assert 1.0 < duration < 10.0

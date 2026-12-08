@@ -43,7 +43,7 @@ class Script:
     def total_duration_s(self) -> float | None:
         if any(s.duration_s is None for s in self.scenes):
             return None
-        return sum(s.duration_s or 0.0 for s in self.scenes)
+        return round(sum(s.duration_s or 0.0 for s in self.scenes), 3)
 
 
 @dataclass(frozen=True)

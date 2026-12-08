@@ -14,7 +14,8 @@ from typing import Any
 from shortvid.core.contracts import Script, VideoRequest
 
 # Spoken words (space-separated tokens; a Vietnamese token is one syllable) per second.
-WORDS_PER_SECOND = {"vi": 3.0, "en": 2.5}
+# vi measured 2026-12-08 on VieNeu v3 Turbo: 125 words -> 32.6 s audio = 3.84 words/s.
+WORDS_PER_SECOND = {"vi": 3.8, "en": 2.5}
 DEFAULT_WPS = 2.5
 
 DEFAULT_MAX_WORDS_PER_SENTENCE = 20
@@ -134,11 +135,14 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
     target_words = round(request.target_seconds * wps)
     low, high = 1 - tolerance, 1 + tolerance
     if report.estimated_seconds < request.target_seconds * low:
+        per_scene = round(target_words / max(n, 1))
+        counts = ", ".join(f"cảnh {s.index}: {count_words(s.narration)}" for s in script.scenes)
         issues.append(
             Issue(
                 "too_short",
                 f"Lời thoại chỉ {report.words} từ (~{report.estimated_seconds:g} giây), "
-                f"cần khoảng {target_words} từ (~{request.target_seconds} giây). Viết dài thêm.",
+                f"cần khoảng {target_words} từ (~{request.target_seconds} giây). Viết dài thêm: "
+                f"mỗi cảnh cần khoảng {per_scene} từ (2-3 câu), hiện có {counts}.",
             )
         )
     elif report.estimated_seconds > request.target_seconds * high:

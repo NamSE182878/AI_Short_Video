@@ -69,7 +69,7 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
 Yêu cầu:
 - Lời thoại (narration) viết hoàn toàn bằng {lang}, không chèn từ của ngôn ngữ khác.
 - Tổng lời thoại khoảng {words} từ (đếm theo tiếng), chia thành {lo}-{hi} cảnh, \
-mỗi cảnh khoảng {per_scene} từ (1-2 câu). Đừng viết quá ngắn.
+mỗi cảnh khoảng {per_scene} từ (2-3 câu ngắn). Đừng viết quá ngắn.
 - Giọng văn: {script.get("tone", "rõ ràng, gần gũi")}.
 - Cấu trúc:
 {structure}

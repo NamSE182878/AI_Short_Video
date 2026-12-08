@@ -4,8 +4,10 @@ Layout (data dir):
     data/
       jobs/<job_id>/
         job.json        request + status + timings
-        script.json     scenes produced by the LLM
-        (later) audio/, images/, subtitles.srt, video.mp4
+        script.json     scenes produced by the LLM (+ duration_s, audio_path after TTS)
+        audio/scene_XX.wav
+        (later) images/, subtitles.srt, video.mp4
+      tts/              free-text voice tests from the playground
 
 The data dir is chosen in this order:
     1. env SHORTVID_DATA_DIR
@@ -27,6 +29,7 @@ from typing import Any
 from shortvid.core.contracts import Scene, Script, VideoRequest
 
 ENV_DATA_DIR = "SHORTVID_DATA_DIR"
+ENV_MODELS_DIR = "SHORTVID_MODELS_DIR"
 
 
 def user_data_dir() -> Path:
@@ -46,11 +49,23 @@ def resolve_data_dir(project_root: Path | None = None) -> Path:
     return user_data_dir()
 
 
+def resolve_models_dir(project_root: Path | None = None) -> Path:
+    """Where downloaded model weights live (multi-GB, never inside a job or the repo index).
+
+    Order: env SHORTVID_MODELS_DIR, <project root>/models (dev), <user app folder>/models.
+    """
+    if env := os.environ.get(ENV_MODELS_DIR):
+        return Path(env).expanduser().resolve()
+    if project_root is not None:
+        return project_root / "models"
+    return user_data_dir() / "models"
+
+
 def script_to_dict(script: Script) -> dict[str, Any]:
     return {
         "title": script.title,
         "scenes": [
-            {k: (str(v) if isinstance(v, Path) else v) for k, v in asdict(s).items()}
+            {k: (v.as_posix() if isinstance(v, Path) else v) for k, v in asdict(s).items()}
             for s in script.scenes
         ],
     }
@@ -113,6 +128,14 @@ class JobStore:
         data.update(fields)
         _write_json(path, data)
         return data
+
+    def path_in_job(self, job_id: str, relative: str) -> Path:
+        """Resolve a path inside a job folder; refuses anything that escapes it."""
+        folder = self.folder(job_id)
+        path = (folder / relative).resolve()
+        if folder not in path.parents and path != folder:
+            raise ValueError(f"path escapes job folder: {relative}")
+        return path
 
     def save_script(self, job_id: str, script: Script) -> Path:
         path = self.folder(job_id) / "script.json"

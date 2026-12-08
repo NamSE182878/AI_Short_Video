@@ -31,7 +31,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - [x] 1.1 Provider LLM (Ollama) → sinh kịch bản JSON có schema (cảnh, lời thoại, mô tả hình) — *kèm `shortvid script`, `shortvid serve`, API `/api/script`, tab ① Kịch bản, lưu job vào `data/jobs/`*
 - [x] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry); phát hiện chữ lạ ngoài ngôn ngữ đích (đã thấy `qwen3:8b` chèn từ tiếng Nga) → sinh lại câu đó; kịch bản hay **ngắn hơn** độ dài yêu cầu (45 s → ~24 s) → viết dài thêm — *`core/script_check.py`, AI tự viết lại tối đa 2 lần, giao diện hiện báo cáo kiểm tra*
-- [ ] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng; Kokoro cho tiếng Anh
+- [x] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng — *VieNeu v3 Turbo chạy CPU (ONNX), 25 giọng, `shortvid tts`, tab ② Giọng đọc, làm lại không tạo lại cảnh đã có. Kokoro (tiếng Anh) để sau: 4.4*
 - [ ] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ
 - [ ] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16
 - [ ] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom + audio + phụ đề cháy chữ
@@ -98,6 +98,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-08: Xong 1.3 (VieNeu v3 Turbo, CPU). Đo tốc độ đọc thật 3,84 từ/giây → chỉnh ước tính của 1.2 (3,0 → 3,8); sửa vòng tự sửa giữ bản gần mục tiêu nhất.
 - 2026-12-08: Xong 1.2 (kiểm tra + tự sửa kịch bản). Áp dụng SDLC Agile lặp (0.10, ADR-0006, `docs/PROCESS.md`).
 - 2026-12-08: Chuyển sang lát cắt dọc có phòng thử nghiệm (ADR-0005). Xong 1.1. Dữ liệu lưu ở `data/` (dev) hoặc thư mục ứng dụng (bản cài).
 - 2026-12-08: Khởi tạo roadmap, hoàn thành Phase 0.1–0.6.

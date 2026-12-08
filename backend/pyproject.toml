@@ -17,6 +17,9 @@ api = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
 ]
+tts-vieneu = [
+    "vieneu>=3.8.7,<4",
+]
 # Added per roadmap step, each one registered in registry/licenses.toml first:
 # llm-ollama = [...]
 # asr-whisper = [...]

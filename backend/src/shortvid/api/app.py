@@ -14,9 +14,21 @@ from pydantic import BaseModel, Field
 
 from shortvid import __version__, services
 from shortvid.core import script_check, storage
+from shortvid.core.providers import ProviderKind
 from shortvid.providers.llm_ollama import DEFAULT_HOST, OllamaError
+from shortvid.providers.tts_vieneu import TTSUnavailableError
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+
+class TTSIn(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+    voice: str | None = None
+
+
+class JobTTSIn(BaseModel):
+    voice: str | None = None
+    force: bool = False
 
 
 class ScriptIn(BaseModel):
@@ -90,12 +102,68 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str) -> dict:
         try:
-            job = ws.store.get(job_id)
-            script = ws.store.load_script(job_id)
+            return job_view(job_id)
         except FileNotFoundError as exc:
             raise HTTPException(404, str(exc)) from exc
-        job["script"] = storage.script_to_dict(script) if script else None
+
+    # ------------------------------------------------------------ text to speech (1.3)
+
+    def media_url(path: Path) -> str:
+        return "/media/" + path.resolve().relative_to(ws.data_dir.resolve()).as_posix()
+
+    def job_view(job_id: str) -> dict:
+        job = ws.store.get(job_id)
+        script = ws.store.load_script(job_id)
+        data = storage.script_to_dict(script) if script else None
+        if data:
+            folder = ws.store.folder(job_id)
+            for scene in data["scenes"]:
+                if scene.get("audio_path"):
+                    scene["audio_url"] = media_url(folder / scene["audio_path"])
+            data["total_duration_s"] = script.total_duration_s
+        job["script"] = data
         return job
 
+    @app.get("/api/tts/voices")
+    def tts_voices() -> dict:
+        tts_id = ws.profile.providers.get(ProviderKind.TTS)
+        try:
+            voices = services.list_voices(ws)
+        except TTSUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        return {
+            "provider": tts_id,
+            "rights": ws.rights(tts_id) if tts_id else None,
+            "voices": [{"id": v.id, "label": v.label, "featured": v.featured} for v in voices],
+        }
+
+    @app.post("/api/tts")
+    def tts(body: TTSIn) -> dict:
+        try:
+            result = services.synthesize_text(ws, body.text, body.voice)
+        except TTSUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {
+            "url": media_url(result.path),
+            "duration_s": result.duration_s,
+            "elapsed_s": result.elapsed_s,
+            "voice": result.voice,
+        }
+
+    @app.post("/api/jobs/{job_id}/tts")
+    def job_tts(job_id: str, body: JobTTSIn) -> dict:
+        try:
+            services.synthesize_job(ws, job_id, body.voice, force=body.force)
+            return job_view(job_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except TTSUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+
+    ws.data_dir.mkdir(parents=True, exist_ok=True)
+    # Generated audio/video. Server listens on 127.0.0.1 only (see `shortvid serve`).
+    app.mount("/media", StaticFiles(directory=ws.data_dir), name="media")
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

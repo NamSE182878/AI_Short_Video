@@ -37,6 +37,7 @@ class LicenseEntry:
     verified: bool = False
     attribution: bool = False
     notes: str = ""
+    user_note: str = ""  # plain Vietnamese explanation shown in the UI (SPEC §4)
 
 
 @dataclass(frozen=True)
@@ -66,6 +67,7 @@ def load_registry(path: Path) -> dict[str, LicenseEntry]:
             verified=bool(raw.get("verified", False)),
             attribution=bool(raw.get("attribution", False)),
             notes=raw.get("notes", ""),
+            user_note=raw.get("user_note", ""),
         )
     return entries
 

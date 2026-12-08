@@ -14,6 +14,12 @@ from shortvid.core.providers import ProviderInfo, ProviderKind
 TEMPLATE = {"scene_count": [2, 4], "script": {"max_words_per_sentence": 8}}
 
 
+@pytest.fixture(autouse=True)
+def fixed_speaking_rate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests use 3 words/s so the numbers stay readable, whatever the calibrated rate is."""
+    monkeypatch.setitem(script_check.WORDS_PER_SECOND, "vi", 3.0)
+
+
 def make_script(*narrations: str) -> Script:
     return Script(
         title="t",
@@ -126,3 +132,16 @@ def test_loop_retries_bad_json_then_fails() -> None:
 def test_report_to_dict() -> None:
     data = script_check.check_script(SHORT, req(10), TEMPLATE).to_dict()
     assert data["ok"] is False and data["issues"][0]["code"] == "too_short"
+
+
+def test_loop_prefers_length_closer_to_target_on_tie() -> None:
+    shorter = make_script("ngắn.", "ngắn.")  # 2 words
+    closer = make_script(words(8) + ".", words(8) + ".")  # 16 words, still too short
+    writer = ScriptedWriter(shorter, closer, shorter)
+    script, report, _ = services.write_checked_script(writer, req(10), TEMPLATE, 3)
+    assert script is closer and not report.ok
+
+
+def test_too_short_message_lists_scene_word_counts() -> None:
+    issue = script_check.check_script(SHORT, req(10), TEMPLATE).issues[0]
+    assert "cảnh 1: 1" in issue.message and "mỗi cảnh cần khoảng 15 từ" in issue.message

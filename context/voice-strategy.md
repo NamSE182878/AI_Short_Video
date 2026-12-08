@@ -6,6 +6,14 @@ _Cập nhật: 2026-12-08 — chủ dự án đã duyệt_
 Chưa có giọng tiếng Việt local nào chắc chắn được dùng thương mại. VieNeu-TTS ghi Apache-2.0
 nhưng v1 huấn luyện trên dữ liệu CC-BY-NC; v2/v3 không đọc được giấy phép dữ liệu.
 
+## Cập nhật 2026-12-08 (bước 1.3)
+- Dùng **VieNeu v3 Turbo** qua gói `vieneu` 3.8.7, chạy CPU (ONNX) — không chiếm GPU của Ollama,
+  không chạy code tải từ Hugging Face. 45 giây audio tạo trong ~15 giây.
+- Model card v3 Turbo nay **ghi rõ** 25 giọng có sẵn + audio tạo ra được dùng thương mại/kiếm
+  tiền, người cho mượn giọng đã đồng ý → nhãn 🟢 có điều kiện. Rủi ro còn lại: dữ liệu huấn
+  luyện không công khai. Vẫn nên xin xác nhận bằng văn bản trước khi bán.
+- Tốc độ đọc đo được: 3,84 từ (tiếng)/giây.
+
 ## Con đường thương mại
 1. **Ngay bây giờ (dev):** dùng VieNeu. Chủ dự án tự hỏi tác giả (pnnbao97) về quyền thương mại.
 2. **Dự phòng thương mại:** provider TTS cloud trả phí có giọng vi-VN (Phase 5).

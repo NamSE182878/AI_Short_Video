@@ -69,6 +69,7 @@ name = "Qwen3-8B"
 license = "Apache-2.0"
 commercial = "yes"
 source = "https://huggingface.co/Qwen/Qwen3-8B"
+user_note = "Model viết kịch bản dùng giấy phép Apache-2.0: được dùng thương mại."
 
 [components.qwen3-14b]
 kind = "llm"
@@ -193,11 +194,11 @@ notes = "GPL: keep in a separate process, do not bundle inside the proprietary a
 
 [components.vieneu-runtime]
 kind = "runtime"
-name = "VieNeu-TTS package"
+name = "VieNeu-TTS package (PyPI `vieneu` 3.8.x, ONNX/CPU path)"
 license = "Apache-2.0"
 commercial = "yes"
 source = "https://github.com/pnnbao97/VieNeu-TTS"
-notes = "Report: docs/legal/vetting/pnnbao97__VieNeu-TTS.md"
+notes = "Reports: docs/legal/vetting/pnnbao97__VieNeu-TTS.md, pnnbao97__VieNeu-TTS-v3.md. Optional group `tts-vieneu`. Always backend='onnx' (torch-free, no trust_remote_code). Pulls gradio (never started)."
 
 [components.vieneu-tts-v1]
 kind = "tts"
@@ -217,11 +218,36 @@ notes = "Training set VieNeu-TTS-10k-ENVI license unreadable (private/gated). As
 
 [components.vieneu-tts-v3-turbo]
 kind = "tts"
-name = "VieNeu-TTS v3 Turbo weights"
-license = "Apache-2.0 (weights tag)"
+name = "VieNeu-TTS v3 Turbo weights + 25 preset voices (ONNX)"
+license = "Apache-2.0"
 commercial = "conditional"
 source = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"
-notes = "Same training-data question as v2."
+notes = "Model card FAQ (read 2026-12-08): preset voices + generated audio may be used in commercial/monetized content; speakers consented. Residual risk: training set VieNeu-TTS-10k-ENVI gated/undisclosed. Keep evidence of the FAQ; owner to get written confirmation before commercial release. UI shows green with this caveat."
+user_note = "Tác giả VieNeu ghi rõ trên trang model: 25 giọng có sẵn và âm thanh tạo ra được dùng cho nội dung thương mại, kênh bật kiếm tiền, quảng cáo; người cho mượn giọng đã đồng ý. Điều kiện: giữ ghi công VieNeu-TTS (Apache-2.0). Rủi ro còn lại: dữ liệu huấn luyện không công khai — trước khi bán sản phẩm nên xin xác nhận bằng văn bản từ tác giả."
+
+[components.moss-audio-tokenizer-nano]
+kind = "runtime"
+name = "MOSS-Audio-Tokenizer-Nano codec (ONNX export, used by VieNeu v3)"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://huggingface.co/OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX"
+notes = "ONNX files only (no Python). The PyTorch repo OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano ships remote code — not used."
+
+[components.sea-g2p]
+kind = "runtime"
+name = "sea-g2p (Vietnamese grapheme-to-phoneme)"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://github.com/pnnbao97/sea-g2p"
+notes = "Report: docs/legal/vetting/pnnbao97__sea-g2p.md. No espeak dependency."
+
+[components.python-tts-stack]
+kind = "runtime"
+name = "VieNeu Python deps: onnxruntime, numpy, scipy, librosa, numba, soundfile, soxr, tokenizers, huggingface_hub, gradio, ..."
+license = "MIT / BSD / ISC / Apache-2.0 / LGPL-2.1+ (soxr)"
+commercial = "conditional"
+source = "https://pypi.org/project/vieneu/"
+notes = "86 packages checked from installed metadata 2026-12-08: only soxr is copyleft (LGPL-2.1+, unmodified dynamic library: keep notice, allow replacement). Rest permissive."
 
 [components.neucodec]
 kind = "runtime"
