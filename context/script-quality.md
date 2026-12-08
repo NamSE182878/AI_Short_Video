@@ -63,3 +63,74 @@ bịa, trái quy tắc "không bịa số liệu".
   model ảnh.
 - **Ví dụ trong template không được trùng chủ đề với bộ đo** (`configs/eval/ideas.toml`), nếu
   không thì đo bị "học tủ" — có test kiểm tra.
+
+## Q.2b — chống "giọng AI" tiếng Việt (2026-12-09)
+
+- Nguồn:
+  - blader/humanizer (MIT, tiếng Anh, chỉ lấy ý: câu đối "không phải X mà là Y", câu chốt
+    rỗng, thổi phồng ý nghĩa, giọng quảng cáo, mở đầu câu lặp lại).
+  - Bảng của ChatGPT và Gemini (mẫu regex + mức độ).
+  - Lỗi thật đọc được trong lần đo 030849.
+- Thêm `[[script.ai_tells]]` (regex, `max`, `fix`) và `max_same_opening = 3` vào `default` và
+  `education`.
+- Không chặn "không phải… mà là": mẫu mở đầu "phá hiểu lầm" cần nó (luật của humanizer:
+  giữ câu đối khi nó sửa một hiểu lầm có thật). Có test bảo đảm ví dụ mở đầu của template
+  không vướng luật chặn.
+- Kết quả (lần đo 032819 so với 030849):
+
+  | | Trước | Sau |
+  |---|---|---|
+  | Dấu hiệu giọng AI | 25 | 19 |
+  | Câu mở đầu lặp vượt mức | 11 | 2 |
+  | Đạt kiểm tra | 90% | 80% |
+  | Số lần viết | 1,8 | 2,1 |
+  | Thời gian | 23 s | 29 s |
+
+  - Một bài trượt vì luật mới: bánh chưng có 5 câu mở đầu "Bánh chưng…".
+  - Model 8B khó tự sửa lỗi lặp câu mở đầu khi chủ đề là một danh từ.
+- Các cụm này vẫn lọt qua: "Bạn có bao giờ bị…" (mẫu chỉ bắt "tự hỏi/thắc mắc"), "điểm đến
+  lý tưởng".
+- Sai sự thật vẫn là lỗi lớn nhất:
+  - Bạch Đằng: "gậy câu cá", "Đông Nam Á", "hơn 200 năm".
+  - Lãi kép: bịa con số.
+  - Luật về giọng văn không sửa được lỗi này → Q.4 / 4.5.
+- 10 ý tưởng, mỗi ý đo 1 lần, nên chênh ±10% là trong mức nhiễu. Muốn chắc thì đo lại với
+  `--repeat 2`.
+
+### Đo lại `--repeat 2` (lần đo 034035, 20 kịch bản)
+
+| | Mốc 030849 (10) | Q.2b 032819 (10) | Q.2b 034035 (20) |
+|---|---|---|---|
+| Đạt kiểm tra | 90% | 80% | 75% |
+| Lệch độ dài | 12,4% | 14,1% | 11,6% |
+| Số lần viết | 1,8 | 2,1 | 2,05 |
+| Thời gian | 23 s | 29 s | 31 s |
+| Dấu hiệu giọng AI mỗi bài, không tính dấu "?" | 1,4 | 0,4 | 0,7 |
+| Câu mở đầu lặp vượt mức mỗi bài | 1,1 | 0,2 | 0,45 |
+
+- Mẫu `ai_tells` **không làm bài nào trượt**: model sửa được khi viết lại.
+- Lỗi khiến bài trượt ở lần đo 20 bài:
+  - Luật mới: `same_opening` 3 bài.
+  - Luật cũ: `banned_phrase` 2, `repeated_sentence` 2, `too_long` 1.
+- → Luật câu mở đầu (`max_same_opening = 3`) là thứ làm tỉ lệ đạt giảm, và khiến AI viết lại
+  nhiều nhất. Nó hay rơi vào bài lịch sử/khái niệm, nơi chủ đề là một danh từ (bầu trời,
+  bánh chưng, Bạch Đằng).
+
+### Nới `max_same_opening` 3 → 4 (lần đo 035429, `--repeat 2`, 20 kịch bản) — giữ mức này
+
+| | Mốc 030849 | max = 3 (034035) | **max = 4 (035429)** |
+|---|---|---|---|
+| Đạt kiểm tra | 90% | 75% | **80%** |
+| Lệch độ dài | 12,4% | 11,6% | **11,0%** |
+| Số lần viết | 1,8 | 2,05 | 1,95 |
+| Thời gian | 23 s | 31 s | 27,5 s |
+| Dấu hiệu giọng AI mỗi bài, không tính "?" | 1,4 | 0,7 | **0,45** |
+| Số câu thứ 4 trở đi mở đầu bằng cùng 2 từ, mỗi bài | 1,1 | 0,45 | 0,40 |
+
+- Nới lên 4 không làm câu mở đầu lặp nhiều hơn (0,45 → 0,40). Tỉ lệ đạt và thời gian đều tốt
+  hơn.
+- Lỗi khiến bài trượt:
+  - `banned_phrase` 3 (luật cũ).
+  - `ai_tell` 2.
+  - `same_opening` 1.
+- Mốc chỉ đo 10 bài × 1 lần, nên 90% → 80% có một phần là do nhiễu.

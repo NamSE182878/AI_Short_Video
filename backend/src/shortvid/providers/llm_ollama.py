@@ -184,6 +184,19 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
     if script.get("banned_phrases"):
         banned = ", ".join(f'"{b}"' for b in script["banned_phrases"])
         lines.append(f"- Tuyệt đối không dùng các cụm: {banned}.")
+    tells = [t for t in script.get("ai_tells", []) if t.get("name")]
+    if tells:
+        avoid = []
+        for t in tells:
+            limit = "" if int(t.get("max", 0)) == 0 else f" (tối đa {t['max']} lần cả bài)"
+            fix = f" → {t['fix']}" if t.get("fix") else ""
+            avoid.append(f"{t['name']}{limit}{fix}")
+        lines += ["- Tránh giọng văn AI, viết như người thật nói chuyện:", _bullets(avoid)]
+    if int(script.get("max_same_opening", 0)):
+        lines.append(
+            f"- Không quá {script['max_same_opening']} câu mở đầu bằng cùng hai từ (vd. cùng "
+            'tên chủ đề); thay bằng "nó", "cách này" hoặc bắt đầu bằng hành động.'
+        )
     if script.get("key_facts"):
         lines.append(
             "- key_facts: TRƯỚC khi viết cảnh, ghi 3-5 sự thật chắc chắn về ý tưởng (tên người, "

@@ -13,6 +13,7 @@ length_tolerance = 0.25       # spoken length may differ from target_seconds by 
 sentences_per_scene = 2       # the prompt asks for exactly this many sentences per scene (Q.2)
 key_facts = true              # model lists sure facts first, then only uses them (Q.2)
 forbid_repeats = true         # the same sentence twice is a blocking issue (Q.2)
+max_same_opening = 4          # at most 4 sentences may start with the same two words (Q.2b)
 hooks = [
   "Nghịch lý: \"Kim loại nặng như thép, vậy mà một con tàu khổng lồ vẫn nổi trên mặt nước.\"",
   "Câu hỏi cụ thể: \"Vì sao lá cây chuyển sang màu vàng khi trời trở lạnh?\"",
@@ -41,6 +42,95 @@ banned_phrases = [
   "đừng bỏ lỡ",
   "đừng quên like",
 ]
+
+
+# Vietnamese "sounds like AI" patterns (Q.2b). Regex, case-insensitive, over the whole narration.
+# max = how many times the whole script may use it (default 0). Sources: blader/humanizer ideas
+# rewritten for Vietnamese + ChatGPT/Gemini review + tells seen in eval runs (context/script-quality.md).
+[[script.ai_tells]]
+name = "Mở bài hỏi sáo rỗng (\"bạn có bao giờ tự hỏi\")"
+pattern = 'bạn (có |đã )?(bao giờ )?(tự hỏi|thắc mắc)'
+fix = "vào thẳng vấn đề bằng một chi tiết cụ thể"
+
+[[script.ai_tells]]
+name = "Bối cảnh chung chung (\"trong cuộc sống hiện đại\")"
+pattern = 'trong (thế giới|cuộc sống|xã hội|thời đại) ?(hiện đại|ngày nay|số|bận rộn)'
+fix = "bỏ, nêu ngay tình huống thật"
+
+[[script.ai_tells]]
+name = "Rủ rê khám phá (\"cùng tìm hiểu\", \"bật mí\")"
+pattern = '\b(cùng|hãy) (nhau )?(khám phá|tìm hiểu|điểm qua|bật mí)\b'
+fix = "bỏ lời dẫn, nói luôn ý đầu tiên"
+
+[[script.ai_tells]]
+name = "Báo hiệu tóm tắt (\"tóm lại\", \"có thể thấy\")"
+pattern = '\b(nói tóm lại|tóm lại|có thể thấy|qua đó ta thấy)\b'
+fix = "chốt thẳng bằng một câu ngắn"
+
+[[script.ai_tells]]
+name = "Kết bài hô khẩu hiệu / chúc tụng"
+pattern = 'hãy (bắt đầu|thay đổi|hành động) ngay( từ)? hôm nay|hy vọng (rằng )?(qua )?(video|những chia sẻ)'
+fix = "kết bằng lời khuyên cụ thể hoặc một câu hỏi"
+
+[[script.ai_tells]]
+name = "Không chỉ X mà còn Y"
+pattern = '\b(không chỉ|không đơn thuần|chẳng những)\b[^.!?]{1,60}?\bmà còn\b'
+fix = "tách thành hai câu, mỗi câu một ý"
+
+[[script.ai_tells]]
+name = "Thổi phồng ý nghĩa (\"cột mốc quan trọng\", \"chìa khóa mở ra\")"
+pattern = '(cột|dấu) mốc (quan trọng|lịch sử)|bước ngoặt (lớn|lịch sử)|chìa kho[áa] (vàng|mở ra|thành công)|bí quyết vàng'
+fix = "nói rõ nó dẫn tới điều gì cụ thể"
+
+[[script.ai_tells]]
+name = "Biểu tượng / ý nghĩa sâu sắc"
+pattern = '(biểu tượng|minh chứng) của sự|thể hiện sự (gắn bó|kết nối|tôn trọng)|ý nghĩa (sâu sắc|to lớn)|mang (đậm )?ý nghĩa'
+max = 1
+fix = "nói việc cụ thể người ta làm, thay vì gọi tên ý nghĩa"
+
+[[script.ai_tells]]
+name = "Giọng quảng cáo (\"trải nghiệm đáng nhớ\", \"lựa chọn hoàn hảo\")"
+pattern = 'trải nghiệm (đáng nhớ|khó quên|tuyệt vời)|(lựa chọn|sự kết hợp) hoàn hảo|không tưởng|độc đáo và ấn tượng|khó có thể quên'
+fix = "tả điều người xem sẽ thấy, nghe, nếm"
+
+[[script.ai_tells]]
+name = "Từ Hán-Việt kiểu báo cáo (\"tối ưu hóa\", \"nâng tầm\")"
+pattern = '\b(tối ưu ho[áa]|nâng tầm|khai phá|kiến tạo)\b'
+fix = "dùng từ thường ngày: làm gọn, làm tốt hơn, mở ra"
+
+[[script.ai_tells]]
+name = "Thổi phồng bằng phó từ (\"vô cùng quan trọng\")"
+pattern = '\b(vô cùng|cực kỳ|hết sức) (quan trọng|cần thiết|hữu ích|thú vị|hiệu quả)'
+fix = "thay bằng chi tiết cho thấy nó quan trọng thế nào"
+
+[[script.ai_tells]]
+name = "\"Một trong những ... nhất\""
+pattern = '\bmột trong những\b[^.!?]{1,30}?\bnhất\b'
+fix = "nói thẳng điều đó, bỏ so sánh nhất an toàn"
+
+[[script.ai_tells]]
+name = "Diễn giải máy móc (\"điều này cho thấy\", \"điều quan trọng là\")"
+pattern = 'điều này (cho thấy|chứng minh|đồng nghĩa)|điều (đáng nói|quan trọng)( nhất)? là'
+max = 1
+fix = "nói luôn ý đó, hoặc dùng \"tức là\""
+
+[[script.ai_tells]]
+name = "Liên từ kiểu báo cáo (\"bên cạnh đó\", \"hơn thế nữa\")"
+pattern = '\b(bên cạnh đó|hơn thế nữa|mặt khác|ngoài ra)\b'
+max = 1
+fix = "dùng \"còn\", \"chưa kể\", hoặc bỏ"
+
+[[script.ai_tells]]
+name = "\"giúp bạn\" lặp lại"
+pattern = '\bgiúp (bạn|cơ thể)\b'
+max = 2
+fix = "nói kết quả trực tiếp: \"ngủ sâu hơn\" thay vì \"giúp bạn ngủ sâu hơn\""
+
+[[script.ai_tells]]
+name = "Quá nhiều câu hỏi"
+pattern = '\?'
+max = 2
+fix = "chỉ hỏi ở câu mở đầu và câu kết, còn lại nói thẳng"
 
 [[script.sections]]
 name = "Mở đầu (hook)"

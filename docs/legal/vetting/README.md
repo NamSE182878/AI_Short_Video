@@ -28,5 +28,7 @@ Tạo bằng skill `/vet-repo`. Commit ghim (pin) phải khớp với `.claude/s
 | anthropics/claude-for-legal | `4a6c651` | bật 5 plugin pháp lý | [link](anthropics__claude-for-legal.md) |
 | JuliusBrussee/caveman | `853c0af` | bật | [link](JuliusBrussee__caveman.md) |
 | garrytan/gstack | `494c06d` | **bật** — cài cấp máy (`~/.claude/skills/gstack`), skill `/gstack-*` | [link](garrytan__gstack.md) |
+| blader/humanizer | `a32f244` (v4.0.0) | **chưa cài** — MIT, OK; dùng ý tưởng cho luật viết kịch bản tiếng Việt | [link](blader__humanizer.md) |
+| Vincentwei1021/video-shotcraft | `4f563b9` | **không cài** — Apache-2.0 nhưng chạy trên Remotion (giấy phép riêng, có điều kiện); chỉ lấy ý tưởng chuyển cảnh | [link](Vincentwei1021__video-shotcraft.md) |
 
 Cập nhật lên commit mới = quét lại bằng `/vet-repo`, rồi đổi `ref` trong `.claude/settings.json`.

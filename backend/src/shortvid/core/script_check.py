@@ -33,7 +33,8 @@ class ScriptFormatError(ValueError):
 
 @dataclass(frozen=True)
 class Issue:
-    code: str  # foreign_script | too_short | too_long | scene_count | long_sentence | empty_visual
+    code: str  # foreign_script | too_short | too_long | scene_count | long_sentence |
+    # empty_visual | banned_phrase | repeated_sentence | ai_tell | same_opening
     message: str  # Vietnamese, shown to the user and fed back to the model
     scene: int | None = None
     blocking: bool = True
@@ -160,6 +161,64 @@ def banned_phrases(text: str, phrases: list[str]) -> list[str]:
     return [p for p in phrases if p.strip() and f" {_fold(p)} " in folded]
 
 
+@dataclass(frozen=True)
+class AiTell:
+    """A Vietnamese "sounds like AI" pattern from `[[script.ai_tells]]` (roadmap Q.2b).
+
+    `pattern` is a regex matched case-insensitively on the whole narration. The script may use
+    it at most `max` times (0 = never); more than that is an issue, blocking unless
+    `blocking = false`. `fix` tells the model how to say it naturally."""
+
+    name: str
+    pattern: re.Pattern[str]
+    max: int = 0
+    blocking: bool = True
+    fix: str = ""
+
+
+def load_ai_tells(template: dict) -> list[AiTell]:
+    """Parse `[[script.ai_tells]]`; a bad regex raises ValueError naming the tell."""
+    tells = []
+    for raw in template.get("script", {}).get("ai_tells", []):
+        name = str(raw.get("name", "")).strip()
+        try:
+            pattern = re.compile(str(raw["pattern"]), re.IGNORECASE)
+        except (KeyError, re.error) as error:
+            raise ValueError(f"ai_tells '{name}': bad pattern ({error})") from error
+        tells.append(
+            AiTell(
+                name,
+                pattern,
+                int(raw.get("max", 0)),
+                bool(raw.get("blocking", True)),
+                str(raw.get("fix", "")),
+            )
+        )
+    return tells
+
+
+def find_ai_tells(text: str, tells: list[AiTell]) -> list[tuple[AiTell, list[str]]]:
+    """Tells used more often than allowed in text, with the matched snippets."""
+    folded = " ".join(unicodedata.normalize("NFC", text).split())
+    found = []
+    for tell in tells:
+        hits = [m.group(0) for m in tell.pattern.finditer(folded)]
+        if len(hits) > tell.max:
+            found.append((tell, hits))
+    return found
+
+
+def repeated_openings(sentences: list[str], words: int = 2) -> dict[str, int]:
+    """How many sentences start with each opening of `words` words ("Lãi suất kép ...")."""
+    counts: dict[str, int] = {}
+    for sentence in sentences:
+        head = _fold(re.sub(r"[^\w\s]", " ", sentence)).split()[:words]
+        if len(head) == words:
+            key = " ".join(head)
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
 def check_script(script: Script, request: VideoRequest, template: dict) -> CheckReport:
     cfg = template.get("script", {})
     lo, hi = template.get("scene_count", [1, 99])
@@ -230,6 +289,31 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
                 )
             else:
                 seen[key] = scene.index
+
+    whole = " ".join(s.narration for s in script.scenes)
+    max_same = int(cfg.get("max_same_opening", 0))  # 0 = not checked
+    if max_same:
+        for opening, count in repeated_openings(split_sentences(whole)).items():
+            if count > max_same:
+                issues.append(
+                    Issue(
+                        "same_opening",
+                        f"{count} câu cùng mở đầu bằng “{opening} …” (tối đa {max_same}). "
+                        "Đổi chủ ngữ, bắt đầu bằng hành động, hoặc gộp câu; "
+                        "dùng “nó”, “cách này”, “món này” thay vì nhắc lại tên.",
+                    )
+                )
+    for tell, hits in find_ai_tells(whole, load_ai_tells(template)):
+        allowed = "không được dùng" if tell.max == 0 else f"tối đa {tell.max} lần"
+        sample = ", ".join(f"“{h.strip()}”" for h in hits[:3])
+        issues.append(
+            Issue(
+                "ai_tell",
+                f"Giọng AI — {tell.name} ({allowed}, đang có {len(hits)}): {sample}. "
+                + (tell.fix or "Viết lại tự nhiên như người nói chuyện."),
+                blocking=tell.blocking,
+            )
+        )
 
     report.words = sum(count_words(s.narration) for s in script.scenes)
     report.estimated_seconds = round(report.words / wps, 1)

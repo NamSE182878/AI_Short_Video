@@ -4,6 +4,20 @@
 
 ## [Unreleased]
 
+### Added
+- Kiểm tra "giọng AI" tiếng Việt cho kịch bản (Q.2b). Template có `[[script.ai_tells]]`: mẫu
+  regex, số lần được dùng (`max`), cách sửa (`fix`). Có 16 mẫu, ví dụ "không chỉ… mà còn",
+  "cột mốc quan trọng", "trải nghiệm đáng nhớ", "giúp bạn" lặp lại, quá nhiều câu hỏi.
+  `max_same_opening` giới hạn số câu mở đầu bằng cùng hai từ. Vượt giới hạn → lỗi chặn, AI
+  viết lại; prompt cũng liệt kê các mẫu này. Ý tưởng lấy từ blader/humanizer (MIT, chỉ lấy ý),
+  ChatGPT + Gemini, và lỗi thấy trong lần đo trước. `max_same_opening = 4` (mức 3 làm nhiều
+  bài trượt mà không giúp gì thêm). Đo `--repeat 2` (20 kịch bản) so với mốc Q.2:
+  - Dấu hiệu giọng AI mỗi bài (không tính "?"): 1,4 → 0,45.
+  - Câu mở đầu lặp mỗi bài: 1,1 → 0,4.
+  - Lệch độ dài: 12,4% → 11,0%.
+  - Đạt kiểm tra: 90% → 80%.
+  - Thời gian: 23 → 27,5 s.
+
 ### Changed
 - Bước Q.2: template kịch bản kỹ hơn — `default` và `education` có người xem, các phần kịch
   bản kèm tỉ lệ (`[[script.sections]]`), số câu mỗi cảnh, mẫu câu mở đầu, cách kết thúc, quy tắc

@@ -122,6 +122,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Thêm Q.2b (kiểm tra "giọng AI" tiếng Việt, chủ dự án yêu cầu sau khi quét blader/humanizer). Đo `--repeat 2`: dấu hiệu giọng AI mỗi bài 1,4 → 0,45, câu mở đầu lặp 1,1 → 0,4, đạt kiểm tra 90% → 80% (luật chặt hơn; `max_same_opening` nới 3 → 4). Quét thêm Vincentwei1021/video-shotcraft: không dùng (chạy trên Remotion, giấy phép có điều kiện, khác kiểu video).
 - 2026-12-09: Xong Q.2. Bộ đo Q.1 bắt được bản đầu **kém hơn** mốc (đạt 80% → 40%: model 8B chỉ viết 1 câu/cảnh khi số cảnh bị cố định); sửa bằng cách ép khuôn bằng schema JSON. Thử giới hạn số ký tự mỗi câu trong schema → model cắt chữ giữa từ, bỏ.
 - 2026-12-09: Xong 0.8 (CI chạy xanh trên GitHub). GitHub báo các action `checkout@v4`, `setup-uv@v6` dùng Node.js 20 sắp bỏ — nâng phiên bản sau.
 - 2026-12-09: Xong Q.1 (bộ đo chất lượng `shortvid eval`). 0.8 vẫn chờ chủ dự án push lên GitHub nên làm Q.1 trước.
