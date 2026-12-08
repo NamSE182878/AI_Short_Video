@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(rm -rf /:*)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "anthropic-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/skills",
+        "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0"
+      }
+    },
+    "claude-for-legal": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/claude-for-legal",
+        "ref": "4a6c651889c97cc9140580363c73e0eb17379c2b"
+      }
+    },
+    "gstack": {
+      "source": {
+        "source": "github",
+        "repo": "garrytan/gstack",
+        "ref": "494c06df7d04df4990b29abcc4bc3795fdc6aa9c"
+      }
+    },
+    "caveman": {
+      "source": {
+        "source": "github",
+        "repo": "JuliusBrussee/caveman",
+        "ref": "853c0af5835ffaf8d61018dd8876c61d1f5912af"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "example-skills@anthropic-agent-skills": true,
+    "ip-legal@claude-for-legal": true,
+    "privacy-legal@claude-for-legal": true,
+    "ai-governance-legal@claude-for-legal": true,
+    "product-legal@claude-for-legal": true,
+    "commercial-legal@claude-for-legal": true,
+    "caveman@caveman": true,
+    "gstack@gstack": true
+  }
+}

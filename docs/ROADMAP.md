@@ -19,7 +19,8 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 0.6 CLAUDE.md + skills tự động hóa (`.claude/skills/`)
 - [x] 0.7 Môi trường Python chuẩn: cài `uv`, ghim Python 3.12, lockfile, ruff, pytest
 - [x] 0.7b Công cụ `vet-repo` + skill `/vet-repo`: quét mã độc & giấy phép trước khi clone
-- [ ] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push
+- [x] 0.7c Harness Claude 3 tầng: MAP, SPEC, AGENTS, WORKTREE, `context/`, `sources/`, rules, agent, plugin ghim commit, luật chặn secrets
+- [ ] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push — *đã viết `.github/workflows/ci.yml`, chờ push để chạy lần đầu*
 - [ ] 0.9 Cài Ollama + tải model LLM đầu tiên, kiểm tra chạy trên GPU
 
 ## Phase 1 — MVP dòng lệnh: ý tưởng → video (v0.1)
@@ -34,6 +35,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [ ] 1.8 Lệnh `shortvid make "ý tưởng"` chạy trọn pipeline, lưu từng bước vào thư mục job
 - [ ] 1.9 Chạy lại từ bước bị lỗi (resume) thay vì chạy lại từ đầu
 - [ ] 1.10 Bộ test end-to-end với provider giả (mock) để chạy nhanh trong CI
+- [ ] 1.11 Tính **nhãn quyền sử dụng** 🟢/🟡/🔴 cho mỗi video từ các thành phần đã dùng (SPEC §4); in ra ở CLI và ghi vào file `.json` đi kèm video
 
 ## Phase 2 — Backend API (v0.2)
 
@@ -50,6 +52,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [ ] 3.3 Chỉnh sửa trước khi render: sửa kịch bản, đổi ảnh từng cảnh, đổi giọng
 - [ ] 3.4 Thư viện video đã tạo
 - [ ] 3.5 Cài đặt: chọn tier/profile, chọn model, chế độ thương mại
+- [ ] 3.6 Hiển thị nhãn quyền sử dụng trước khi render và trên từng video; bấm vào xem giải thích dễ hiểu (khi nào được thương mại, khi nào chỉ đăng MXH cá nhân, khi nào chỉ thử nghiệm) và cách nâng nhãn
 
 ## Phase 4 — Đa dụng (v0.4)
 
@@ -58,6 +61,11 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [ ] 4.3 Sinh video AI (clip ngắn) cho tier pro
 - [ ] 4.4 Đa ngôn ngữ (giao diện + nội dung)
 - [ ] 4.5 Đánh giá chất lượng tự động (LLM chấm kịch bản, kiểm tra độ dài, độ khớp phụ đề)
+- [ ] 4.6 Giọng riêng của chủ dự án: kịch bản thu âm tiếng Việt, thu 2–10 giờ, fine-tune từ model nền sạch → giọng mặc định thương mại (xem `context/voice-strategy.md`)
+- [ ] 4.7 Interface `VoiceCloner` + hồ sơ giọng (mức, model nền, bằng chứng đồng ý, giấy phép)
+- [ ] 4.8 Tạo giọng mức **Nhanh** (zero-shot, vài giây mẫu, thu trực tiếp trong app + câu xác minh ngẫu nhiên)
+- [ ] 4.9 Tạo giọng mức **Tiêu chuẩn** (LoRA, 10–30 phút mẫu) và **Chuyên sâu** (2–10 giờ, tier pro/cloud)
+- [ ] 4.10 Watermark âm thanh + quản lý/xóa giọng của người dùng
 
 ## Phase 5 — Đóng gói & Cloud (v0.5)
 
@@ -81,4 +89,5 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - 2026-12-08: Khởi tạo roadmap, hoàn thành Phase 0.1–0.6.
 - 2026-12-08: Hoàn thành 0.7 (uv 0.13, Python 3.12.16, `uv.lock`, pytest + ruff sạch).
+- 2026-12-08: Harness 3 tầng (0.7c); viết CI (0.8, chờ push). Thêm 1.11, 3.6 (nhãn quyền sử dụng) và 4.6–4.10 (giọng riêng, tạo giọng 3 mức) — chủ dự án duyệt.
 - 2026-12-08: Thêm 0.7b (vet-repo). Chọn stack: VieNeu + Kokoro, faster-whisper/FunASR, ComfyUI (ADR-0004).

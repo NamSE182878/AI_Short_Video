@@ -22,7 +22,7 @@ cache/
 # Secrets
 .env
 .env.*
-!.env.example
+# template lives in env.example (no dot) so the .env deny rule never blocks it
 .claude/settings.local.json
 
 # OS / editor
@@ -33,3 +33,10 @@ Thumbs.db
 
 # Third-party clones (vetted with /vet-repo first)
 third_party/
+
+# Personal Claude notes and raw inputs
+CLAUDE.local.md
+sources/**/*.wav
+sources/**/*.mp3
+sources/**/*.mp4
+sources/**/*.pdf

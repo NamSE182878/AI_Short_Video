@@ -1,6 +1,6 @@
 # ADR-0004: Bộ công cụ model ban đầu
 
-- Trạng thái: Proposed
+- Trạng thái: Accepted (chủ dự án duyệt 2026-12-08)
 - Ngày: 2026-12-08
 
 ## Bối cảnh

@@ -212,6 +212,16 @@ TRUSTED_INSTALLERS = re.compile(
 PICKLE_GROUP_THRESHOLD = 5
 
 
+COMMENT_PREFIXES = ("#", "//", "*", "/*", "<!--", "--", "REM ", "rem ", "::")
+
+
+def _in_comment(text: str, pos: int) -> bool:
+    """True if the match sits on a line that is a comment (code there cannot execute)."""
+    line_start = text.rfind("\n", 0, pos) + 1
+    stripped = text[line_start:pos].lstrip()
+    return stripped.startswith(COMMENT_PREFIXES)
+
+
 def scan_text(path: str, text: str) -> list[Finding]:
     findings: list[Finding] = []
     lines = text.splitlines()
@@ -225,6 +235,9 @@ def scan_text(path: str, text: str) -> list[Finding]:
         for i, m in enumerate(rx.finditer(text)):
             if i >= MAX_HITS_PER_RULE_PER_FILE:
                 break
+            if sev is Severity.HIGH and _in_comment(text, m.start()):
+                add(Severity.LOW, f"{rule}-in-comment", f"{msg} (comment only)", m.start())
+                continue
             if rule == "download-exec" and TRUSTED_INSTALLERS.search(m.group(0)):
                 add(Severity.LOW, "official-installer", "official installer piped to a shell",
                     m.start())  # fmt: skip

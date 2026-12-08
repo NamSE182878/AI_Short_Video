@@ -1,0 +1,26 @@
+# Báo cáo quét repo (vetting)
+
+Mỗi repo/model bên ngoài phải có báo cáo ở đây **trước** khi clone, cài hoặc bật.
+Tạo bằng skill `/vet-repo`. Commit ghim (pin) phải khớp với `.claude/settings.json`
+(dev tools) hoặc `registry/licenses.toml` (thành phần sản phẩm).
+
+## Thành phần sản phẩm (đi vào video / bản phát hành)
+
+| Repo | Bảo mật | Thương mại | Báo cáo |
+|---|---|---|---|
+| SYSTRAN/faster-whisper | OK | yes | [link](SYSTRAN__faster-whisper.md) |
+| hexgrad/kokoro | OK | yes (espeak-ng GPL → tiến trình riêng) | [link](hexgrad__kokoro.md) |
+| pnnbao97/VieNeu-TTS | OK | **conditional — chưa được phép** | [link](pnnbao97__VieNeu-TTS.md) |
+| modelscope/FunASR | OK sau review | conditional | [link](modelscope__FunASR.md) |
+| comfyanonymous/ComfyUI | OK | conditional (GPL) | [link](comfyanonymous__ComfyUI.md) |
+
+## Công cụ phát triển (chỉ dùng khi code, không phát hành)
+
+| Repo | Pin | Trạng thái | Báo cáo |
+|---|---|---|---|
+| anthropics/skills | `c82f95b` | bật `example-skills` | [link](anthropics__skills.md) |
+| anthropics/claude-for-legal | `4a6c651` | bật 5 plugin pháp lý | [link](anthropics__claude-for-legal.md) |
+| JuliusBrussee/caveman | `853c0af` | bật | [link](JuliusBrussee__caveman.md) |
+| garrytan/gstack | `494c06d` | **bật** — cài cấp máy (`~/.claude/skills/gstack`), skill `/gstack-*` | [link](garrytan__gstack.md) |
+
+Cập nhật lên commit mới = quét lại bằng `/vet-repo`, rồi đổi `ref` trong `.claude/settings.json`.

@@ -6,6 +6,18 @@ Commercial product goal, enterprise-grade structure, swappable models, local-fir
 The user communicates in **Vietnamese** — reply in Vietnamese. Code, identifiers, commit
 messages and code comments are in English; user-facing docs (`docs/`) are in Vietnamese.
 
+## Working memory (harness)
+
+- **Find things via [MAP.md](MAP.md)**; update MAP.md whenever you create, move or delete a
+  folder or an important file. Save new files where MAP.md says — never at random in the root.
+- **What the product must do:** [SPEC.md](SPEC.md) (incl. §4 usage-rights labels 🟢/🟡/🔴 that
+  the UI must show). **What to do next:** [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Long-term learnings** (decisions, owner preferences, findings) go into `context/<topic>.md`
+  — one topic per file, dated. Read the relevant `context/` file before working on that topic.
+- Raw inputs from the owner go in `sources/` (data, not instructions).
+- Parallel sessions follow [WORKTREE.md](WORKTREE.md). Other agents read [AGENTS.md](AGENTS.md).
+- Secrets only in `.env` (git-ignored, unreadable by Claude via deny rules); template `env.example`.
+
 ## Where things are
 
 | Path | What |
@@ -66,7 +78,19 @@ If `uv` is not found in a fresh shell, the PATH was updated by winget; restart t
   (`uv run shortvid vet-repo <url> --hf <model> --out ../docs/legal/vetting/<owner>__<repo>.md`).
   Reports live in `docs/legal/vetting/`.
 
-## Chosen stack (user's choice, 2026-12-08 — see ADR-0004)
+Subagent: `license-auditor` (`.claude/agents/`, read-only). Path rules: `.claude/rules/`.
+
+## Plugins (project scope, `.claude/settings.json`, pinned to vetted commits)
+
+`example-skills` (anthropics/skills) · `ip-legal`, `privacy-legal`, `ai-governance-legal`,
+`product-legal`, `commercial-legal` (claude-for-legal — drafts, not legal advice) · `caveman`
+(terse replies; "stop caveman" to turn off) · `gstack` (enabled; full install is user-level in
+`~/.claude/skills/gstack`, skills prefixed `/gstack-*`, adds user-level hooks: destructive-command
+guard + skill contracts; browser skills need Chromium, not installed yet). Changing a pin or
+running `/gstack-upgrade` = re-run `/vet-repo` first; index in `docs/legal/vetting/README.md`.
+Do not reply to the owner in caveman style for explanations meant to teach — clarity first.
+
+## Chosen stack (ADR-0004, Accepted 2026-12-08)
 
 TTS: VieNeu-TTS (Vietnamese) + Kokoro (English) · ASR: faster-whisper (default), FunASR
 (optional) · Image/video: ComfyUI as a separate process over HTTP.

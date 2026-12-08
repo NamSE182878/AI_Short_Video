@@ -17,4 +17,15 @@
 - Lệnh `shortvid vet-repo` và skill `/vet-repo`: quét repo GitHub + model Hugging Face trước
   khi clone (giấy phép, mã đáng ngờ, binary/pickle, dependency qua OSV kể cả gói độc hại).
 - Báo cáo quét trong `docs/legal/vetting/`: Kokoro, VieNeu-TTS, faster-whisper, FunASR, ComfyUI.
-- 12 mục mới trong `registry/licenses.toml`; ADR-0004 (stack model ban đầu, Proposed).
+- 12 mục mới trong `registry/licenses.toml`; ADR-0004 (stack model ban đầu, Accepted).
+- Harness Claude 3 tầng: `MAP.md`, `SPEC.md` (nhãn quyền sử dụng 🟢/🟡/🔴), `AGENTS.md`,
+  `WORKTREE.md`, `context/`, `sources/`, `.claude/rules/`, agent `license-auditor`,
+  `env.example`, `.worktreeinclude`, `docs/guides/sync-guide.md`.
+- `.claude/settings.json`: luật chặn đọc secrets và lệnh git nguy hiểm; plugin dự án ghim
+  commit đã quét — `example-skills`, 5 plugin `claude-for-legal`, `caveman` (bật),
+  `gstack` (đăng ký, tắt).
+- CI GitHub Actions (`ruff`, `pytest`, `license-check`).
+- gstack bật: Bun 1.4.5, gstack 1.109.1.0 tại commit `494c06d` cài cấp máy, Core-10 skill
+  `/gstack-*`, hook chặn lệnh phá hoại + skill contracts; plugin `gstack@gstack` bật.
+- `vet-repo`: cảnh báo nằm trong comment được hạ xuống LOW; báo cáo cho 4 repo dev tool.
+- Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).

@@ -1,0 +1,3 @@
+# Git-ignored files copied into each new worktree (see WORKTREE.md)
+.env
+CLAUDE.local.md
