@@ -82,3 +82,35 @@ Yêu cầu cho bản desktop:
 ## 7. Ngoài phạm vi (hiện tại)
 
 - Ứng dụng di động; chỉnh sửa video kiểu timeline chuyên nghiệp; livestream.
+
+## 8. Tiêu chí nghiệm thu (acceptance criteria)
+
+> Mỗi bước roadmap chỉ được tick khi đạt tiêu chí của nó (xem Definition of Done trong
+> [docs/PROCESS.md](docs/PROCESS.md)). Bước chưa có tiêu chí → viết vào đây **trước** khi code.
+
+### 1.1 Viết kịch bản từ ý tưởng ✅
+
+- Nhập một ý tưởng tiếng Việt → nhận kịch bản gồm tiêu đề và danh sách cảnh; mỗi cảnh có lời
+  thoại tiếng Việt và mô tả hình tiếng Anh.
+- Dùng được từ CLI (`shortvid script`) và phòng thử nghiệm (tab ① Kịch bản).
+- Mỗi lần tạo được lưu thành một job trong thư mục dữ liệu, xem lại được trong Lịch sử.
+- Ollama không chạy → báo lỗi dễ hiểu, không treo.
+
+### 1.2 Kiểm tra và tự sửa kịch bản ✅
+
+- Số cảnh nằm trong khoảng `scene_count` của mẫu (cảnh báo, không chặn).
+- Không câu nào dài quá `max_words_per_sentence` (mặc định 20; cảnh báo, không chặn).
+- Thời lượng đọc ước tính (tiếng Việt ~3 từ/giây) lệch tối đa ±25% so với độ dài yêu cầu
+  (**chặn**: phải viết lại).
+- Lời thoại không chứa chữ ngoài bảng chữ của ngôn ngữ đích, ví dụ chữ Nga hay chữ Hán trong
+  tiếng Việt (**chặn**).
+- JSON hỏng → viết lại. Tối đa 3 lần gọi model; hết lượt thì giữ bản tốt nhất và hiện rõ lỗi
+  còn lại cho người dùng.
+- Giao diện hiện: đạt hay chưa, thời lượng ước tính so với mục tiêu, số lần AI đã viết lại,
+  danh sách cảnh báo.
+
+### 1.3 Giọng đọc (chưa làm)
+
+- Mỗi cảnh → một file audio tiếng Việt; trả về thời lượng thật.
+- Nghe thử được trên phòng thử nghiệm (tab ② Giọng đọc); hiện nhãn quyền sử dụng của giọng.
+- (Bổ sung chi tiết trước khi bắt đầu bước này.)

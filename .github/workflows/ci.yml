@@ -20,7 +20,7 @@ jobs:
         with:
           enable-cache: true
       - name: Install
-        run: uv sync --extra dev --locked
+        run: uv sync --extra dev --extra api --locked
       - name: Lint
         run: |
           uv run ruff check .

@@ -3,7 +3,7 @@ description = "GPU >=16GB VRAM: LLM 14B, FLUX schnell, clip video AI."
 min_vram_gb = 16
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "piper-runtime", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "piper-runtime", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-14b"

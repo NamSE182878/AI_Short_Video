@@ -8,6 +8,8 @@ aspect_ratio = "9:16"
 
 [script]
 tone = "gần gũi, rõ ràng, có nhịp"
+max_words_per_sentence = 20   # checked by core/script_check.py (roadmap 1.2)
+length_tolerance = 0.25       # spoken length may differ from target_seconds by +-25%
 structure = [
   "hook: 1 câu gây tò mò trong 3 giây đầu",
   "body: 3-6 ý chính, mỗi cảnh 1 ý",

@@ -21,12 +21,16 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 0.7b Công cụ `vet-repo` + skill `/vet-repo`: quét mã độc & giấy phép trước khi clone
 - [x] 0.7c Harness Claude 3 tầng: MAP, SPEC, AGENTS, WORKTREE, `context/`, `sources/`, rules, agent, plugin ghim commit, luật chặn secrets
 - [ ] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push — *đã viết `.github/workflows/ci.yml`, chờ push để chạy lần đầu*
+- [x] 0.10 Quy trình SDLC (Agile lặp): `docs/PROCESS.md`, Definition of Done, tiêu chí nghiệm thu (SPEC §8), test 4 tầng, skill `/release`, mẫu PR/issue (ADR-0006)
 - [x] 0.9 Cài Ollama + tải model LLM đầu tiên, kiểm tra chạy trên GPU — *Ollama 0.40.21, `qwen3:8b` 100% GPU, ~47 tok/s (nạp lần đầu ~54 s)*
 
-## Phase 1 — MVP dòng lệnh: ý tưởng → video (v0.1)
+## Phase 1 — MVP: ý tưởng → video (v0.1)
 
-- [ ] 1.1 Provider LLM (Ollama) → sinh kịch bản JSON có schema (cảnh, lời thoại, mô tả hình)
-- [ ] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry); phát hiện chữ lạ ngoài ngôn ngữ đích (đã thấy `qwen3:8b` chèn từ tiếng Nga) → sinh lại câu đó
+> Làm theo **lát cắt dọc** (ADR-0005): mỗi bước gồm provider, lệnh CLI, API và một tab trên
+> **phòng thử nghiệm** (`uv run shortvid serve` → http://127.0.0.1:8000) để thử ngay.
+
+- [x] 1.1 Provider LLM (Ollama) → sinh kịch bản JSON có schema (cảnh, lời thoại, mô tả hình) — *kèm `shortvid script`, `shortvid serve`, API `/api/script`, tab ① Kịch bản, lưu job vào `data/jobs/`*
+- [x] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry); phát hiện chữ lạ ngoài ngôn ngữ đích (đã thấy `qwen3:8b` chèn từ tiếng Nga) → sinh lại câu đó; kịch bản hay **ngắn hơn** độ dài yêu cầu (45 s → ~24 s) → viết dài thêm — *`core/script_check.py`, AI tự viết lại tối đa 2 lần, giao diện hiện báo cáo kiểm tra*
 - [ ] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng; Kokoro cho tiếng Anh
 - [ ] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ
 - [ ] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16
@@ -94,6 +98,8 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-08: Xong 1.2 (kiểm tra + tự sửa kịch bản). Áp dụng SDLC Agile lặp (0.10, ADR-0006, `docs/PROCESS.md`).
+- 2026-12-08: Chuyển sang lát cắt dọc có phòng thử nghiệm (ADR-0005). Xong 1.1. Dữ liệu lưu ở `data/` (dev) hoặc thư mục ứng dụng (bản cài).
 - 2026-12-08: Khởi tạo roadmap, hoàn thành Phase 0.1–0.6.
 - 2026-12-08: Hoàn thành 0.7 (uv 0.13, Python 3.12.16, `uv.lock`, pytest + ruff sạch).
 - 2026-12-08: Xong 0.9 (Ollama + qwen3:8b trên GPU). Thêm 5.0, 5.6–5.8: đóng gói cho người low-tech (SPEC §5).

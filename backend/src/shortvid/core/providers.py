@@ -40,7 +40,15 @@ class Provider(Protocol):
 
 
 class ScriptWriter(Provider, Protocol):
-    def write_script(self, request: VideoRequest, template: dict) -> Script: ...
+    def write_script(self, request: VideoRequest, template: dict) -> Script:
+        """Raise core.script_check.ScriptFormatError if the output cannot be parsed."""
+        ...
+
+    def revise_script(
+        self, request: VideoRequest, template: dict, script: Script, problems: list[str]
+    ) -> Script:
+        """Return a corrected script that fixes the listed problems (Vietnamese messages)."""
+        ...
 
 
 class SpeechSynthesizer(Provider, Protocol):

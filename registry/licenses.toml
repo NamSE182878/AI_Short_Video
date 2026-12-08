@@ -262,3 +262,14 @@ license = "GPL-3.0"
 commercial = "conditional"
 source = "https://github.com/comfyanonymous/ComfyUI"
 notes = "Report: docs/legal/vetting/comfyanonymous__ComfyUI.md. Use as separate process over HTTP API; every custom node and model vetted separately."
+
+# ================================================================ Python packages (2026-12-08)
+# Licenses read from installed package metadata (uv). All permissive.
+
+[components.python-api-stack]
+kind = "runtime"
+name = "Backend API stack: fastapi, starlette, uvicorn, pydantic(+core), anyio, h11, click, idna, typing-extensions, opentelemetry-api"
+license = "MIT / BSD-3-Clause / PSF-2.0 / Apache-2.0"
+commercial = "yes"
+source = "https://github.com/fastapi/fastapi"
+notes = "Optional group `api` in backend/pyproject.toml. Dev-only: httpx/httpcore (BSD-3), certifi (MPL-2.0, unmodified, not shipped)."

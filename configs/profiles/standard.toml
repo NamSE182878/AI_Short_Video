@@ -3,7 +3,7 @@ description = "GPU ~8GB VRAM (vd. RTX 4070 Laptop): LLM 8B, sinh ảnh SDXL."
 min_vram_gb = 7.5
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "piper-runtime", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "piper-runtime", "faster-whisper", "diffusers", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-8b"

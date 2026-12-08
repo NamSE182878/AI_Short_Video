@@ -7,6 +7,8 @@ aspect_ratio = "9:16"
 
 [script]
 tone = "dễ hiểu, như thầy giáo thân thiện"
+max_words_per_sentence = 20   # checked by core/script_check.py (roadmap 1.2)
+length_tolerance = 0.25       # spoken length may differ from target_seconds by +-25%
 structure = [
   "hook: một câu hỏi hoặc sự thật bất ngờ",
   "định nghĩa ngắn gọn",

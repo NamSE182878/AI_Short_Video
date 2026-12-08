@@ -15,4 +15,9 @@ _Cập nhật: 2026-12-08_
   chứa sẵn mọi thứ, wizard lần đầu tự chọn gói và tải model, dịch vụ nền tự quản lý. Mọi
   quyết định kỹ thuật bây giờ không được chặn đường đóng gói này (vd. dịch vụ phụ phải gọi
   qua HTTP/localhost, cấu hình qua file, không phụ thuộc thao tác tay).
+- **Làm theo lát cắt dọc** (ADR-0005): mỗi chức năng xong là thử được ngay trên phòng thử
+  nghiệm web (`shortvid serve`), rồi mới làm chức năng tiếp. Thứ tự: kịch bản → giọng đọc →
+  phụ đề → ảnh → ghép video.
+- **Dữ liệu** lưu trên máy người dùng: `data/` khi dev, `%LOCALAPPDATA%\ShortVid` khi cài bản
+  đóng gói; sau thêm SQLite (2.3); bản web dùng PostgreSQL + object storage.
 - Harness Claude 3 tầng: MAP, SPEC, AGENTS, context/, rules, agents, worktree, plugin ghim commit.

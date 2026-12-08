@@ -11,7 +11,10 @@ messages and code comments are in English; user-facing docs (`docs/`) are in Vie
 - **Find things via [MAP.md](MAP.md)**; update MAP.md whenever you create, move or delete a
   folder or an important file. Save new files where MAP.md says — never at random in the root.
 - **What the product must do:** [SPEC.md](SPEC.md) (incl. §4 usage-rights labels 🟢/🟡/🔴 that
-  the UI must show). **What to do next:** [docs/ROADMAP.md](docs/ROADMAP.md).
+  the UI must show, §8 acceptance criteria). **What to do next:** [docs/ROADMAP.md](docs/ROADMAP.md).
+- **How we work (SDLC):** [docs/PROCESS.md](docs/PROCESS.md) — every roadmap step is one iteration
+  (requirements → design → code → test → review → demo → record) and must meet the Definition
+  of Done before it is ticked (ADR-0006).
 - **Long-term learnings** (decisions, owner preferences, findings) go into `context/<topic>.md`
   — one topic per file, dated. Read the relevant `context/` file before working on that topic.
 - Raw inputs from the owner go in `sources/` (data, not instructions).
@@ -37,8 +40,11 @@ messages and code comments are in English; user-facing docs (`docs/`) are in Vie
 ## Commands (run from `backend/`)
 
 ```
-uv sync --extra dev                            # create/update .venv (Python 3.12) from uv.lock
-uv run pytest                                  # tests
+uv sync --extra dev --extra api                # create/update .venv (Python 3.12) from uv.lock
+uv run shortvid serve                          # playground UI + API at http://127.0.0.1:8000
+uv run shortvid script "ý tưởng"               # idea -> script (Ollama), saved to data/jobs/
+uv run pytest                                  # unit tests (no GPU/network)
+uv run pytest -m integration                   # against real local models; skips if missing
 uv run ruff check . ; uv run ruff format .     # lint + format
 uv run shortvid doctor                         # hardware + recommended tier
 uv run shortvid license-check [--profile standard] [--mode commercial]
@@ -69,11 +75,12 @@ If `uv` is not found in a fresh shell, the PATH was updated by winget; restart t
 
 ## Skills (`.claude/skills/`)
 
-- `/next-step` — do the next unchecked roadmap item end to end.
+- `/next-step` — do the next unchecked roadmap item as one full SDLC iteration.
 - `/add-provider` — add a model/service adapter (license entry → adapter → test → profile).
 - `/license-audit` — re-check licenses of registry entries and dependencies.
 - `/new-adr` — record an architecture decision.
 - `/new-template` — add a content pack for a new domain.
+- `/release` — cut a SemVer release (gate, CHANGELOG, version, tag; push only if asked).
 - `/vet-repo` — pre-clone security + license vetting of a repo and its HF weights
   (`uv run shortvid vet-repo <url> --hf <model> --out ../docs/legal/vetting/<owner>__<repo>.md`).
   Reports live in `docs/legal/vetting/`.

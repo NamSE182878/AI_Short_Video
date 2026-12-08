@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "playground",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["--directory", "backend", "run", "shortvid", "serve", "--port", "8000"],
+      "port": 8000
+    }
+  ]
+}

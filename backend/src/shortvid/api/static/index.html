@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShortVid — Phòng thử nghiệm</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --line: #262b36; --text: #e7e9ee; --muted: #8b93a7;
+    --accent: #ff5c39; --ok: #2ecc71; --warn: #f1c40f; --bad: #e74c3c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 24px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  nav { display: flex; gap: 6px; }
+  nav button { background: none; border: 1px solid transparent; color: var(--muted); padding: 6px 12px; border-radius: 8px; cursor: pointer; font: inherit; }
+  nav button.active { color: var(--text); border-color: var(--line); background: var(--panel); }
+  nav button:disabled { cursor: not-allowed; opacity: .5; }
+  nav small { font-size: 11px; margin-left: 4px; }
+  #status { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+  .dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+  main { display: grid; grid-template-columns: 380px 1fr 260px; gap: 20px; padding: 20px 24px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 14px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 12px 0 4px; }
+  textarea, select, input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; font: inherit; }
+  textarea { min-height: 120px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button.primary { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: 600 15px system-ui; cursor: pointer; }
+  button.primary:disabled { opacity: .6; cursor: wait; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
+  .badge.green { color: var(--ok); border-color: #2ecc7155; }
+  .badge.warn { color: var(--warn); border-color: #f1c40f55; }
+  .check { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .check ul { margin: 8px 0 0; padding-left: 4px; list-style: none; }
+  .check li { margin: 3px 0; } .check li.blk { color: var(--warn); }
+  #result .title { font-size: 20px; font-weight: 600; margin: 0 0 6px; }
+  #result .meta { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  .scene { display: grid; grid-template-columns: 34px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .scene .n { width: 28px; height: 28px; border-radius: 50%; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-size: 13px; color: var(--muted); }
+  .scene .say { font-size: 16px; }
+  .scene .see { font-size: 12.5px; color: var(--muted); margin-top: 4px; font-style: italic; }
+  .scene .see::before { content: "🎨 "; font-style: normal; }
+  .empty { color: var(--muted); text-align: center; padding: 60px 10px; }
+  .error { color: var(--bad); white-space: pre-wrap; }
+  #jobs { list-style: none; padding: 0; margin: 0; max-height: 70vh; overflow: auto; }
+  #jobs li { padding: 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  #jobs li:hover { background: var(--bg); }
+  #jobs li .t { color: var(--muted); font-size: 11px; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .actions button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Short<span>Vid</span> · phòng thử nghiệm</h1>
+  <nav>
+    <button class="active">① Kịch bản</button>
+    <button disabled>② Giọng đọc<small>sắp có</small></button>
+    <button disabled>③ Phụ đề<small>sắp có</small></button>
+    <button disabled>④ Ảnh<small>sắp có</small></button>
+    <button disabled>⑤ Ghép video<small>sắp có</small></button>
+  </nav>
+  <div id="status"><span class="dot"></span>đang kiểm tra…</div>
+</header>
+
+<main>
+  <section>
+    <h2>Nhập ý tưởng</h2>
+    <form id="form">
+      <label for="idea">Ý tưởng video</label>
+      <textarea id="idea" required minlength="3" placeholder="Ví dụ: 5 mẹo ngủ ngon cho dân văn phòng"></textarea>
+      <div class="row">
+        <div><label for="template">Mẫu nội dung</label><select id="template"></select></div>
+        <div><label for="seconds">Độ dài (giây)</label><input id="seconds" type="number" min="10" max="180" value="45"></div>
+      </div>
+      <label for="llm">Model AI viết kịch bản</label>
+      <select id="llm"></select>
+      <button class="primary" id="go" type="submit">Viết kịch bản</button>
+      <div class="hint">Lần đầu có thể mất ~1 phút để nạp model vào GPU; các lần sau nhanh hơn.</div>
+      <div class="hint">Quyền sử dụng bước này: <span class="badge green">🟢 Thương mại</span> (Qwen3 — Apache-2.0)</div>
+    </form>
+  </section>
+
+  <section id="result"><div class="empty">Kịch bản sẽ hiện ở đây.</div></section>
+
+  <section>
+    <h2>Lịch sử</h2>
+    <ul id="jobs"></ul>
+    <div class="hint" id="datadir"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail ? JSON.stringify(data.detail) : res.statusText);
+  return data;
+}
+
+async function loadStatus() {
+  try {
+    const h = await api("/api/health");
+    const ok = h.ollama.ok;
+    $("status").innerHTML = `<span class="dot ${ok ? "ok" : "bad"}"></span>` +
+      (ok ? `Ollama sẵn sàng · cấu hình <b>${esc(h.profile)}</b>` : "Ollama chưa chạy — hãy mở ứng dụng Ollama");
+    $("datadir").textContent = "Dữ liệu lưu tại: " + h.data_dir;
+  } catch { $("status").innerHTML = `<span class="dot bad"></span>Không kết nối được backend`; }
+}
+
+async function loadOptions() {
+  const o = await api("/api/options");
+  $("template").innerHTML = o.templates.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+  $("llm").innerHTML = o.llm_models.map((m) =>
+    `<option value="${esc(m.id)}" ${m.id === o.default_llm ? "selected" : ""} ${m.installed ? "" : "disabled"}>` +
+    `${esc(m.id)}${m.id === o.default_llm ? " (mặc định)" : ""}${m.installed ? "" : " — chưa tải"}</option>`).join("");
+}
+
+async function loadJobs() {
+  const jobs = await api("/api/jobs");
+  $("jobs").innerHTML = jobs.length ? jobs.map((j) => `
+    <li data-id="${esc(j.job_id)}">${j.status === "failed" ? "⚠️ " : ""}${esc(j.request.idea).slice(0, 60)}
+      <div class="t">${esc(j.created_at.replace("T", " "))} · ${esc(j.llm || "")}</div></li>`).join("")
+    : `<li class="t">Chưa có gì.</li>`;
+}
+
+function renderCheck(check, attempts) {
+  if (!check) return "";
+  const tries = (attempts || []).length;
+  const head = check.ok
+    ? `<span class="badge green">✓ Đạt kiểm tra</span>`
+    : `<span class="badge warn">⚠ Chưa đạt hoàn toàn</span>`;
+  const triesText = tries > 1 ? ` · AI đã viết lại ${tries - 1} lần` : "";
+  const items = check.issues.map((i) =>
+    `<li class="${i.blocking ? "blk" : ""}">${i.blocking ? "⚠" : "•"} ${esc(i.message)}</li>`).join("");
+  return `<div class="check">${head} ~${check.estimated_seconds}s / mục tiêu ${check.target_seconds}s${triesText}
+    ${items ? `<ul>${items}</ul>` : ""}</div>`;
+}
+
+function renderScript(job_id, script, stats, check, attempts) {
+  const words = script.scenes.reduce((n, s) => n + s.narration.split(/\s+/).length, 0);
+  const meta = [`${script.scenes.length} cảnh`, `${words} từ`];
+  if (stats?.elapsed_s) meta.push(`mất ${stats.elapsed_s}s`);
+  if (stats?.tokens_per_s) meta.push(`${stats.tokens_per_s} token/s`);
+  $("result").innerHTML = `
+    <h2>Kịch bản</h2>
+    <p class="title">${esc(script.title)}</p>
+    <div class="meta">${meta.map(esc).join(" · ")} · job <code>${esc(job_id)}</code></div>
+    ${renderCheck(check, attempts)}
+    ${script.scenes.map((s) => `
+      <div class="scene"><div class="n">${s.index}</div>
+        <div><div class="say">${esc(s.narration)}</div><div class="see">${esc(s.visual_prompt)}</div></div></div>`).join("")}
+    <div class="actions"><button id="copy">Sao chép lời thoại</button><button id="dl">Tải JSON</button></div>`;
+  $("copy").onclick = () => navigator.clipboard.writeText(script.scenes.map((s) => s.narration).join("\n"));
+  $("dl").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(script, null, 2)], { type: "application/json" }));
+    a.download = `${job_id}-script.json`; a.click();
+  };
+}
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("go"); btn.disabled = true;
+  const t0 = Date.now();
+  const tick = setInterval(() => { btn.textContent = `Đang viết… ${Math.round((Date.now() - t0) / 1000)}s`; }, 250);
+  $("result").innerHTML = `<div class="empty">AI đang viết kịch bản… (nếu chưa đạt, AI sẽ tự viết lại tối đa 2 lần)</div>`;
+  try {
+    const r = await api("/api/script", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idea: $("idea").value, template: $("template").value,
+        target_seconds: Number($("seconds").value) || null, llm: $("llm").value }),
+    });
+    renderScript(r.job_id, r.script, r.stats, r.check, r.attempts);
+  } catch (err) {
+    $("result").innerHTML = `<h2>Lỗi</h2><div class="error">${esc(err.message)}</div>`;
+  } finally {
+    clearInterval(tick); btn.disabled = false; btn.textContent = "Viết kịch bản"; loadJobs();
+  }
+};
+
+$("jobs").onclick = async (e) => {
+  const li = e.target.closest("li[data-id]"); if (!li) return;
+  const j = await api(`/api/jobs/${li.dataset.id}`);
+  if (j.script) renderScript(j.job_id, j.script, j.stats, j.check, j.attempts);
+  else $("result").innerHTML = `<h2>Lỗi</h2><div class="error">${esc(j.error || "Chưa có kịch bản")}</div>`;
+};
+
+loadStatus(); loadOptions(); loadJobs();
+</script>
+</body>
+</html>

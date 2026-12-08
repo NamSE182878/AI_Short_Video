@@ -13,6 +13,7 @@ node_modules/
 frontend/dist/
 
 # Runtime data — never commit
+data/
 models/
 jobs/
 outputs/

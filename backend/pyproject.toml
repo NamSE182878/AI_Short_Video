@@ -8,7 +8,15 @@ license = { text = "Proprietary" }
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "httpx>=0.27",
+    "pytest>=8",
+    "ruff>=0.6",
+]
+api = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
 # Added per roadmap step, each one registered in registry/licenses.toml first:
 # llm-ollama = [...]
 # asr-whisper = [...]
@@ -31,6 +39,12 @@ link-mode = "copy"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+# Unit tests only by default; `-m integration` runs tests against real local models.
+addopts = "-m 'not integration and not e2e'"
+markers = [
+  "integration: needs a real local model/service; skips when missing",
+  "e2e: full idea -> video pipeline (roadmap 1.10)",
+]
 
 [tool.ruff]
 line-length = 100

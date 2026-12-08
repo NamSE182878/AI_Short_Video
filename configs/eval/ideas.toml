@@ -1,0 +1,27 @@
+# Bộ ý tưởng mẫu để chấm chất lượng khi đổi model hoặc prompt (docs/PROCESS.md §4, roadmap 4.5).
+# Giữ cố định để so sánh công bằng giữa các lần chạy. Thêm ý tưởng mới ở cuối, đừng sửa cái cũ.
+
+[[ideas]]
+idea = "5 mẹo ngủ ngon cho dân văn phòng"
+template = "default"
+target_seconds = 45
+
+[[ideas]]
+idea = "Vì sao bầu trời có màu xanh?"
+template = "education"
+target_seconds = 60
+
+[[ideas]]
+idea = "Giới thiệu quán cà phê nhỏ ở Đà Lạt có view đồi thông"
+template = "default"
+target_seconds = 30
+
+[[ideas]]
+idea = "Lãi suất kép là gì và vì sao nên tiết kiệm sớm"
+template = "education"
+target_seconds = 60
+
+[[ideas]]
+idea = "3 sai lầm khi mới tập chạy bộ"
+template = "default"
+target_seconds = 45

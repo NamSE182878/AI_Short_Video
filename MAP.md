@@ -21,12 +21,14 @@
 
 | Thư mục | Chứa gì | Lưu vào đây khi… |
 |---|---|---|
-| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/`, `devtools/`, `cli.py`; `tests/` | Viết code backend |
+| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/`, `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/`, `cli.py`; `tests/` | Viết code backend |
 | `frontend/` | Giao diện (Phase 3) | Viết code UI |
 | `configs/profiles/` | Model nào cho từng bước, theo tier máy | Đổi/thêm model |
-| `configs/templates/` | Gói nội dung theo lĩnh vực | Thêm thể loại video |
+| `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |
+| `configs/eval/` | Bộ ý tưởng mẫu để chấm chất lượng khi đổi model/prompt | Thêm ý tưởng đánh giá |
 | `registry/licenses.toml` | Sổ giấy phép mọi thành phần sản phẩm | Thêm model/font/nhạc/runtime |
 | `docs/ROADMAP.md` | Kế hoạch từng bước (= PLAN) | Xong/đổi một bước |
+| `docs/PROCESS.md` | Quy trình SDLC: vòng lặp, Definition of Done, kế hoạch test, phát hành, vận hành | Đổi quy trình làm việc |
 | `docs/ARCHITECTURE.md` · `docs/adr/` | Kiến trúc · quyết định kiến trúc | Quyết định lớn |
 | `docs/legal/` | Chính sách giấy phép; `vetting/` báo cáo quét repo | Quét repo, rà pháp lý |
 | `docs/guides/` | Hướng dẫn thao tác (đồng bộ máy, …) | Viết hướng dẫn |
@@ -34,11 +36,13 @@
 | `sources/` | Tài liệu thô đầu vào (văn bản luật, kịch bản thu âm, tham khảo). File lớn/nhị phân bị git-ignore | Người dùng đưa tài liệu |
 | `scripts/` | Script tiện ích của repo (không phải code sản phẩm) | Tự động hóa thao tác |
 | `.claude/settings.json` | Plugin (ghim commit) + luật chặn quyền của dự án | Thêm/bỏ plugin đã quét |
+| `.claude/launch.json` | Lệnh chạy phòng thử nghiệm (`shortvid serve`, cổng 8000) cho Browser pane | Thêm server dev |
 | `.claude/skills/` | Skill riêng của dự án | Tạo quy trình tái sử dụng |
 | `.claude/agents/` | Subagent chuyên trách | Tạo agent mới |
 | `.claude/rules/` | Quy tắc theo đường dẫn (chỉ nạp khi làm việc ở đó) | Quy tắc riêng một khu vực |
 | `.github/workflows/` | CI: lint + test + license-check | Đổi quy trình kiểm tra |
+| `.github/pull_request_template.md` · `.github/ISSUE_TEMPLATE/` | Mẫu PR (checklist Definition of Done), mẫu báo lỗi/đề xuất | Đổi quy trình review/vận hành |
 
 ## Thư mục sinh ra lúc chạy (git-ignored, không commit)
 
-`backend/.venv/` · `models/` · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/`
+`data/` (job, kịch bản, audio, video — ADR-0005) · `backend/.venv/` · `models/` · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/`

@@ -1,0 +1,141 @@
+"""Where user data lives, and saving/loading jobs on disk.
+
+Layout (data dir):
+    data/
+      jobs/<job_id>/
+        job.json        request + status + timings
+        script.json     scenes produced by the LLM
+        (later) audio/, images/, subtitles.srt, video.mp4
+
+The data dir is chosen in this order:
+    1. env SHORTVID_DATA_DIR
+    2. <project root>/data   (development checkout)
+    3. per-user app folder   (packaged app: %LOCALAPPDATA%/ShortVid, ~/.local/share/shortvid)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import secrets
+import sys
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from shortvid.core.contracts import Scene, Script, VideoRequest
+
+ENV_DATA_DIR = "SHORTVID_DATA_DIR"
+
+
+def user_data_dir() -> Path:
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
+        return base / "ShortVid"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "ShortVid"
+    return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "shortvid"
+
+
+def resolve_data_dir(project_root: Path | None = None) -> Path:
+    if env := os.environ.get(ENV_DATA_DIR):
+        return Path(env).expanduser().resolve()
+    if project_root is not None:
+        return project_root / "data"
+    return user_data_dir()
+
+
+def script_to_dict(script: Script) -> dict[str, Any]:
+    return {
+        "title": script.title,
+        "scenes": [
+            {k: (str(v) if isinstance(v, Path) else v) for k, v in asdict(s).items()}
+            for s in script.scenes
+        ],
+    }
+
+
+def script_from_dict(data: dict[str, Any]) -> Script:
+    scenes = []
+    for s in data["scenes"]:
+        scenes.append(
+            Scene(
+                index=int(s["index"]),
+                narration=s["narration"],
+                visual_prompt=s["visual_prompt"],
+                duration_s=s.get("duration_s"),
+                audio_path=Path(s["audio_path"]) if s.get("audio_path") else None,
+                visual_path=Path(s["visual_path"]) if s.get("visual_path") else None,
+            )
+        )
+    return Script(title=data["title"], scenes=scenes)
+
+
+def _write_json(path: Path, data: Any) -> None:
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
+class JobStore:
+    """Jobs as folders under <data dir>/jobs. Later replaced/augmented by a DB (roadmap 2.3)."""
+
+    def __init__(self, data_dir: Path) -> None:
+        self.data_dir = data_dir
+        self.jobs_dir = data_dir / "jobs"
+
+    def new_job(self, request: VideoRequest, extra: dict[str, Any] | None = None) -> str:
+        job_id = f"{datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(3)}"
+        folder = self.jobs_dir / job_id
+        folder.mkdir(parents=True, exist_ok=False)
+        _write_json(
+            folder / "job.json",
+            {
+                "job_id": job_id,
+                "created_at": datetime.now().isoformat(timespec="seconds"),
+                "status": "created",
+                "request": asdict(request),
+                **(extra or {}),
+            },
+        )
+        return job_id
+
+    def folder(self, job_id: str) -> Path:
+        folder = (self.jobs_dir / job_id).resolve()
+        if folder.parent != self.jobs_dir.resolve() or not folder.is_dir():
+            raise FileNotFoundError(f"job not found: {job_id}")
+        return folder
+
+    def update(self, job_id: str, **fields: Any) -> dict[str, Any]:
+        path = self.folder(job_id) / "job.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.update(fields)
+        _write_json(path, data)
+        return data
+
+    def save_script(self, job_id: str, script: Script) -> Path:
+        path = self.folder(job_id) / "script.json"
+        _write_json(path, script_to_dict(script))
+        return path
+
+    def load_script(self, job_id: str) -> Script | None:
+        path = self.folder(job_id) / "script.json"
+        if not path.is_file():
+            return None
+        return script_from_dict(json.loads(path.read_text(encoding="utf-8")))
+
+    def get(self, job_id: str) -> dict[str, Any]:
+        return json.loads((self.folder(job_id) / "job.json").read_text(encoding="utf-8"))
+
+    def list(self, limit: int = 50) -> list[dict[str, Any]]:
+        if not self.jobs_dir.is_dir():
+            return []
+        out = []
+        for folder in sorted(self.jobs_dir.iterdir(), reverse=True):
+            meta = folder / "job.json"
+            if meta.is_file():
+                out.append(json.loads(meta.read_text(encoding="utf-8")))
+            if len(out) >= limit:
+                break
+        return out

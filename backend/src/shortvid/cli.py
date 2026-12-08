@@ -60,6 +60,44 @@ def _cmd_vet_repo(args: argparse.Namespace) -> int:
     return 1 if report.security_verdict == "BLOCK" else 0
 
 
+def _cmd_script(args: argparse.Namespace) -> int:
+    from shortvid import services
+    from shortvid.core.script_check import ScriptFormatError
+    from shortvid.providers.llm_ollama import OllamaError
+
+    ws = services.Workspace.open(args.profile)
+    try:
+        result = services.generate_script(ws, args.idea, args.template, args.seconds, args.llm)
+    except (OllamaError, ScriptFormatError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"# {result.script.title}")
+    for scene in result.script.scenes:
+        print(f"\n[{scene.index}] {scene.narration}\n    image: {scene.visual_prompt}")
+    print(f"\njob {result.job_id} -> {ws.store.folder(result.job_id)}")
+    check = result.check
+    tries = len(result.attempts)
+    print(f"check: ~{check.estimated_seconds:g}s / {check.target_seconds}s, {tries} attempt(s)")
+    for issue in check.issues:
+        print(f"  {'!' if issue.blocking else '-'} {issue.message}")
+    print(f"stats {result.stats}")
+    return 0
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    try:
+        import uvicorn
+
+        from shortvid.api.app import create_app
+        from shortvid.services import Workspace
+    except ImportError:
+        print("API extras missing: run `uv sync --extra api`", file=sys.stderr)
+        return 1
+    print(f"ShortVid playground: http://{args.host}:{args.port}")
+    uvicorn.run(create_app(Workspace.open(args.profile)), host=args.host, port=args.port)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="shortvid", description="AI short-video generator")
     parser.add_argument("--version", action="version", version=__version__)
@@ -81,6 +119,20 @@ def build_parser() -> argparse.ArgumentParser:
     vr.add_argument("--out", help="write the report to this file")
     vr.add_argument("--json", action="store_true", help="JSON instead of Markdown")
     vr.set_defaults(func=_cmd_vet_repo)
+
+    sc = sub.add_parser("script", help="write a video script from an idea (LLM)")
+    sc.add_argument("idea", help="the video idea")
+    sc.add_argument("--template", default="default")
+    sc.add_argument("--seconds", type=int, help="target length (default: from template)")
+    sc.add_argument("--llm", help="LLM provider id (default: from profile)")
+    sc.add_argument("--profile", default="standard")
+    sc.set_defaults(func=_cmd_script)
+
+    sv = sub.add_parser("serve", help="run the HTTP API + playground UI")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.add_argument("--profile", default="standard")
+    sv.set_defaults(func=_cmd_serve)
     return parser
 
 

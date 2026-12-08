@@ -3,7 +3,7 @@ description = "Máy không có GPU rời: LLM nhỏ, ảnh kho + hiệu ứng ch
 min_vram_gb = 0
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "piper-runtime", "faster-whisper", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "piper-runtime", "faster-whisper", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-4b"
