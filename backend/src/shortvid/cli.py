@@ -155,6 +155,7 @@ def _cmd_make(args: argparse.Namespace) -> int:
     )
     print(f"job {result['job_id']}")
     print(f"-> {result['path']}")
+    _print_rights(result["rights"], ws.store.folder(result["job_id"]))
     return 0
 
 
@@ -243,7 +244,25 @@ def _cmd_video(args: argparse.Namespace) -> int:
         f"in {info['elapsed_s']}s ({info['size_bytes'] / 1e6:.1f} MB), music={info['music']}"
     )
     print(f"-> {ws.store.folder(args.job) / info['path']}")
+    _print_rights(services.video_rights(ws, args.job, info["quality"]), ws.store.folder(args.job))
     return 0
+
+
+def _print_rights(data: dict | None, folder: Path) -> None:
+    """Usage-rights label of a finished video (SPEC §4, roadmap 1.11)."""
+    if not data:
+        return
+    print(f"\nQuyền sử dụng: {data['emoji']} {data['title']} — {data['allowed']}")
+    for reason in data["reasons"]:
+        print(f"  - {reason}")
+    for warning in data["warnings"]:
+        print(f"  ! {warning}")
+    for item in data["attribution"]:
+        print(f"  ghi công: {item}")
+    print(f"  {data['monetisation_warning']}")
+    print(f"  {data['ai_disclosure']}")
+    print(f"  ({data['disclaimer']})")
+    print(f"-> {folder / data['file']}")
 
 
 def _cmd_music(args: argparse.Namespace) -> int:

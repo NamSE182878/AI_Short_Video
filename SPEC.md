@@ -151,6 +151,29 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### 1.11 Nhãn quyền sử dụng của từng video ✅
+
+- Mỗi lần ghép video xong, ứng dụng tính **một nhãn** 🟢/🟡/🔴 từ các thành phần **thật sự đã
+  dùng** cho video đó: model viết kịch bản, giọng đọc, cách làm phụ đề, nguồn ảnh **từng cảnh**
+  (AI hoặc ảnh tạm), nhạc nền (nếu có), font, công cụ ghép và phần mềm chạy kèm của profile.
+- Quy tắc (§4, nhãn thấp nhất thắng): thành phần `unknown`, chỉ để kiểm thử (`test_only`) hoặc
+  **không có trong** `registry/licenses.toml` → 🔴; `no` → 🟡; `yes` → 🟢; `conditional` → 🟢
+  **có điều kiện** (liệt kê điều kiện; nếu chưa `verified` thì kèm cảnh báo "chưa xác minh").
+  Riêng **phần mềm chạy trên máy** (công cụ ghép, phần mềm chạy kèm — vd. FFmpeg, ComfyUI GPL):
+  điều kiện giấy phép chỉ ràng buộc việc phân phối phần mềm, không ràng buộc video → không làm
+  video thành "có điều kiện" (nhưng `unknown`/`no`/thiếu trong sổ vẫn hạ nhãn).
+- Ghi file `video/<chất lượng>.rights.json` cạnh video (vd. `video/final.rights.json`): nhãn,
+  thành phần gây giới hạn, danh sách mọi thành phần (vai trò, tên, giấy phép, `commercial`,
+  đã xác minh chưa, giải thích tiếng Việt), việc cần ghi công, cảnh báo kênh bật kiếm tiền =
+  thương mại, gợi ý gắn nhãn "nội dung do AI tạo", và câu "không phải tư vấn pháp lý".
+- CLI `shortvid video` và `shortvid make` in nhãn + lý do (thành phần gây giới hạn) + đường dẫn
+  file `.json`.
+- API trả nhãn trong dữ liệu video của job; phòng thử nghiệm (tab ⑤ và khung "Làm trọn video")
+  hiện nhãn, lý do và danh sách thành phần (bấm để xem).
+- Video làm bằng profile `ci` (model giả) ra 🔴; video làm bằng profile `standard` với FLUX +
+  VieNeu ra 🟢 có điều kiện. Logic tính nhãn nằm trong `shortvid.core` (chỉ thư viện chuẩn),
+  có unit test.
+
 ### 1.10 Kiểm thử end-to-end với model giả ✅
 
 - Một lệnh `uv run pytest -m e2e` chạy **trọn pipeline thật** (CLI, use case, API, FFmpeg) từ

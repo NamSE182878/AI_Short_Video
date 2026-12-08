@@ -3,6 +3,7 @@ run), synthesised music expressions, music ducking, the video/music use cases an
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import wave
@@ -438,3 +439,57 @@ def test_api_music(ws: services.Workspace) -> None:
     fresh = ws.store.new_job(VideoRequest(idea="x"))
     ws.store.save_script(fresh, Script("T", [Scene(1, "a", "v")]))
     assert client.post(f"/api/jobs/{fresh}/music", json={}).status_code == 409
+
+
+# ---------------------------------------------------------------- usage-rights label (1.11)
+
+
+def test_video_rights_file_lists_what_was_used(ws: services.Workspace) -> None:
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer()
+    job_id = make_ready_job(ws)
+    ws.store.update(job_id, llm="qwen3-8b", tts={"provider": "vieneu-tts-v3-turbo", "voice": "Mai"})
+    info = services.make_video(ws, job_id, "final")
+    assert info["rights"]["file"] == "video/final.rights.json"
+    path = ws.store.folder(job_id) / "video" / "final.rights.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["label"] == "commercial" and data["conditional"]  # VieNeu, FFmpeg: conditional
+    roles = {(c["role"], c["id"]) for c in data["components"]}
+    assert {
+        ("script", "qwen3-8b"),
+        ("voice", "vieneu-tts-v3-turbo"),
+        ("subtitles", "align-estimate"),
+        ("images", "image-placeholder"),
+        ("music", "music-synth-builtin"),
+        ("font", "font-be-vietnam-pro"),
+        ("composer", "ffmpeg-gpl-build"),
+        ("runtime", "comfyui"),
+    } <= roles
+    images = next(c for c in data["components"] if c["role"] == "images")
+    assert images["detail"] == "cảnh 1, 2"
+    assert data["disclaimer"] and data["ai_disclosure"]
+    # the job view (API) gets the whole label through video_status
+    assert services.video_status(ws, job_id)["final"]["rights"]["label"] == "commercial"
+
+
+def test_video_rights_follow_the_components(ws: services.Workspace) -> None:
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer()
+    job_id = make_ready_job(ws)
+    ws.store.update(job_id, llm="flux1-dev")  # a non-commercial component -> 🟡
+    services.make_video(ws, job_id, "preview", "none")
+    data = services.video_rights(ws, job_id, "preview")
+    assert data["label"] == "personal" and data["limiting"] == ["flux1-dev"]
+    assert not any(c["role"] == "music" for c in data["components"])  # no music, not listed
+    ws.store.update(job_id, llm="not-in-registry")
+    services.make_video(ws, job_id, "preview", "none")
+    assert services.video_rights(ws, job_id, "preview")["label"] == "test"
+
+
+def test_video_rights_backfilled_for_older_videos(ws: services.Workspace) -> None:
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer()
+    job_id = make_ready_job(ws)
+    services.make_video(ws, job_id, "final")
+    path = ws.store.folder(job_id) / "video" / "final.rights.json"
+    path.unlink()  # as if rendered before 1.11
+    assert services.video_rights(ws, job_id, "final")["label"] == "commercial"
+    assert path.is_file()
+    assert services.video_rights(ws, job_id, "preview") is None  # no such video

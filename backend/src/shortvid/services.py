@@ -14,6 +14,7 @@ from shortvid.core import (
     composition,
     config,
     licensing,
+    rights,
     script_check,
     storage,
     subtitles,
@@ -67,10 +68,12 @@ class Workspace:
             self._providers[key] = registry.create(kind, pid, **options)
         return self._providers[key]
 
+    def licenses(self) -> dict[str, licensing.LicenseEntry]:
+        return licensing.load_registry(self.root / "registry" / "licenses.toml")
+
     def rights(self, component_id: str) -> dict[str, Any]:
-        """Usage-rights info of one component for the UI (full per-video label: roadmap 1.11)."""
-        entries = licensing.load_registry(self.root / "registry" / "licenses.toml")
-        entry = entries.get(component_id)
+        """Usage-rights info of one component for the UI (per-video label: `video_rights`)."""
+        entry = self.licenses().get(component_id)
         if entry is None:
             return {"component": component_id, "label": "test", "commercial": "unknown"}
         label = {
@@ -711,6 +714,7 @@ def video_status(ws: Workspace, job_id: str) -> dict[str, Any]:
                 "mtime_ns": path.stat().st_mtime_ns,
                 "stale": path.stat().st_mtime_ns < newest_input
                 or ("music" in info and info["music"] != current_music),
+                "rights": video_rights(ws, job_id, quality),
             }
     return out
 
@@ -781,6 +785,10 @@ def make_video(
         "provider": ws.profile.providers[ProviderKind.COMPOSER],
         "scenes": len(shots),
     }
+    label = write_video_rights(ws, job_id, quality, info)
+    info["rights"] = {k: label[k] for k in ("label", "emoji", "title")} | {
+        "file": RIGHTS_FILES[quality]
+    }
     videos = dict(job.get("video") or {})
     videos[quality] = info
     new_stages = [s for s in stages if s != "video"]
@@ -793,6 +801,80 @@ def make_video(
         video=videos,
     )
     return {**info, "path": VIDEO_FILES[quality]}
+
+
+# ---------------------------------------------------------------- usage-rights label (1.11)
+
+FONT_COMPONENT = "font-be-vietnam-pro"
+RIGHTS_FILES = {
+    q: str(Path(rel).with_suffix(".rights.json").as_posix()) for q, rel in VIDEO_FILES.items()
+}
+
+
+def used_components(
+    ws: Workspace, job_id: str, quality: str, video: dict[str, Any] | None = None
+) -> list[rights.UsedComponent]:
+    """Every component that went into the job's rendered video, read from what the job recorded."""
+    job = ws.store.get(job_id)
+    video = video or (job.get("video") or {}).get(quality) or {}
+    used = rights.UsedComponent
+    out: list[rights.UsedComponent] = []
+    if job.get("llm"):
+        out.append(used("script", job["llm"]))
+    if (job.get("tts") or {}).get("provider"):
+        voice = job["tts"].get("voice") or ""
+        out.append(used("voice", job["tts"]["provider"], voice))
+    if (job.get("subtitles") or {}).get("provider"):
+        out.append(used("subtitles", job["subtitles"]["provider"]))
+    scenes: dict[str, list[str]] = {}
+    for key, item in sorted(
+        ((load_images(ws, job_id) or {}).get("scenes") or {}).items(), key=lambda kv: int(kv[0])
+    ):
+        scenes.setdefault(item.get("provider") or "unknown", []).append(key)
+    for provider_id, keys in scenes.items():
+        out.append(used("images", provider_id, "cảnh " + ", ".join(keys)))
+    if video.get("music") not in (None, NO_MUSIC) and video.get("music_provider"):
+        out.append(used("music", video["music_provider"], video["music"]))
+    out.append(used("font", FONT_COMPONENT))
+    out.append(
+        used("composer", video.get("provider") or ws.profile.providers[ProviderKind.COMPOSER])
+    )
+    for cid in ws.profile.components:
+        if cid != FONT_COMPONENT:
+            out.append(used("runtime", cid))
+    return out
+
+
+def write_video_rights(
+    ws: Workspace, job_id: str, quality: str, video: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Compute the video's usage-rights label (SPEC §4) and save it next to the video."""
+    data = rights.video_rights(used_components(ws, job_id, quality, video), ws.licenses())
+    data = {
+        "job_id": job_id,
+        "video": VIDEO_FILES[quality],
+        "file": RIGHTS_FILES[quality],
+        "profile": ws.profile.name,
+        **data,
+    }
+    data["created_at"] = datetime.now().isoformat(timespec="seconds")
+    storage.write_json(ws.store.folder(job_id) / RIGHTS_FILES[quality], data)
+    return data
+
+
+def video_rights(ws: Workspace, job_id: str, quality: str = "final") -> dict[str, Any] | None:
+    """The saved label of a rendered video (computed and saved now for videos made before 1.11)."""
+    import json
+
+    folder = ws.store.folder(job_id)
+    if not (folder / VIDEO_FILES[quality]).is_file():
+        return None
+    path = folder / RIGHTS_FILES[quality]
+    if path.is_file():
+        return json.loads(path.read_text(encoding="utf-8"))
+    if not (ws.store.get(job_id).get("video") or {}).get(quality):
+        return None
+    return write_video_rights(ws, job_id, quality)
 
 
 # ---------------------------------------------------------------- whole pipeline (1.8)
@@ -1017,6 +1099,7 @@ def make_all(
         "job_id": job_id,
         "video": video,
         "path": ws.store.folder(job_id) / video["path"],
+        "rights": video_rights(ws, job_id, opts.quality),
         "warnings": run.state["warnings"],
         "steps": run.state["steps"],
         "elapsed_s": run.state["elapsed_s"],

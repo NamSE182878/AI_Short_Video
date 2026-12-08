@@ -12,3 +12,9 @@ _Cập nhật: 2026-12-08. Sàng lọc rủi ro, không phải tư vấn pháp l
 - **Kênh mạng xã hội bật kiếm tiền = thương mại** (quan trọng cho nhãn quyền sử dụng).
 - **Giọng nói là dữ liệu cá nhân** (có thể là sinh trắc học) → cần đồng ý rõ ràng.
 - Chi tiết từng repo: `docs/legal/vetting/`.
+- **Quy tắc nhãn từng video (2026-12-09, bước 1.11):** `conditional` → 🟢 *có điều kiện*
+  (khớp `context/voice-strategy.md`: VieNeu = 🟢 có điều kiện); điều kiện GPL của **phần mềm
+  chạy trên máy** (FFmpeg, ComfyUI, gói Python) chỉ ràng buộc việc phân phối phần mềm, không
+  ràng buộc video → không tính là điều kiện của video. Model giả có `test_only = true` → 🔴.
+  Lưu ý: `vieneu-tts-v1`/`v2` đang `conditional` dù ghi chú nói "chưa được dùng thương mại" —
+  nếu sau này cho chọn, nên hạ xuống `unknown` để nhãn ra 🔴.

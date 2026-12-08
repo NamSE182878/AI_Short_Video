@@ -38,6 +38,11 @@
   .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
   .badge.green { color: var(--ok); border-color: #2ecc7155; }
   .badge.warn { color: var(--warn); border-color: #f1c40f55; }
+  .badge.red { color: #ff6b6b; border-color: #ff6b6b55; }
+  .vrights { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
+  .vrights .big { font-size: 15px; font-weight: 600; } .vrights ul { margin: 6px 0; padding-left: 18px; }
+  .vrights details { margin-top: 6px; } .vrights summary { cursor: pointer; color: var(--muted); }
+  .vrights .comp { margin: 4px 0; } .vrights .muted { color: var(--muted); }
   .check { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
   .check ul { margin: 8px 0 0; padding-left: 4px; list-style: none; }
   .check li { margin: 3px 0; } .check li.blk { color: var(--warn); }
@@ -374,7 +379,8 @@ function renderMake(job) {
     ${canResume ? `<div class="hint">Các bước đã xong vẫn được giữ. Sửa nguyên nhân (vd. bật ComfyUI/Ollama) rồi bấm làm tiếp — chỉ làm lại từ bước chưa xong.</div>
       <div class="actions"><button class="primary" id="makeResume" data-job="${esc(job.job_id)}">▶ Làm tiếp từ bước chưa xong</button></div>` : ""}
     ${run.state === "done" && v ? `<div class="player"><video controls playsinline src="${esc(v.url)}"></video></div>
-      <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>` : ""}`;
+      <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>
+      ${renderVideoRights(v.rights)}` : ""}`;
   $("makeOut").querySelectorAll("a[data-tab]").forEach((a) => { a.onclick = () => openJobIn(a.dataset.tab, a.dataset.job); });
   const resume = $("makeResume");
   if (resume) resume.onclick = async () => {
@@ -436,8 +442,29 @@ const RIGHTS = {
   commercial: ["🟢 Thương mại", "green"],
   commercial_conditional: ["🟢 Thương mại (có điều kiện)", "green"],
   personal: ["🟡 Chỉ cá nhân / phi thương mại", "warn"],
-  test: ["🔴 Chỉ thử nghiệm", "warn"],
+  test: ["🔴 Chỉ thử nghiệm", "red"],
 };
+const LABEL_CLASS = { commercial: "green", personal: "warn", test: "red" };
+
+// Usage-rights label of one finished video (SPEC §4, roadmap 1.11): label, why, obligations,
+// every component (click to expand). Data comes from video/<quality>.rights.json.
+function renderVideoRights(rt) {
+  if (!rt) return "";
+  const list = (items, mark) => items.length ? `<ul>${items.map((x) => `<li>${mark}${esc(x)}</li>`).join("")}</ul>` : "";
+  const comps = rt.components.map((c) => `<div class="comp"><span class="badge ${LABEL_CLASS[c.label] || "red"}">${(RIGHTS[c.label] || RIGHTS.test)[0].split(" ")[0]}</span>
+      <b>${esc(c.role_name)}</b>: ${esc(c.name)}${c.detail ? ` (${esc(c.detail)})` : ""} — ${esc(c.license || "?")}${c.conditional ? " · có điều kiện" : ""}${c.verified ? "" : " · chưa xác minh"}
+      <div class="muted">${esc(c.user_note || c.reason)}</div></div>`).join("");
+  return `<div class="vrights">
+    <div class="big"><span class="badge ${LABEL_CLASS[rt.label] || "red"}">${esc(rt.emoji)} ${esc(rt.title)}</span></div>
+    <p>${esc(rt.allowed)}</p>
+    ${rt.reasons.length ? `<div>${rt.label === "commercial" ? "Điều kiện cần giữ:" : "Vì sao:"}</div>${list(rt.reasons, "")}` : ""}
+    ${list(rt.warnings, "⚠ ")}
+    ${rt.attribution.length ? `<div>Cần ghi công:</div>${list(rt.attribution, "")}` : ""}
+    <p>⚠ ${esc(rt.monetisation_warning)}</p>
+    <p>🤖 ${esc(rt.ai_disclosure)}</p>
+    <details><summary>Xem ${rt.components.length} thành phần đã dùng (lưu ở ${esc(rt.file || "")})</summary>${comps}</details>
+    <p class="muted">${esc(rt.disclaimer)}</p></div>`;
+}
 
 async function loadTts() {
   await loadTtsJobs();
@@ -721,7 +748,7 @@ async function loadVideo() {
       return `<p><span class="badge ${cls}">${txt}</span> ${esc(r.name || r.component)} — ${esc(r.license || "?")}</p>`; };
     $("vidRights").innerHTML = (c.ready ? "" : `<div class="error">${esc(c.error)}</div>`) +
       row(c.rights || {}) + row(c.font_rights || {}) + (musicInfo ? row(musicInfo.rights || {}) : "") +
-      `<p>FFmpeg chỉ dùng để dựng video trên máy bạn; video làm ra được dùng kiếm tiền. Nhãn quyền sử dụng của cả video (gồm giọng, ảnh, nhạc) sẽ có ở bước 1.11.</p>`;
+      `<p>FFmpeg chỉ dùng để dựng video trên máy bạn; video làm ra được dùng kiếm tiền. Nhãn quyền sử dụng của cả video (gồm kịch bản, giọng, ảnh, nhạc) hiện ngay dưới video sau khi ghép.</p>`;
   } catch (err) { $("vidRights").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
 }
 $("vidJob").onchange = () => $("vidJob").value && showVideo($("vidJob").value);
@@ -759,7 +786,8 @@ function renderVideo(job) {
     ${v.stale ? `<div class="check blk">⚠ Giọng, phụ đề, ảnh hoặc nhạc đã thay đổi sau khi ghép — hãy ghép lại.</div>` : ""}
     <div class="check"><span class="badge green">${label}</span> ${v.width}×${v.height} · ${v.duration_s.toFixed(1)}s · ${(v.size_bytes / 1e6).toFixed(1)} MB · dựng trong ${v.elapsed_s}s · nhạc: ${esc(v.music || "—")}</div>
     <div class="player"><video controls playsinline src="${esc(v.url)}"></video></div>
-    <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>`;
+    <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>
+    ${renderVideoRights(v.rights)}`;
 }
 $("vidQuality").onchange = () => vidJob && renderVideo(vidJob);
 $("vidMusic").onchange = () => vidJob && renderVideo(vidJob);

@@ -93,7 +93,10 @@ def test_cli_make_produces_a_playable_vertical_video(
     )
     out = capsys.readouterr().out
     assert code == 0, out
-    assert "!" not in out  # no warnings: the fake script passes the checks
+    steps, _, rights_text = out.partition("Quyền sử dụng:")
+    assert "!" not in steps  # no warnings: the fake script passes the checks
+    # 1.11: fake models are test-only -> the video is labelled 🔴, file next to the video
+    assert rights_text.startswith(" 🔴 Chỉ thử nghiệm")
     job = ws.store.list(limit=1)[0]
     folder = ws.store.folder(job["job_id"])
     assert job["completed_stages"] == ["script", "tts", "subtitles", "images"]  # preview
@@ -125,6 +128,19 @@ def test_cli_make_produces_a_playable_vertical_video(
     assert abs(float(info["format"]["duration"]) - narration) < 0.15
     assert abs(narration - 15) < 15 * 0.25  # ~ the requested length
     assert mean_volume(video) > -40  # narration + music are audible
+
+    rights = json.loads((folder / "video" / "preview.rights.json").read_text(encoding="utf-8"))
+    assert rights["label"] == "test" and rights["emoji"] == "🔴"
+    assert set(rights["limiting"]) == {"fake-llm", "fake-tts"}
+    assert {c["role"] for c in rights["components"]} >= {
+        "script",
+        "voice",
+        "subtitles",
+        "images",
+        "music",
+        "font",
+        "composer",
+    }
 
 
 def test_resume_after_a_failed_compose(
@@ -169,4 +185,5 @@ def test_api_make_end_to_end(ws: services.Workspace) -> None:
     assert job["run"]["state"] == "done", job["run"]
     v = job["video_data"]["preview"]
     assert v["music"] == "none" and v["stale"] is False
+    assert v["rights"]["label"] == "test" and v["rights"]["reasons"]
     assert client.get(v["url"]).content[4:8] == b"ftyp"

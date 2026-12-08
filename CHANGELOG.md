@@ -5,6 +5,15 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.11: nhãn quyền sử dụng 🟢/🟡/🔴 cho từng video (SPEC §4) — `core/rights.py` (chỉ thư
+  viện chuẩn): nhãn thấp nhất thắng; `unknown`/`test_only`/thiếu trong sổ → 🔴, `no` → 🟡,
+  `conditional` → 🟢 có điều kiện (cảnh báo nếu chưa xác minh); điều kiện của phần mềm chạy trên
+  máy (FFmpeg, ComfyUI…) không ràng buộc video. Mỗi lần ghép ghi `video/<chất lượng>.rights.json`
+  (nhãn, lý do, mọi thành phần + giấy phép + giải thích tiếng Việt, ghi công, cảnh báo kênh kiếm
+  tiền, gợi ý nhãn AI, "không phải tư vấn pháp lý"); video cũ được tính bù khi xem. `shortvid
+  video` và `shortvid make` in nhãn; API trả `video_data[q].rights`; tab ⑤ và khung "Làm trọn
+  video" hiện nhãn + lý do + danh sách thành phần. Sổ giấy phép thêm trường `test_only`
+  (`fake-llm`, `fake-tts`) và `LicenseEntry.test_only`.
 - Bước 1.10: kiểm thử end-to-end — profile `ci` (`test_only = true`) với provider giả
   `providers/fakes.py`: `fake-llm` (kịch bản tiếng Việt cố định, đúng độ dài, qua kiểm tra) và
   `fake-tts` (âm báo theo nhịp đọc tiếng Việt), cùng `align-estimate`, `image-placeholder`, nhạc

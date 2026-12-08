@@ -38,6 +38,7 @@ class LicenseEntry:
     attribution: bool = False
     notes: str = ""
     user_note: str = ""  # plain Vietnamese explanation shown in the UI (SPEC §4)
+    test_only: bool = False  # stand-in for tests: videos made with it must never be published
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,7 @@ def load_registry(path: Path) -> dict[str, LicenseEntry]:
             attribution=bool(raw.get("attribution", False)),
             notes=raw.get("notes", ""),
             user_note=raw.get("user_note", ""),
+            test_only=bool(raw.get("test_only", False)),
         )
     return entries
 

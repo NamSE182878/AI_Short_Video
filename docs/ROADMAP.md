@@ -39,7 +39,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 1.8 Lệnh `shortvid make "ý tưởng"` chạy trọn pipeline, lưu từng bước vào thư mục job — *`shortvid make`, tiến độ từng bước/cảnh lưu ở `job.json` (`run`), cảnh báo khi phải dùng ảnh tạm/phụ đề ước lượng, lỗi thì dừng và giữ các bước đã xong; nút "⚡ Làm trọn video" ở tab ① chạy nền (một video một lúc). Máy dev: ý tưởng → video 1080×1920 15 s mất ~2,5 phút (ảnh FLUX chiếm ~60%)*
 - [x] 1.9 Chạy lại từ bước bị lỗi (resume) thay vì chạy lại từ đầu — *`shortvid make --resume <job>`, nút "▶ Làm tiếp" (tab ①, cả từ lịch sử); bỏ qua bước đã xong và còn hợp lệ, giọng/ảnh dùng lại từng cảnh có sẵn, dùng lại tùy chọn lần trước; run bị dừng giữa chừng (tắt server) hiện "bị dừng" và làm tiếp được. Thử thật: tắt ComfyUI → lỗi ở bước ảnh → bật lại → làm tiếp chỉ mất ~94 s (ảnh + ghép)*
 - [x] 1.10 Bộ test end-to-end với provider giả (mock) để chạy nhanh trong CI — *profile `ci` (kịch bản + giọng giả trong `providers/fakes.py`, phụ đề ước lượng, ảnh tạm, nhạc tự tạo, FFmpeg thật); `uv run pytest -m e2e` (3 test: CLI ra MP4 đúng chuẩn, làm tiếp sau lỗi, API) ~10 s; CI cài FFmpeg và chạy e2e — chạy lần đầu khi push (0.8)*
-- [ ] 1.11 Tính **nhãn quyền sử dụng** 🟢/🟡/🔴 cho mỗi video từ các thành phần đã dùng (SPEC §4); in ra ở CLI và ghi vào file `.json` đi kèm video
+- [x] 1.11 Tính **nhãn quyền sử dụng** 🟢/🟡/🔴 cho mỗi video từ các thành phần đã dùng (SPEC §4); in ra ở CLI và ghi vào file `.json` đi kèm video — *`core/rights.py`; file `video/<chất lượng>.rights.json`; CLI `video`/`make`, API, tab ⑤ + "Làm trọn video" hiện nhãn và lý do. Video máy dev (Qwen3 + VieNeu + FLUX) = 🟢 có điều kiện (VieNeu); profile `ci` = 🔴*
 - [x] 1.12 Ghim đúng `vieneu==3.8.7` trong `pyproject.toml` (hiện `>=3.8.7,<4`) và lưu bản chụp model card VieNeu v3 Turbo (ngày chụp + hash) vào `docs/legal/` làm bằng chứng điều khoản thương mại — *đã ghim; bản chụp revision `b5daee7` ở `docs/legal/model-cards/`. Lưu ý: SDK luôn tải từ nhánh main (không ghim được revision), nên chụp lại nếu tác giả cập nhật*
 - [ ] 1.13 Thư viện nhạc có giấy phép (tùy chọn, sau 1.7): thư mục nhạc của người dùng + phiếu giấy phép từng bài; nghiên cứu nguồn chủ dự án đã tìm (YouTube Audio Library, TikTok CML, Pixabay/Mixkit, FMA/Incompetech — xem `context/music-sources.md`); nhạc AI (ACE-Step, Apache-2.0, qua ComfyUI) phải `/vet-repo` trước
 
@@ -122,6 +122,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong 1.11 (nhãn quyền sử dụng từng video). Quyết định: điều kiện giấy phép của phần mềm chạy trên máy (GPL của FFmpeg/ComfyUI) không làm video thành "có điều kiện"; model giả có `test_only` → 🔴.
 - 2026-12-09: Xong 1.10 (test end-to-end với model giả, profile `ci`). Đã thử trong môi trường giống CI (chỉ `dev` + `api`): 139 unit + 3 e2e đạt.
 - 2026-12-09: Xong 1.9 (làm tiếp từ bước lỗi). Sửa thêm: video bị coi là cũ ngay khi audio từng cảnh đổi (trước chỉ xét `full.wav`).
 - 2026-12-09: Xong 1.8 (`shortvid make` + nút "Làm trọn video"). Ý tưởng → video 15 s trong ~146 s trên máy dev.

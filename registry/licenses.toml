@@ -3,6 +3,7 @@
 #
 # Keys containing dots must be quoted: [components."name-1.0"]
 # commercial = "yes" | "conditional" | "no" | "unknown"
+# test_only  = true for test stand-ins: any video made with one is labelled 🔴 (SPEC §4)
 # verified   = true only after reading the full license text at `source` (record the date in notes).
 #
 # IMPORTANT: entries below were written from general knowledge on 2026-12-08 and are ALL
@@ -406,6 +407,7 @@ name = "ShortVid test script writer (fixed sentences, no model)"
 license = "Proprietary (own code)"
 commercial = "no"
 verified = true
+test_only = true
 notes = "Test-only stand-in for the `ci` profile (roadmap 1.10). Output is filler text, not content to publish — hence commercial = no."
 user_note = "Chỉ để kiểm thử — kịch bản giả, không dùng để đăng."
 
@@ -415,5 +417,6 @@ name = "ShortVid test narration (tone beeps, no model)"
 license = "Proprietary (own code)"
 commercial = "no"
 verified = true
+test_only = true
 notes = "Test-only stand-in for the `ci` profile (roadmap 1.10): one soft tone per word at the Vietnamese speaking rate. Not speech."
 user_note = "Chỉ để kiểm thử — âm báo thay giọng đọc, không dùng để đăng."
