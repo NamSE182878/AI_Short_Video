@@ -4,6 +4,7 @@ per-track rights label, CLI and API. No FFmpeg run (the library provider's FFmpe
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -119,7 +120,8 @@ def test_command_loops_normalises_and_fades(tmp_path: Path) -> None:
 
 
 def test_check_explains_an_empty_library(tmp_path: Path) -> None:
-    lib = library_provider.LibraryMusic(tmp_path, binary="ffmpeg")
+    # any existing file stands in for FFmpeg: unit tests run before CI installs it
+    lib = library_provider.LibraryMusic(tmp_path, binary=sys.executable)
     with pytest.raises(MusicUnavailableError, match="chưa có bài nào"):
         lib.check()
     add_track(tmp_path, "x.wav", sheet=False)
