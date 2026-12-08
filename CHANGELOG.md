@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- CI: test "thư viện nhạc trống" không còn cần FFmpeg (CI cài FFmpeg sau bước unit test). CI chạy xanh lần đầu (bước 0.8).
+
 ### Added
 - Bước Q.1: bộ đo chất lượng — `shortvid eval` chạy bộ ý tưởng cố định
   `configs/eval/ideas.toml` (mở rộng lên 10 ý tưởng) ở mức `script` (chỉ kịch bản) hoặc `full`

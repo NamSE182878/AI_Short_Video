@@ -20,7 +20,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 0.7 Môi trường Python chuẩn: cài `uv`, ghim Python 3.12, lockfile, ruff, pytest
 - [x] 0.7b Công cụ `vet-repo` + skill `/vet-repo`: quét mã độc & giấy phép trước khi clone
 - [x] 0.7c Harness Claude 3 tầng: MAP, SPEC, AGENTS, WORKTREE, `context/`, `sources/`, rules, agent, plugin ghim commit, luật chặn secrets
-- [ ] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push — *đã viết `.github/workflows/ci.yml`, chờ push để chạy lần đầu*
+- [x] 0.8 CI (GitHub Actions): lint + test + license-check chạy mỗi lần push — *xanh từ commit `3ea9d2f` (lint, unit, e2e với FFmpeg, license gate). Hai lần đầu đỏ vì một test thư viện nhạc cần FFmpeg mà CI chỉ cài FFmpeg sau bước unit*
 - [x] 0.10 Quy trình SDLC (Agile lặp): `docs/PROCESS.md`, Definition of Done, tiêu chí nghiệm thu (SPEC §8), test 4 tầng, skill `/release`, mẫu PR/issue (ADR-0006)
 - [x] 0.9 Cài Ollama + tải model LLM đầu tiên, kiểm tra chạy trên GPU — *Ollama 0.40.21, `qwen3:8b` 100% GPU, ~47 tok/s (nạp lần đầu ~54 s)*
 
@@ -122,6 +122,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong 0.8 (CI chạy xanh trên GitHub). GitHub báo các action `checkout@v4`, `setup-uv@v6` dùng Node.js 20 sắp bỏ — nâng phiên bản sau.
 - 2026-12-09: Xong Q.1 (bộ đo chất lượng `shortvid eval`). 0.8 vẫn chờ chủ dự án push lên GitHub nên làm Q.1 trước.
 - 2026-12-09: Xong 1.13 (thư viện nhạc có giấy phép). Nhạc AI ACE-Step để sau, cần chủ dự án duyệt `/vet-repo` + tải model.
 - 2026-12-09: Xong 1.11 (nhãn quyền sử dụng từng video). Quyết định: điều kiện giấy phép của phần mềm chạy trên máy (GPL của FFmpeg/ComfyUI) không làm video thành "có điều kiện"; model giả có `test_only` → 🔴.
