@@ -190,6 +190,9 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             music["url"] = f"{media_url(path)}?v={path.stat().st_mtime_ns}"
         music["selected"] = services.music_settings(ws, job_id)["mood"]
         job["music_data"] = music
+        run = job.get("run")
+        if run and run.get("state") == "running" and app.state.make_job != job_id:
+            run["state"] = "interrupted"
         return job
 
     @app.get("/api/tts/voices")
@@ -346,7 +349,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     app.state.make_job = None
     app.state.make_thread = None
 
-    def run_make(job_id: str, options: services.MakeOptions) -> None:
+    def run_make(job_id: str, options: services.MakeOptions | None) -> None:
         try:
             services.make_all(ws, options=options, job_id=job_id)
         except Exception:  # noqa: BLE001, S110 - the error is saved in job["run"] by make_all
@@ -355,10 +358,22 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             app.state.make_job = None
             make_lock.release()
 
+    def start_make(job_id: str, options: services.MakeOptions | None) -> None:
+        """Start the background run; the caller holds make_lock (released by run_make)."""
+        app.state.make_job = job_id
+        thread = threading.Thread(
+            target=run_make, args=(job_id, options), name=f"make-{job_id}", daemon=True
+        )
+        app.state.make_thread = thread
+        thread.start()
+
+    def busy() -> HTTPException:
+        return HTTPException(409, f"đang làm video khác ({app.state.make_job}) — đợi xong đã")
+
     @app.post("/api/make")
     def make(body: MakeIn) -> dict:
         if not make_lock.acquire(blocking=False):
-            raise HTTPException(409, f"đang làm video khác ({app.state.make_job}) — đợi xong đã")
+            raise busy()
         try:
             job_id = services.create_job(
                 ws, body.idea, body.template, body.target_seconds, body.llm
@@ -369,21 +384,31 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
         except LookupError as exc:
             make_lock.release()
             raise HTTPException(422, str(exc)) from exc
-        options = services.MakeOptions(
-            template=body.template,
-            target_seconds=body.target_seconds,
-            llm=body.llm,
-            voice=body.voice,
-            images=body.images,
-            quality=body.quality,
-            music=body.music,
+        start_make(
+            job_id,
+            services.MakeOptions(
+                template=body.template,
+                target_seconds=body.target_seconds,
+                llm=body.llm,
+                voice=body.voice,
+                images=body.images,
+                quality=body.quality,
+                music=body.music,
+            ),
         )
-        app.state.make_job = job_id
-        thread = threading.Thread(
-            target=run_make, args=(job_id, options), name=f"make-{job_id}", daemon=True
-        )
-        app.state.make_thread = thread
-        thread.start()
+        return {"job_id": job_id}
+
+    @app.post("/api/jobs/{job_id}/make")
+    def resume_make(job_id: str) -> dict:
+        """Continue a job from its first unfinished step with the options of its last run."""
+        if not make_lock.acquire(blocking=False):
+            raise busy()
+        try:
+            ws.store.get(job_id)
+        except FileNotFoundError as exc:
+            make_lock.release()
+            raise HTTPException(404, str(exc)) from exc
+        start_make(job_id, None)
         return {"job_id": job_id}
 
     @app.get("/api/make")

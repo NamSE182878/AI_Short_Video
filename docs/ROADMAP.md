@@ -37,7 +37,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom/pan + chuyển cảnh mượt + audio + phụ đề cháy chữ kiểu karaoke (tô sáng từng chữ theo thời gian Whisper của 1.4) + chỉnh màu nhẹ — *1080×1920 30 fps H.264/AAC; phụ đề ASS karaoke với font Be Vietnam Pro; video 32 s dựng ~14 s (bản xem nhanh 720p ~5 s); `shortvid video`, tab ⑤ Ghép video (danh sách bước còn thiếu, xem + tải .mp4)*
 - [x] 1.7 Nhạc nền từ thư viện có giấy phép rõ ràng, tự giảm âm lượng khi có lời (ducking) — *chủ dự án chọn nhạc **tự tạo bằng FFmpeg** (không lấy bài của ai → 🟢, không lo Content ID): 4 tâm trạng (nhẹ nhàng, tươi sáng, sôi động, sâu lắng), ~1,3 s cho 1 phút nhạc; nhạc nhỏ đi ~7 dB khi có lời (sidechain); `shortvid music`, `shortvid video --music`, chọn/nghe thử ở tab ⑤. Thư viện nhạc thật: 1.13*
 - [x] 1.8 Lệnh `shortvid make "ý tưởng"` chạy trọn pipeline, lưu từng bước vào thư mục job — *`shortvid make`, tiến độ từng bước/cảnh lưu ở `job.json` (`run`), cảnh báo khi phải dùng ảnh tạm/phụ đề ước lượng, lỗi thì dừng và giữ các bước đã xong; nút "⚡ Làm trọn video" ở tab ① chạy nền (một video một lúc). Máy dev: ý tưởng → video 1080×1920 15 s mất ~2,5 phút (ảnh FLUX chiếm ~60%)*
-- [ ] 1.9 Chạy lại từ bước bị lỗi (resume) thay vì chạy lại từ đầu
+- [x] 1.9 Chạy lại từ bước bị lỗi (resume) thay vì chạy lại từ đầu — *`shortvid make --resume <job>`, nút "▶ Làm tiếp" (tab ①, cả từ lịch sử); bỏ qua bước đã xong và còn hợp lệ, giọng/ảnh dùng lại từng cảnh có sẵn, dùng lại tùy chọn lần trước; run bị dừng giữa chừng (tắt server) hiện "bị dừng" và làm tiếp được. Thử thật: tắt ComfyUI → lỗi ở bước ảnh → bật lại → làm tiếp chỉ mất ~94 s (ảnh + ghép)*
 - [ ] 1.10 Bộ test end-to-end với provider giả (mock) để chạy nhanh trong CI
 - [ ] 1.11 Tính **nhãn quyền sử dụng** 🟢/🟡/🔴 cho mỗi video từ các thành phần đã dùng (SPEC §4); in ra ở CLI và ghi vào file `.json` đi kèm video
 - [x] 1.12 Ghim đúng `vieneu==3.8.7` trong `pyproject.toml` (hiện `>=3.8.7,<4`) và lưu bản chụp model card VieNeu v3 Turbo (ngày chụp + hash) vào `docs/legal/` làm bằng chứng điều khoản thương mại — *đã ghim; bản chụp revision `b5daee7` ở `docs/legal/model-cards/`. Lưu ý: SDK luôn tải từ nhánh main (không ghim được revision), nên chụp lại nếu tác giả cập nhật*
@@ -122,6 +122,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong 1.9 (làm tiếp từ bước lỗi). Sửa thêm: video bị coi là cũ ngay khi audio từng cảnh đổi (trước chỉ xét `full.wav`).
 - 2026-12-09: Xong 1.8 (`shortvid make` + nút "Làm trọn video"). Ý tưởng → video 15 s trong ~146 s trên máy dev.
 - 2026-12-09: Xong 1.7 + Q.10 (nhạc tự tạo bằng FFmpeg + ducking) — chủ dự án chọn. Thêm 1.13 (thư viện nhạc có giấy phép, nghiên cứu nguồn sau).
 - 2026-12-09: Xong 1.6 (ghép video bằng FFmpeg). Tải font Be Vietnam Pro (OFL). Cảnh khớp giọng đọc nhờ kéo dài mỗi cảnh thêm thời gian chuyển cảnh.

@@ -88,6 +88,9 @@ def _cmd_make(args: argparse.Namespace) -> int:
     from shortvid import services
 
     ws = services.Workspace.open(args.profile)
+    if bool(args.idea) == bool(args.resume):
+        print("error: give an idea, or --resume <job_id> (not both)", file=sys.stderr)
+        return 2
     options = services.MakeOptions(
         template=args.template,
         target_seconds=args.seconds,
@@ -97,18 +100,28 @@ def _cmd_make(args: argparse.Namespace) -> int:
         quality=args.quality,
         music=args.music,
     )
+    if args.resume:
+        # keep the last run's options; flags given now override them
+        try:
+            saved = services.saved_options(ws, args.resume)
+        except FileNotFoundError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        defaults = vars(services.MakeOptions())
+        given = {k: v for k, v in vars(options).items() if v != defaults[k]}
+        options = services.MakeOptions(**{**vars(saved), **given})
     shown: set[str] = set()
     last = {"line": ""}
 
     def progress(state: dict) -> None:
         for n, step in enumerate(state["steps"], 1):
             key = f"{step['id']}:{step['state']}"
-            if step["state"] in ("done", "failed") and key not in shown:
+            if step["state"] in ("done", "failed", "skipped") and key not in shown:
                 shown.add(key)
-                mark = "ok" if step["state"] == "done" else "FAILED"
+                mark = {"done": "ok", "failed": "FAILED", "skipped": "already done"}[step["state"]]
                 print(
-                    f"[{n}/{len(state['steps'])}] {step['label']}: {mark} "
-                    f"{step.get('elapsed_s', '')}s"
+                    f"[{n}/{len(state['steps'])}] {step['label']}: {mark}"
+                    + (f" {step['elapsed_s']}s" if step["state"] == "done" else "")
                 )
             elif step["state"] == "running":
                 line = f"[{n}/{len(state['steps'])}] {step['label']}… {state['detail']}"
@@ -121,12 +134,16 @@ def _cmd_make(args: argparse.Namespace) -> int:
                 print(f"  ! {warning}")
 
     try:
-        result = services.make_all(ws, args.idea, options, on_progress=progress)
+        result = services.make_all(ws, args.idea, options, job_id=args.resume, on_progress=progress)
     except Exception as exc:  # noqa: BLE001 - CLI reports any failure; the job keeps its files
         print(f"error: {exc}", file=sys.stderr)
-        jobs = ws.store.list(limit=1)
-        if jobs:
-            print(f"job {jobs[0]['job_id']} keeps the finished steps", file=sys.stderr)
+        job_id = args.resume or next((j["job_id"] for j in ws.store.list(limit=1)), None)
+        if job_id:
+            print(
+                f"job {job_id} keeps the finished steps — fix the problem, then continue with:\n"
+                f"  shortvid make --resume {job_id}",
+                file=sys.stderr,
+            )
         return 1
     video = result["video"]
     print(
@@ -303,7 +320,10 @@ def build_parser() -> argparse.ArgumentParser:
     mk = sub.add_parser(
         "make", help="idea -> finished video (script, voice, subtitles, images, music)"
     )
-    mk.add_argument("idea", help="the video idea")
+    mk.add_argument("idea", nargs="?", help="the video idea")
+    mk.add_argument(
+        "--resume", metavar="JOB", help="continue this job from its first unfinished step"
+    )
     mk.add_argument("--template", default="default")
     mk.add_argument("--seconds", type=int, help="target length (default: from template)")
     mk.add_argument("--llm", help="LLM provider id (default: from profile)")

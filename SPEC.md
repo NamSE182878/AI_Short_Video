@@ -151,6 +151,16 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### 1.9 Làm tiếp từ bước lỗi ✅
+
+- Job bị lỗi (hoặc bị dừng vì tắt server) **làm tiếp được** sau khi sửa nguyên nhân: các bước
+  đã xong và còn hợp lệ được bỏ qua (hiện "có sẵn"), chỉ làm từ bước chưa xong; giọng và ảnh dùng
+  lại từng cảnh đã có.
+- Bước đã xong nhưng không còn hợp lệ (vd. đọc lại giọng → phụ đề và video cũ) thì làm lại.
+- Dùng lại tùy chọn của lần chạy trước (giọng, ảnh, chất lượng, nhạc); CLI cho đổi bằng cờ.
+- CLI: `shortvid make --resume <job>`; khi lỗi, lệnh in sẵn câu lệnh làm tiếp. Phòng thử
+  nghiệm: nút **"▶ Làm tiếp"** ở bảng tiến độ, mở được từ lịch sử.
+
 ### 1.8 Làm trọn video bằng một lệnh ✅
 
 - `shortvid make "ý tưởng"` chạy lần lượt: kịch bản → giọng đọc → phụ đề → ảnh → nhạc + ghép,

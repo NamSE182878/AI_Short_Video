@@ -243,3 +243,128 @@ def test_api_make_refuses_a_second_run(ws: services.Workspace) -> None:
         gate.set()
         app.state.make_thread.join(timeout=30)
         services.make_all = services_make
+
+
+# ------------------------------------------------------------------ resume (1.9)
+
+
+class CountingTTS(FakeTTS):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def synthesize(self, text: str, language: str, out_path: Path, voice: str | None = None):
+        self.calls += 1
+        return super().synthesize(text, language, out_path, voice)
+
+
+def failed_job(ws: services.Workspace, **options: Any) -> str:
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer(fail=True)
+    with pytest.raises(RuntimeError):
+        services.make_all(ws, "uống nước", services.MakeOptions(target_seconds=10, **options))
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer()
+    return ws.store.list(limit=1)[0]["job_id"]
+
+
+def test_resume_continues_from_the_failed_step(ws: services.Workspace) -> None:
+    tts = CountingTTS()
+    ws._providers[(ProviderKind.TTS, "vieneu-tts-v3-turbo")] = tts
+    job_id = failed_job(ws, music="calm", quality="preview")
+    made = tts.calls
+    first_start = ws.store.get(job_id)["run"]["started_at"]
+
+    result = services.make_all(ws, job_id=job_id)
+    job = ws.store.get(job_id)
+    run = job["run"]
+    assert [s["state"] for s in run["steps"]] == ["skipped"] * 4 + ["done"]
+    assert run["started_at"] != first_start and run["state"] == "done"
+    assert tts.calls == made  # no scene was read again
+    # the options of the failed run are reused
+    assert result["video"]["quality"] == "preview" and result["video"]["music"] == "calm"
+    assert job["status"] == "preview_ready" and job["error"] is None
+
+
+def test_resume_of_a_finished_job_skips_everything(ws: services.Workspace) -> None:
+    first = services.make_all(ws, "uống nước", services.MakeOptions(target_seconds=10))
+    composer = ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")]
+    calls = len(composer.calls)
+    again = services.make_all(ws, job_id=first["job_id"])
+    assert [s["state"] for s in again["steps"]] == ["skipped"] * 5
+    assert again["path"] == first["path"] and len(composer.calls) == calls
+    # asking for different music recomposes only the last step
+    other = services.make_all(
+        ws, job_id=first["job_id"], options=services.MakeOptions(music="none")
+    )
+    assert [s["state"] for s in other["steps"]][-1] == "done"
+    assert other["video"]["music"] == "none"
+
+
+def test_new_audio_invalidates_later_steps(ws: services.Workspace) -> None:
+    first = services.make_all(ws, "uống nước", services.MakeOptions(target_seconds=10))
+    job_id = first["job_id"]
+    assert all(services.pipeline_done(ws, job_id).values())
+    services.synthesize_job(ws, job_id, voice="A")  # another voice -> new audio
+    done = services.pipeline_done(ws, job_id)
+    assert done["tts"] and done["images"] and not done["subtitles"]
+    assert not done["video"]  # stale
+    again = services.make_all(ws, job_id=job_id)
+    states = {s["id"]: s["state"] for s in again["steps"]}
+    assert states == {
+        "script": "skipped",
+        "tts": "skipped",
+        "subtitles": "done",
+        "images": "skipped",
+        "video": "done",
+    }
+
+
+def test_resume_unknown_job(ws: services.Workspace) -> None:
+    with pytest.raises(FileNotFoundError):
+        services.make_all(ws, job_id="20990101-000000-000000")
+
+
+def test_cli_resume(
+    ws: services.Workspace, capsys: pytest.CaptureFixture[str], monkeypatch
+) -> None:
+    monkeypatch.setattr(services.Workspace, "open", classmethod(lambda cls, *a, **k: ws))
+    assert cli.main(["make"]) == 2
+    assert cli.main(["make", "ý tưởng", "--resume", "x"]) == 2
+    assert cli.main(["make", "--resume", "nope"]) == 1
+    capsys.readouterr()
+
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer(fail=True)
+    assert cli.main(["make", "uống nước", "--seconds", "10", "--music", "calm"]) == 1
+    err = capsys.readouterr().err
+    job_id = ws.store.list(limit=1)[0]["job_id"]
+    assert f"shortvid make --resume {job_id}" in err
+
+    ws._providers[(ProviderKind.COMPOSER, "ffmpeg-gpl-build")] = FakeComposer()
+    assert cli.main(["make", "--resume", job_id, "--quality", "preview"]) == 0
+    out = capsys.readouterr().out
+    assert "[1/5] Viết kịch bản: already done" in out and "[5/5] Nhạc nền + ghép video: ok" in out
+    run = ws.store.get(job_id)["run"]
+    # flag given now overrides; the rest comes from the failed run
+    assert run["options"]["quality"] == "preview" and run["options"]["music"] == "calm"
+
+
+def test_api_resume_and_interrupted_run(ws: services.Workspace) -> None:
+    from fastapi.testclient import TestClient
+
+    from shortvid.api.app import create_app
+
+    job_id = failed_job(ws)
+    app = create_app(ws)
+    client = TestClient(app)
+    assert client.get(f"/api/jobs/{job_id}").json()["run"]["state"] == "failed"
+
+    # a run left "running" by a server that stopped is reported as interrupted
+    run = ws.store.get(job_id)["run"]
+    ws.store.update(job_id, run={**run, "state": "running"})
+    assert client.get(f"/api/jobs/{job_id}").json()["run"]["state"] == "interrupted"
+
+    assert client.post(f"/api/jobs/{job_id}/make").json() == {"job_id": job_id}
+    app.state.make_thread.join(timeout=30)
+    job = client.get(f"/api/jobs/{job_id}").json()
+    assert job["run"]["state"] == "done" and job["status"] == "video_ready"
+    assert [s["state"] for s in job["run"]["steps"]][-1] == "done"
+    assert client.post("/api/jobs/nope/make").status_code == 404
+    assert client.get("/api/make").json() == {"running": None}  # lock released after 404

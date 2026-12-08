@@ -5,6 +5,12 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.9: làm tiếp từ bước lỗi — `make_all(job_id=...)` bỏ qua bước đã xong và còn hợp lệ
+  (`pipeline_done`), dùng lại tùy chọn lần trước (`saved_options`), bước bỏ qua ghi
+  `skipped`, run có `started_at`; trạng thái job hết "failed" khi làm tiếp thành công.
+  `shortvid make --resume <job>` (cờ mới ghi đè tùy chọn cũ; khi lỗi in sẵn lệnh làm tiếp);
+  API `POST /api/jobs/{id}/make`; run "running" mà không có luồng chạy được báo `interrupted`;
+  tab ① nút "▶ Làm tiếp", bấm job trong lịch sử mở bảng tiến độ, 🎬 cho job đã xong.
 - Bước 1.8: làm trọn video bằng một lệnh — use case `make_all` + `MakeOptions` (kịch bản →
   giọng → phụ đề → ảnh từng cảnh → nhạc + ghép), tiến độ lưu ở `job["run"]` (trạng thái từng
   bước, cảnh đang làm, thời gian, cảnh báo, lỗi); `create_job`; `synthesize_job(on_scene=...)`.
@@ -102,6 +108,8 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- Video bị đánh dấu cũ khi audio của bất kỳ cảnh nào đổi (trước chỉ so với `full.wav`, file
+  này chỉ được ghép lại ở bước phụ đề).
 - `storage.write_json` thử lại khi Windows khóa `job.json` (API đọc trong lúc pipeline ghi).
 - Interface `MusicSource`: `moods()`, `check()`, `pick(mood, min_duration_s, out_path)`;
   `Composer.compose(..., music: MusicMix | None)` thay cho `music_path`. Profile dùng

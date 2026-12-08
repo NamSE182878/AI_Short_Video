@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -606,7 +607,9 @@ class MissingStepError(RuntimeError):
 
 def _video_inputs(ws: Workspace, job_id: str) -> list[Path]:
     folder = ws.store.folder(job_id)
+    # per-scene audio too: new narration makes the video stale even before full.wav is rebuilt
     return [
+        *sorted((folder / "audio").glob("scene_*.wav")),
         folder / "audio" / "full.wav",
         folder / "subtitles.json",
         folder / IMAGES_MANIFEST,
@@ -825,6 +828,7 @@ class _Run:
         self.started = time.perf_counter()
         self.state: dict[str, Any] = {
             "state": "running",
+            "started_at": datetime.now().isoformat(timespec="milliseconds"),
             "options": asdict(options),
             "steps": [{"id": k, "label": label, "state": "pending"} for k, label in PIPELINE_STEPS],
             "current": None,
@@ -849,6 +853,12 @@ class _Run:
         self.step(key)["state"] = "running"
         self.save()
         return time.perf_counter()
+
+    def skip(self, key: str) -> None:
+        """Step already finished in an earlier run (resume)."""
+        item = self.step(key)
+        item["state"], item["elapsed_s"] = "skipped", 0.0
+        self.save()
 
     def detail(self, text: str) -> None:
         self.state["detail"] = text
@@ -875,6 +885,40 @@ class _Run:
     def finish(self) -> None:
         self.state.update(state="done", current=None, detail="")
         self.save()
+        job = self.ws.store.get(self.job_id)
+        fields: dict[str, Any] = {"error": None}
+        if job.get("status") == "failed":  # an earlier run failed; this one fixed it
+            done = "video" in job.get("completed_stages", [])
+            fields["status"] = "video_ready" if done else "preview_ready"
+        self.ws.store.update(self.job_id, **fields)
+
+
+def pipeline_done(ws: Workspace, job_id: str, quality: str = "final") -> dict[str, bool]:
+    """Which pipeline steps of a job are finished and still valid (resume skips these)."""
+    job = ws.store.get(job_id)
+    stages = set(job.get("completed_stages", []))
+    video = video_status(ws, job_id).get(quality)
+    return {
+        "script": "script" in stages and ws.store.load_script(job_id) is not None,
+        "tts": "tts" in stages,
+        "subtitles": "subtitles" in stages,
+        "images": "images" in stages,
+        "video": bool(video and not video["stale"]),
+    }
+
+
+def saved_options(ws: Workspace, job_id: str) -> MakeOptions:
+    """Options of the job's last run (or ones matching how the job was created)."""
+    job = ws.store.get(job_id)
+    saved = (job.get("run") or {}).get("options")
+    if saved:
+        return MakeOptions(**saved)
+    req = job["request"]
+    return MakeOptions(
+        template=req.get("template", "default"),
+        target_seconds=req.get("target_seconds"),
+        llm=job.get("llm"),
+    )
 
 
 def make_all(
@@ -886,54 +930,82 @@ def make_all(
 ) -> dict[str, Any]:
     """Idea -> finished video: script, voice, subtitles, images, music + compose, one after the
     other, each saved in the job folder. Progress is in job["run"]; raises on the first error
-    (the job keeps everything made so far). Pass job_id to run a job made by create_job."""
-    opts = options or MakeOptions()
+    (the job keeps everything made so far).
+
+    With job_id the run continues that job (resume, roadmap 1.9): finished steps are skipped,
+    unfinished ones redone (voice and images also reuse every scene already made), and the
+    options of the last run are reused unless `options` is given."""
     if job_id is None:
+        opts = options or MakeOptions()
         if not idea:
             raise ValueError("cần ý tưởng video")
         job_id = create_job(ws, idea, opts.template, opts.target_seconds, opts.llm)
+    else:
+        ws.store.get(job_id)  # FileNotFoundError for an unknown job
+        opts = options or saved_options(ws, job_id)
+    done = pipeline_done(ws, job_id, opts.quality)
     run = _Run(ws, job_id, opts, on_progress)
     try:
-        t0 = run.begin("script")
-        result = generate_script(ws, "", job_id=job_id)
-        if not result.check.ok:
-            run.warn(
-                f"kịch bản còn {result.check.blocking_count} lỗi sau "
-                f"{len(result.attempts)} lần viết "
-                "— vẫn làm tiếp, xem lại ở tab ①"
+        if done["script"]:
+            run.skip("script")
+        else:
+            t0 = run.begin("script")
+            result = generate_script(ws, "", job_id=job_id)
+            if not result.check.ok:
+                run.warn(
+                    f"kịch bản còn {result.check.blocking_count} lỗi sau "
+                    f"{len(result.attempts)} lần viết "
+                    "— vẫn làm tiếp, xem lại ở tab ①"
+                )
+            run.done("script", t0)
+
+        if done["tts"]:
+            run.skip("tts")
+        else:
+            t0 = run.begin("tts")
+            synthesize_job(
+                ws,
+                job_id,
+                opts.voice,
+                on_scene=lambda i, n: run.detail(f"cảnh {i + 1}/{n}"),
             )
-        run.done("script", t0)
+            run.done("tts", t0)
 
-        t0 = run.begin("tts")
-        synthesize_job(
-            ws,
-            job_id,
-            opts.voice,
-            on_scene=lambda i, n: run.detail(f"cảnh {i + 1}/{n}"),
-        )
-        run.done("tts", t0)
+        # new audio clears later stages, so re-check what is still valid
+        done = pipeline_done(ws, job_id, opts.quality)
+        if done["subtitles"]:
+            run.skip("subtitles")
+        else:
+            t0 = run.begin("subtitles")
+            subs = make_subtitles(ws, job_id, "auto")
+            if subs.get("fallback_reason"):
+                run.warn(f"phụ đề dùng thời gian ước lượng: {subs['fallback_reason']}")
+            run.done("subtitles", t0)
 
-        t0 = run.begin("subtitles")
-        subs = make_subtitles(ws, job_id, "auto")
-        if subs.get("fallback_reason"):
-            run.warn(f"phụ đề dùng thời gian ước lượng: {subs['fallback_reason']}")
-        run.done("subtitles", t0)
+        if done["images"]:
+            run.skip("images")
+        else:
+            t0 = run.begin("images")
+            script = ws.store.load_script(job_id)
+            scenes = [s.index for s in script.scenes] if script else []
+            placeholder_reason = None
+            for pos, index in enumerate(scenes):
+                run.detail(f"cảnh {pos + 1}/{len(scenes)}")
+                data = make_images(ws, job_id, opts.images, scenes=[index])
+                placeholder_reason = placeholder_reason or data.get("fallback_reason")
+            if placeholder_reason:
+                run.warn(f"dùng ảnh tạm (không phải ảnh AI): {placeholder_reason}")
+            run.done("images", t0)
 
-        t0 = run.begin("images")
-        script = ws.store.load_script(job_id)
-        scenes = [s.index for s in script.scenes] if script else []
-        placeholder_reason = None
-        for pos, index in enumerate(scenes):
-            run.detail(f"cảnh {pos + 1}/{len(scenes)}")
-            data = make_images(ws, job_id, opts.images, scenes=[index])
-            placeholder_reason = placeholder_reason or data.get("fallback_reason")
-        if placeholder_reason:
-            run.warn(f"dùng ảnh tạm (không phải ảnh AI): {placeholder_reason}")
-        run.done("images", t0)
-
-        t0 = run.begin("video")
-        video = make_video(ws, job_id, opts.quality, opts.music)
-        run.done("video", t0)
+        done = pipeline_done(ws, job_id, opts.quality)
+        existing = video_status(ws, job_id).get(opts.quality) or {}
+        if done["video"] and opts.music in (None, existing.get("music")):
+            run.skip("video")
+            video = {**existing, "path": VIDEO_FILES[opts.quality]}
+        else:
+            t0 = run.begin("video")
+            video = make_video(ws, job_id, opts.quality, opts.music)
+            run.done("video", t0)
     except BaseException as exc:
         run.fail(exc)
         raise

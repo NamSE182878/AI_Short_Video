@@ -280,7 +280,7 @@ async function loadOptions() {
 async function loadJobs() {
   const jobs = await api("/api/jobs");
   $("jobs").innerHTML = jobs.length ? jobs.map((j) => `
-    <li data-id="${esc(j.job_id)}">${j.status === "failed" ? "⚠️ " : ""}${esc(j.request.idea).slice(0, 60)}
+    <li data-id="${esc(j.job_id)}">${j.status === "failed" ? "⚠️ " : ""}${j.run && j.run.state === "done" ? "🎬 " : ""}${esc(j.request.idea).slice(0, 60)}
       <div class="t">${esc(j.created_at.replace("T", " "))} · ${esc(j.llm || "")}</div></li>`).join("")
     : `<li class="t">Chưa có gì.</li>`;
 }
@@ -346,6 +346,8 @@ $("jobs").onclick = async (e) => {
   const j = await api(`/api/jobs/${li.dataset.id}`);
   if (j.script) renderScript(j.job_id, j.script, j.stats, j.check, j.attempts);
   else $("result").innerHTML = `<h2>Lỗi</h2><div class="error">${esc(j.error || "Chưa có kịch bản")}</div>`;
+  if (j.run) { clearTimeout(makeTimer); renderMake(j); if (j.run.state === "running") followMake(j.job_id); }
+  else $("makeBox").hidden = true;
 };
 
 // ------------------------------------------------------------------ tabs
@@ -356,19 +358,31 @@ let makeTimer = null;
 function renderMake(job) {
   const run = job.run; if (!run) return;
   $("makeBox").hidden = false;
-  const icon = { pending: "⬜", running: "⏳", done: "✅", failed: "❌" };
+  const icon = { pending: "⬜", running: "⏳", done: "✅", failed: "❌", skipped: "⏭" };
+  const word = { running: "đang làm", done: "xong", failed: "lỗi", interrupted: "bị dừng giữa chừng" };
+  const canResume = run.state === "failed" || run.state === "interrupted";
   const steps = run.steps.map((st, n) => `<li class="${st.state === "pending" ? "no" : ""}">${icon[st.state]} ${n + 1}. ${esc(st.label)}
-      ${st.state === "running" && run.detail ? ` — ${esc(run.detail)}` : ""}${st.elapsed_s != null ? ` · ${st.elapsed_s}s` : ""}
-      ${st.state === "done" || st.state === "failed" ? ` — <a data-tab="${STEP_TAB[st.id]}" data-job="${esc(job.job_id)}">xem</a>` : ""}</li>`).join("");
+      ${st.state === "running" && run.detail ? ` — ${esc(run.detail)}` : ""}${st.state === "skipped" ? " · có sẵn từ lần trước" : st.elapsed_s != null ? ` · ${st.elapsed_s}s` : ""}
+      ${["done", "failed", "skipped"].includes(st.state) ? ` — <a data-tab="${STEP_TAB[st.id]}" data-job="${esc(job.job_id)}">xem</a>` : ""}</li>`).join("");
   const v = (job.video_data || {})[run.options.quality];
   $("makeOut").innerHTML = `
-    <div class="check"><b>${esc(job.request.idea)}</b> · ${run.state === "running" ? "đang làm" : run.state === "done" ? "xong" : "lỗi"} · ${run.elapsed_s}s</div>
+    <div class="check"><b>${esc(job.request.idea)}</b> · ${word[run.state] || run.state} · ${run.elapsed_s}s</div>
     <ul class="steps">${steps}</ul>
     ${run.warnings.map((w) => `<div class="check blk">⚠ ${esc(w)}</div>`).join("")}
-    ${run.error ? `<div class="error">${esc(run.error)}<br>Các bước đã xong vẫn được giữ trong job — sửa lỗi rồi làm tiếp ở tab tương ứng.</div>` : ""}
+    ${run.error ? `<div class="error">${esc(run.error)}</div>` : ""}
+    ${run.state === "interrupted" ? `<div class="check blk">Lần chạy này bị dừng (server tắt giữa chừng, hoặc đang chạy bằng lệnh ở cửa sổ khác).</div>` : ""}
+    ${canResume ? `<div class="hint">Các bước đã xong vẫn được giữ. Sửa nguyên nhân (vd. bật ComfyUI/Ollama) rồi bấm làm tiếp — chỉ làm lại từ bước chưa xong.</div>
+      <div class="actions"><button class="primary" id="makeResume" data-job="${esc(job.job_id)}">▶ Làm tiếp từ bước chưa xong</button></div>` : ""}
     ${run.state === "done" && v ? `<div class="player"><video controls playsinline src="${esc(v.url)}"></video></div>
       <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>` : ""}`;
   $("makeOut").querySelectorAll("a[data-tab]").forEach((a) => { a.onclick = () => openJobIn(a.dataset.tab, a.dataset.job); });
+  const resume = $("makeResume");
+  if (resume) resume.onclick = async () => {
+    resume.disabled = true;
+    const before = (await api(`/api/jobs/${resume.dataset.job}`)).run?.started_at || null;
+    try { await api(`/api/jobs/${resume.dataset.job}/make`, { method: "POST" }); followMake(resume.dataset.job, before); }
+    catch (err) { resume.disabled = false; $("makeOut").insertAdjacentHTML("beforeend", `<div class="error">${esc(err.message)}</div>`); }
+  };
 }
 
 function openJobIn(tab, jobId) {
@@ -378,14 +392,16 @@ function openJobIn(tab, jobId) {
   if (sel && $(sel)) setTimeout(() => { if ([...$(sel).options].some((o) => o.value === jobId)) { $(sel).value = jobId; $(sel).dispatchEvent(new Event("change")); } }, 400);
 }
 
-async function followMake(jobId) {
+async function followMake(jobId, previousStart = null) {
+  // previousStart: started_at of the run before we asked for a new one; until the background
+  // thread writes the new run, job.run is missing or still the old one -> keep polling
   clearTimeout(makeTimer);
   $("makeGo").disabled = true;
   try {
     const job = await api(`/api/jobs/${jobId}`);
-    renderMake(job);
-    // no `run` yet = the background thread has not started writing it: keep polling
-    if (!job.run || job.run.state === "running") { makeTimer = setTimeout(() => followMake(jobId), 1500); return; }
+    const fresh = job.run && job.run.started_at !== previousStart;
+    if (fresh) renderMake(job);
+    if (!fresh || job.run.state === "running") { makeTimer = setTimeout(() => followMake(jobId, fresh ? null : previousStart), 1500); return; }
     loadJobs();
   } catch (err) { $("makeOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
   $("makeGo").disabled = false;
