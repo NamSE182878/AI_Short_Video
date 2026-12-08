@@ -155,6 +155,23 @@ def _cmd_images(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_video(args: argparse.Namespace) -> int:
+    from shortvid import services
+
+    ws = services.Workspace.open(args.profile)
+    try:
+        info = services.make_video(ws, args.job, args.quality)
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"{info['quality']} {info['width']}x{info['height']} {info['duration_s']}s video "
+        f"in {info['elapsed_s']}s ({info['size_bytes'] / 1e6:.1f} MB)"
+    )
+    print(f"-> {ws.store.folder(args.job) / info['path']}")
+    return 0
+
+
 def _cmd_comfyui(args: argparse.Namespace) -> int:
     from shortvid.devtools import comfyui
 
@@ -231,6 +248,12 @@ def build_parser() -> argparse.ArgumentParser:
     im.add_argument("--force", action="store_true", help="redo images that already exist")
     im.add_argument("--profile", default="standard")
     im.set_defaults(func=_cmd_images)
+
+    vd = sub.add_parser("video", help="compose images + voice + karaoke subtitles into an MP4")
+    vd.add_argument("--job", required=True, help="job id (needs images, audio and subtitles)")
+    vd.add_argument("--quality", choices=["preview", "final"], default="final")
+    vd.add_argument("--profile", default="standard")
+    vd.set_defaults(func=_cmd_video)
 
     cu = sub.add_parser("comfyui", help="start the local ComfyUI server (tools/ComfyUI)")
     cu.add_argument("--port", type=int, default=8188)

@@ -117,3 +117,69 @@ def test_real_comfyui_flux_makes_vertical_png(tmp_path: Path) -> None:
     data = out.read_bytes()
     assert data[:8] == b"\x89PNG\r\n\x1a\n"
     assert struct.unpack(">II", data[16:24]) == (width, height)
+
+
+def _ffmpeg_ready() -> bool:
+    from shortvid.providers.composer_ffmpeg import FFmpegComposer
+
+    try:
+        FFmpegComposer().check()
+    except Exception:  # noqa: BLE001 - any failure means "not available"
+        return False
+    return True
+
+
+@pytest.mark.skipif(not _ffmpeg_ready(), reason="FFmpeg full build not installed")
+def test_real_ffmpeg_composes_vertical_video(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+    import subprocess
+    import wave
+
+    from shortvid import services
+    from shortvid.core import storage
+    from shortvid.core.contracts import Scene, Script, VideoRequest
+
+    monkeypatch.setenv(storage.ENV_DATA_DIR, str(tmp_path / "data"))
+    root = Path(__file__).resolve().parents[2]
+    ws = services.Workspace.open("standard", root=root)
+    job_id = ws.store.new_job(VideoRequest(idea="test"))
+    scenes = [Scene(1, "Mẹo ngủ ngon số một.", "a"), Scene(2, "Tắt đèn trước khi ngủ!", "b")]
+    for scene, secs in zip(scenes, (1.6, 1.4), strict=True):
+        rel = f"audio/scene_{scene.index:02d}.wav"
+        path = ws.store.path_in_job(job_id, rel)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(48000)
+            w.writeframes(b"\x00\x00" * int(secs * 48000))
+        scene.audio_path, scene.duration_s = Path(rel), secs
+    ws.store.save_script(job_id, Script("T", scenes))
+    ws.store.update(job_id, completed_stages=["script", "tts"])
+    services.make_subtitles(ws, job_id, "estimate")
+    services.make_images(ws, job_id, "placeholder")
+
+    info = services.make_video(ws, job_id, "preview")
+    out = ws.store.folder(job_id) / info["path"]
+    probe = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_type,width,height:format=duration",
+            "-of",
+            "json",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    data = json.loads(probe.stdout)
+    video = next(s for s in data["streams"] if s["codec_type"] == "video")
+    assert (video["width"], video["height"]) == (720, 1280)
+    assert any(s["codec_type"] == "audio" for s in data["streams"])
+    assert abs(float(data["format"]["duration"]) - 3.0) < 0.1

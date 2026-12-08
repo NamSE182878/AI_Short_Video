@@ -78,6 +78,11 @@
   .shot.working .pic { outline: 2px solid var(--accent); }
   #zoom { position: fixed; inset: 0; background: #000d; display: grid; place-items: center; cursor: zoom-out; }
   #zoom img { max-height: 94vh; max-width: 94vw; border-radius: 10px; }
+  .steps { list-style: none; padding: 0; margin: 8px 0 0; font-size: 13.5px; }
+  .steps li { padding: 4px 0; } .steps li.no { color: var(--warn); }
+  .steps a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+  .player { display: grid; place-items: center; background: #000; border-radius: 12px; padding: 10px; }
+  .player video { max-height: 72vh; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 8px; background: #000; }
 </style>
 </head>
 <body>
@@ -88,7 +93,7 @@
     <button data-tab="tts">② Giọng đọc</button>
     <button data-tab="subs">③ Phụ đề</button>
     <button data-tab="img">④ Ảnh</button>
-    <button disabled>⑤ Ghép video<small>sắp có</small></button>
+    <button data-tab="video">⑤ Ghép video</button>
   </nav>
   <div id="status"><span class="dot"></span>đang kiểm tra…</div>
 </header>
@@ -172,6 +177,32 @@
   <section>
     <h2>Trạng thái ComfyUI</h2>
     <div id="comfyStatus" class="hint">đang kiểm tra…</div>
+  </section>
+</main>
+
+<main id="tab-video" hidden>
+  <section>
+    <h2>Ghép video</h2>
+    <label for="vidJob">Chọn kịch bản</label>
+    <select id="vidJob"></select>
+    <ul class="steps" id="vidSteps"></ul>
+    <label for="vidQuality">Chất lượng</label>
+    <select id="vidQuality">
+      <option value="preview">Xem nhanh — 720×1280 (vài giây)</option>
+      <option value="final">Bản cuối — 1080×1920 (để đăng)</option>
+    </select>
+    <button class="primary" id="vidGo">Ghép video</button>
+    <div class="hint">Ảnh có chuyển động zoom/pan, chuyển cảnh mờ dần, phụ đề karaoke cháy chữ (font Be Vietnam Pro).</div>
+  </section>
+
+  <section>
+    <h2>Video</h2>
+    <div id="vidOut"><div class="empty">Chọn kịch bản rồi bấm "Ghép video".</div></div>
+  </section>
+
+  <section>
+    <h2>Quyền sử dụng</h2>
+    <div id="vidRights" class="hint">đang kiểm tra…</div>
   </section>
 </main>
 
@@ -311,6 +342,7 @@ function showTab(name) {
   if (name === "tts") loadTts();
   if (name === "subs") loadSubs();
   if (name === "img") loadImages();
+  if (name === "video") loadVideo();
 }
 document.querySelectorAll("nav button[data-tab]").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
 
@@ -578,6 +610,70 @@ async function runImages(indexes, regenerate) {
   } finally { btn.disabled = false; btn.textContent = "Tạo ảnh cho mọi cảnh"; }
 }
 $("imgGo").onclick = () => runImages(null, false);
+
+// ------------------------------------------------------------------ video (1.6)
+let vidJob = null;
+
+async function loadVideo() {
+  const jobs = (await api("/api/jobs")).filter((j) => (j.completed_stages || []).includes("script"));
+  const keep = $("vidJob").value;
+  $("vidJob").innerHTML = jobs.length
+    ? jobs.map((j) => `<option value="${esc(j.job_id)}">${esc(j.request.idea).slice(0, 50)} · ${esc(j.created_at.slice(5, 16).replace("T", " "))}${(j.completed_stages || []).includes("video") ? " 🎬" : ""}</option>`).join("")
+    : `<option value="">Chưa có kịch bản — hãy viết ở tab ①</option>`;
+  if (keep) $("vidJob").value = keep;
+  if ($("vidJob").value) showVideo($("vidJob").value);
+  try {
+    const c = await api("/api/composer");
+    const row = (r) => { const [txt, cls] = RIGHTS[r.label] || RIGHTS.test;
+      return `<p><span class="badge ${cls}">${txt}</span> ${esc(r.name || r.component)} — ${esc(r.license || "?")}</p>`; };
+    $("vidRights").innerHTML = (c.ready ? "" : `<div class="error">${esc(c.error)}</div>`) +
+      row(c.rights || {}) + row(c.font_rights || {}) +
+      `<p>FFmpeg chỉ dùng để dựng video trên máy bạn; video làm ra được dùng kiếm tiền. Nhãn quyền sử dụng của cả video (gồm giọng, ảnh, nhạc) sẽ có ở bước 1.11.</p>`;
+  } catch (err) { $("vidRights").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+$("vidJob").onchange = () => $("vidJob").value && showVideo($("vidJob").value);
+
+async function showVideo(jobId) {
+  try { renderVideo(await api(`/api/jobs/${jobId}`)); }
+  catch (err) { $("vidOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+
+function renderVideo(job) {
+  vidJob = job;
+  const st = job.completed_stages || [];
+  const subs = job.subtitles_data, imgs = job.images_data;
+  const steps = [
+    ["① Kịch bản", st.includes("script"), "script"],
+    ["② Giọng đọc", st.includes("tts"), "tts"],
+    ["③ Phụ đề", st.includes("subtitles") && subs && !subs.stale, "subs"],
+    ["④ Ảnh cho mọi cảnh", !!(imgs && imgs.complete), "img"],
+  ];
+  $("vidSteps").innerHTML = steps.map(([name, ok, tab]) =>
+    `<li class="${ok ? "" : "no"}">${ok ? "✅" : "⬜"} ${name}${ok ? "" : ` — <a data-tab="${tab}">làm ở đây</a>`}</li>`).join("");
+  $("vidSteps").querySelectorAll("a[data-tab]").forEach((a) => { a.onclick = () => showTab(a.dataset.tab); });
+  $("vidGo").disabled = !steps.every((s) => s[1]);
+  const vids = job.video_data || {};
+  const v = vids[$("vidQuality").value] || vids.final || vids.preview;
+  if (!v) { $("vidOut").innerHTML = `<div class="empty">Chưa có video.</div>`; return; }
+  const label = v.quality === "final" ? "Bản cuối" : "Xem nhanh";
+  $("vidOut").innerHTML = `
+    ${v.stale ? `<div class="check blk">⚠ Giọng, phụ đề hoặc ảnh đã thay đổi sau khi ghép — hãy ghép lại.</div>` : ""}
+    <div class="check"><span class="badge green">${label}</span> ${v.width}×${v.height} · ${v.duration_s.toFixed(1)}s · ${(v.size_bytes / 1e6).toFixed(1)} MB · dựng trong ${v.elapsed_s}s</div>
+    <div class="player"><video controls playsinline src="${esc(v.url)}"></video></div>
+    <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>`;
+}
+$("vidQuality").onchange = () => vidJob && renderVideo(vidJob);
+
+$("vidGo").onclick = async () => {
+  const jobId = $("vidJob").value; if (!jobId) return;
+  const done = busy($("vidGo"), "Đang ghép video");
+  try {
+    const job = await api(`/api/jobs/${jobId}/video`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quality: $("vidQuality").value }) });
+    renderVideo(job); loadJobs();
+  } catch (err) { $("vidOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+  finally { done("Ghép video"); if (vidJob) renderVideo(vidJob); }
+};
 
 loadStatus(); loadOptions(); loadJobs();
 </script>

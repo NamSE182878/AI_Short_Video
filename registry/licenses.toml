@@ -45,7 +45,8 @@ name = "FFmpeg full build (includes x264/x265)"
 license = "GPL-3.0"
 commercial = "conditional"
 source = "https://ffmpeg.org/legal.html"
-notes = "OK for development. For distribution prefer an LGPL build + OpenH264/NVENC; H.264/H.265 patent licensing applies to distributed encoders."
+notes = "Called as an external program (roadmap 1.6 composer: zoompan, xfade, eq, ass/libass, libx264, aac). Dev machine: gyan.dev 9.1 full build via winget. GPL governs the software, not the videos it makes, so monetising output videos is fine. Shipping FFmpeg inside an installer: prefer an LGPL build + OpenH264/NVENC (roadmap 5.0); H.264 patent licensing applies to distributed encoders."
+user_note = "FFmpeg chỉ là công cụ dựng video chạy trên máy bạn; video làm ra được dùng quảng cáo/kiếm tiền."
 
 [components.ffmpeg-lgpl-build]
 kind = "runtime"
@@ -183,6 +184,9 @@ name = "Be Vietnam Pro"
 license = "OFL-1.1"
 commercial = "yes"
 source = "https://fonts.google.com/specimen/Be+Vietnam+Pro"
+verified = true
+notes = "2026-12-09: OFL-1.1 read in OFL.txt. Files from google/fonts@beb9d30 ofl/bevietnampro (Bold + SemiBold, git blob hashes checked), stored in assets/fonts/be-vietnam-pro/ with OFL.txt. Designed for Vietnamese; may be bundled with the app (keep OFL.txt, do not sell the font by itself)."
+user_note = "Font Be Vietnam Pro (giấy phép OFL, thiết kế cho tiếng Việt): dùng cho phụ đề trong video kiếm tiền được."
 
 # ================================================================ vetted 2026-12-08 (docs/legal/vetting/)
 # Choices from the user: TTS Kokoro + VieNeu-TTS, ASR faster-whisper or FunASR, images/video via ComfyUI.

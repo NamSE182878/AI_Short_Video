@@ -8,6 +8,7 @@
         "--directory",
         "backend",
         "run",
+        "--no-sync",
         "shortvid",
         "serve",
         "--port",

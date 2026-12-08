@@ -150,3 +150,19 @@ Yêu cầu cho bản desktop:
   hình, nút tạo lại từng ảnh, nhãn quyền sử dụng của model ảnh (FLUX.1 schnell: 🟢 thương mại, Apache-2.0; nếu đổi sang
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
+
+### 1.6 Ghép video ✅
+
+- Từ một job đã có **ảnh (1.5) + giọng đọc (1.3) + phụ đề (1.4)**: xuất `video/final.mp4` dọc
+  **1080×1920, 30 fps**, H.264 + AAC, mở được trên điện thoại và đăng thẳng TikTok/Reels/Shorts.
+- Mỗi cảnh hiện đúng trong khoảng thời gian giọng đọc của cảnh đó (lệch ≤ 0,1 giây so với
+  `subtitles.json`); tổng độ dài video = độ dài audio.
+- Ảnh tĩnh có chuyển động **Ken Burns** (zoom/pan chậm, đổi hướng giữa các cảnh, không giật);
+  **chuyển cảnh mượt** (mờ dần ~0,4 s); **chỉnh màu nhẹ** (tương phản/độ bão hòa).
+- **Phụ đề cháy chữ kiểu karaoke**: chữ của kịch bản, chữ đang đọc được tô màu theo thời gian
+  từng từ của 1.4; font **hiển thị đúng dấu tiếng Việt** (Be Vietnam Pro), viền đậm dễ đọc trên
+  mọi nền, nằm ở phần dưới khung (tránh nút của TikTok/Reels).
+- Thiếu bước nào thì báo rõ bước đó (kèm tab cần làm), không sập server.
+- Dùng được từ CLI (`shortvid video --job`) và tab ⑤ Ghép video: xem video ngay trên trang,
+  tải file `.mp4`; có chế độ **xem nhanh** (720×1280, nhanh hơn) và **bản cuối** (1080×1920).
+- Máy dev: video 45 giây bản cuối xong dưới 90 giây.

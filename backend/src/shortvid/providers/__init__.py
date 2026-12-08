@@ -11,6 +11,7 @@ _MODULES = [
     "asr_estimate",
     "image_comfyui",
     "image_placeholder",
+    "composer_ffmpeg",
 ]
 _loaded = False
 

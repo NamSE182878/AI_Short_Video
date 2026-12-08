@@ -15,7 +15,11 @@ from pydantic import BaseModel, Field
 
 from shortvid import __version__, services
 from shortvid.core import script_check, storage
-from shortvid.core.providers import ImageUnavailableError, ProviderKind
+from shortvid.core.providers import (
+    ComposerUnavailableError,
+    ImageUnavailableError,
+    ProviderKind,
+)
 from shortvid.providers.asr_whisper import ASRUnavailableError
 from shortvid.providers.llm_ollama import DEFAULT_HOST, OllamaError
 from shortvid.providers.tts_vieneu import TTSUnavailableError
@@ -42,6 +46,10 @@ class ImagesIn(BaseModel):
     scenes: list[int] | None = None
     regenerate: bool = False
     force: bool = False
+
+
+class VideoIn(BaseModel):
+    quality: Literal["preview", "final"] = "final"
 
 
 class ScriptIn(BaseModel):
@@ -153,6 +161,10 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
                     scene["image_url"] = f"{media_url(path)}?v={path.stat().st_mtime_ns}"
                     scene["image"] = item
         job["images_data"] = images
+        videos = services.video_status(ws, job_id)
+        for item in videos.values():
+            item["url"] = f"{media_url(folder / item['path'])}?v={item['mtime_ns']}"
+        job["video_data"] = videos or None
         return job
 
     @app.get("/api/tts/voices")
@@ -237,6 +249,37 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             "provider": image_id,
             "rights": ws.rights(image_id) if image_id else None,
             "placeholder_rights": ws.rights("shortvid-builtin"),
+            **status,
+        }
+
+    # ------------------------------------------------------------ video (1.6)
+
+    @app.post("/api/jobs/{job_id}/video")
+    def job_video(job_id: str, body: VideoIn) -> dict:
+        try:
+            services.make_video(ws, job_id, body.quality)
+            return job_view(job_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except services.MissingStepError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except ComposerUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        except (RuntimeError, ValueError) as exc:
+            raise HTTPException(502, str(exc)) from exc
+
+    @app.get("/api/composer")
+    def composer_info() -> dict:
+        composer_id = ws.profile.providers.get(ProviderKind.COMPOSER)
+        status = {"ready": True, "error": None}
+        try:
+            ws.provider(ProviderKind.COMPOSER).check()
+        except Exception as exc:  # noqa: BLE001 - status endpoint reports any failure
+            status = {"ready": False, "error": str(exc)}
+        return {
+            "provider": composer_id,
+            "rights": ws.rights(composer_id) if composer_id else None,
+            "font_rights": ws.rights("font-be-vietnam-pro"),
             **status,
         }
 

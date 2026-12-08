@@ -8,8 +8,16 @@ from pathlib import Path
 from typing import Any
 
 from shortvid import providers
-from shortvid.core import config, licensing, script_check, storage, subtitles, visuals
-from shortvid.core.contracts import Script, VideoRequest, WordTiming
+from shortvid.core import (
+    composition,
+    config,
+    licensing,
+    script_check,
+    storage,
+    subtitles,
+    visuals,
+)
+from shortvid.core.contracts import Script, SubtitleCue, VideoRequest, WordTiming
 from shortvid.core.providers import (
     ImageUnavailableError,
     ProviderKind,
@@ -559,3 +567,103 @@ def make_images(
         images={k: manifest[k] for k in ("method", "provider", "fallback_reason", "complete")},
     )
     return manifest
+
+
+# ---------------------------------------------------------------- video (roadmap 1.6)
+
+FONTS_DIR = Path("assets") / "fonts" / "be-vietnam-pro" / "ttf"
+VIDEO_FILES = {"preview": "video/preview.mp4", "final": "video/final.mp4"}
+
+
+class MissingStepError(RuntimeError):
+    """A previous pipeline step must be done first (message says which tab/command)."""
+
+
+def _video_inputs(ws: Workspace, job_id: str) -> list[Path]:
+    folder = ws.store.folder(job_id)
+    return [folder / "audio" / "full.wav", folder / "subtitles.json", folder / IMAGES_MANIFEST]
+
+
+def video_status(ws: Workspace, job_id: str) -> dict[str, Any]:
+    """Rendered videos of a job; a video is stale when audio/subtitles/images changed after it."""
+    job = ws.store.get(job_id)
+    folder = ws.store.folder(job_id)
+    newest_input = max(
+        (p.stat().st_mtime_ns for p in _video_inputs(ws, job_id) if p.is_file()), default=0
+    )
+    out: dict[str, Any] = {}
+    for quality, rel in VIDEO_FILES.items():
+        path = folder / rel
+        info = (job.get("video") or {}).get(quality)
+        if info and path.is_file():
+            out[quality] = {
+                **info,
+                "path": rel,
+                "mtime_ns": path.stat().st_mtime_ns,
+                "stale": path.stat().st_mtime_ns < newest_input,
+            }
+    return out
+
+
+def make_video(ws: Workspace, job_id: str, quality: str = "final") -> dict[str, Any]:
+    """Compose images + narration + karaoke subtitles into video/<quality>.mp4."""
+    rs = composition.settings(quality)
+    script = ws.store.load_script(job_id)
+    if script is None:
+        raise FileNotFoundError(f"job {job_id} has no script yet")
+    job = ws.store.get(job_id)
+    folder = ws.store.folder(job_id)
+    stages = job.get("completed_stages", [])
+
+    audio = folder / "audio" / "full.wav"
+    subs = load_subtitles(ws, job_id)
+    if "tts" not in stages or not audio.is_file():
+        raise MissingStepError("chưa có giọng đọc — làm ở tab ② (hoặc `shortvid tts --job`)")
+    if subs is None or "subtitles" not in stages:
+        raise MissingStepError(
+            "phụ đề chưa có hoặc đã cũ so với giọng đọc — làm ở tab ③ (`shortvid subtitles`)"
+        )
+    images_data = load_images(ws, job_id) or {}
+    images = {
+        int(k): folder / v["file"]
+        for k, v in (images_data.get("scenes") or {}).items()
+        if (folder / v["file"]).is_file()
+    }
+    if len(images) < len(script.scenes):
+        missing = sorted({s.index for s in script.scenes} - set(images))
+        raise MissingStepError(f"thiếu ảnh cho cảnh {missing} — làm ở tab ④ (`shortvid images`)")
+
+    shots = composition.plan_shots(subs["scenes"], images)
+    cues = [SubtitleCue(c["start_s"], c["end_s"], c["text"]) for c in subs["cues"]]
+    words = [WordTiming(w["text"], w["start_s"], w["end_s"]) for w in subs["words"]]
+    ass_path = folder / "video" / f"subtitles_{quality}.ass"
+    ass_path.parent.mkdir(parents=True, exist_ok=True)
+    ass_path.write_text(subtitles.to_ass(cues, words, rs.width, rs.height), encoding="utf-8")
+
+    composer = ws.provider(ProviderKind.COMPOSER)
+    out = folder / VIDEO_FILES[quality]
+    started = time.perf_counter()
+    composer.compose(shots, audio, out, rs, subtitles_ass=ass_path, fonts_dir=ws.root / FONTS_DIR)
+    info = {
+        "quality": quality,
+        "width": rs.width,
+        "height": rs.height,
+        "fps": rs.fps,
+        "duration_s": round(shots[-1].end_s - shots[0].start_s, 3),
+        "elapsed_s": round(time.perf_counter() - started, 2),
+        "size_bytes": out.stat().st_size,
+        "provider": ws.profile.providers[ProviderKind.COMPOSER],
+        "scenes": len(shots),
+    }
+    videos = dict(job.get("video") or {})
+    videos[quality] = info
+    new_stages = [s for s in stages if s != "video"]
+    if quality == "final":
+        new_stages.append("video")
+    ws.store.update(
+        job_id,
+        status="video_ready" if quality == "final" else job.get("status"),
+        completed_stages=new_stages,
+        video=videos,
+    )
+    return {**info, "path": VIDEO_FILES[quality]}

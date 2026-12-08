@@ -5,6 +5,14 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.6: ghép video — `core/composition.py` (cảnh theo dòng thời gian giọng đọc, Ken Burns
+  luân phiên zoom/pan, chuyển cảnh không làm lệch tiếng), `subtitles.to_ass` (phụ đề karaoke:
+  chữ đang đọc tô vàng, chữ sắp đọc hơi mờ), provider `composer_ffmpeg` (zoompan trên ảnh phóng
+  2×, xfade, chỉnh màu eq, cháy chữ libass, H.264/AAC +faststart). Hai chất lượng: xem nhanh
+  720×1280 và bản cuối 1080×1920. Lệnh `shortvid video --job [--quality]`, API
+  `/api/jobs/{id}/video`, `/api/composer`; tab ⑤ Ghép video (bước còn thiếu kèm link, xem và tải
+  .mp4, cảnh báo khi giọng/phụ đề/ảnh đổi sau khi ghép). Font Be Vietnam Pro (OFL) trong
+  `assets/fonts/`.
 - Bước 1.5: ảnh cho từng cảnh — `core/visuals.py` (khung 9:16 theo megapixel của model,
   ghép prompt + phong cách mẫu, seed ổn định theo job/cảnh), provider `image_comfyui`
   (FLUX.1 schnell fp8 và SDXL qua HTTP API của ComfyUI, workflow JSON trong
@@ -79,6 +87,10 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- Interface `Composer`: `check()` + `compose(shots, audio_path, out_path, settings,
+  subtitles_ass, fonts_dir, music_path)` thay cho bản dùng `Script` (chưa có adapter cũ).
+- `.claude/launch.json`: playground chạy `uv run --no-sync` để không đụng `shortvid.exe` khi
+  ComfyUI đang chạy.
 - Ghim `vieneu==3.8.7` (bước 1.12) và lưu bản chụp model card VieNeu v3 Turbo (revision
   `b5daee7`, có sha256) ở `docs/legal/model-cards/`; sổ giấy phép bỏ yêu cầu xin xác nhận
   bằng văn bản (quyết định của chủ dự án). Roadmap: phần Nâng chất lượng Q.1–Q.10, 4.6 thành

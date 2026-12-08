@@ -34,7 +34,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng — *VieNeu v3 Turbo chạy CPU (ONNX), 25 giọng, `shortvid tts`, tab ② Giọng đọc, làm lại không tạo lại cảnh đã có. Kokoro (tiếng Anh) để sau: 4.4*
 - [x] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ — *faster-whisper small chạy CPU (int8), chữ lấy từ kịch bản, Whisper chỉ cho thời gian; cách "ước lượng" không cần model; `shortvid subtitles`, tab ③ Phụ đề (karaoke, tải .srt). FunASR để sau*
 - [x] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16 — *chủ dự án chọn FLUX.1 schnell fp8 (Apache-2.0) thay SDXL; ComfyUI v0.47.0 clone + venv riêng trong `tools/`, không custom node; ~14 s/ảnh 768×1344 trên RTX 4070 8GB; `shortvid images`, `shortvid comfyui`, tab ④ Ảnh (lưới ảnh, tạo lại từng cảnh); "ảnh tạm" khi ComfyUI chưa chạy*
-- [ ] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom/pan + chuyển cảnh mượt + audio + phụ đề cháy chữ kiểu karaoke (tô sáng từng chữ theo thời gian Whisper của 1.4) + chỉnh màu nhẹ
+- [x] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom/pan + chuyển cảnh mượt + audio + phụ đề cháy chữ kiểu karaoke (tô sáng từng chữ theo thời gian Whisper của 1.4) + chỉnh màu nhẹ — *1080×1920 30 fps H.264/AAC; phụ đề ASS karaoke với font Be Vietnam Pro; video 32 s dựng ~14 s (bản xem nhanh 720p ~5 s); `shortvid video`, tab ⑤ Ghép video (danh sách bước còn thiếu, xem + tải .mp4)*
 - [ ] 1.7 Nhạc nền từ thư viện có giấy phép rõ ràng, tự giảm âm lượng khi có lời (ducking)
 - [ ] 1.8 Lệnh `shortvid make "ý tưởng"` chạy trọn pipeline, lưu từng bước vào thư mục job
 - [ ] 1.9 Chạy lại từ bước bị lỗi (resume) thay vì chạy lại từ đầu
@@ -121,6 +121,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong 1.6 (ghép video bằng FFmpeg). Tải font Be Vietnam Pro (OFL). Cảnh khớp giọng đọc nhờ kéo dài mỗi cảnh thêm thời gian chuyển cảnh.
 - 2026-12-08: Chủ dự án làm rõ: "thương mại" = video làm ra dùng kiếm tiền, **không bán dự án**; dự án **ưu tiên tiếng Việt**. 5.8 và 6.2 để ngoài phạm vi, Phase 6 đổi tên.
 - 2026-12-08: Xong 1.12 (ghim `vieneu==3.8.7`, lưu model card). Ghi rõ 4.7–4.10 là tính năng tạo giọng tùy chọn cho người dùng.
 - 2026-12-08: Thêm phần **Nâng chất lượng (Q.1–Q.10)** và mở rộng 1.6 (karaoke, chuyển cảnh, chỉnh màu) — chủ dự án duyệt. 4.6 thành tùy chọn; thêm 1.12 (ghim VieNeu 3.8.7 + lưu model card).

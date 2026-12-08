@@ -21,10 +21,11 @@
 
 | Thư mục | Chứa gì | Lưu vào đây khi… |
 |---|---|---|
-| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`, `image_comfyui`, `image_placeholder`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/` (`vet_repo`, `comfyui` = bật ComfyUI), `cli.py`; `tests/` | Viết code backend |
+| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`, `image_comfyui`, `image_placeholder`, `composer_ffmpeg`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/` (`vet_repo`, `comfyui` = bật ComfyUI), `cli.py`; `tests/` | Viết code backend |
 | `frontend/` | Giao diện (Phase 3) | Viết code UI |
 | `configs/profiles/` | Model nào cho từng bước, theo tier máy | Đổi/thêm model |
 | `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |
+| `assets/fonts/` | Font đóng gói kèm (Be Vietnam Pro + OFL.txt) — mỗi font có mục trong sổ giấy phép | Thêm font |
 | `configs/workflows/` | Workflow ComfyUI dạng API (JSON, chỗ thay `{{prompt}}`, `{{seed}}`…) | Đổi cách sinh ảnh |
 | `configs/eval/` | Bộ ý tưởng mẫu để chấm chất lượng khi đổi model/prompt | Thêm ý tưởng đánh giá |
 | `registry/licenses.toml` | Sổ giấy phép mọi thành phần sản phẩm | Thêm model/font/nhạc/runtime |

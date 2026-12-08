@@ -7,7 +7,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
-from shortvid.core.contracts import Scene, Script, SubtitleCue, VideoRequest, WordTiming
+from shortvid.core.composition import RenderSettings, Shot
+from shortvid.core.contracts import Scene, Script, VideoRequest, WordTiming
 
 
 class ProviderKind(StrEnum):
@@ -113,11 +114,25 @@ class MusicSource(Provider, Protocol):
     def pick(self, mood: str, min_duration_s: float, out_dir: Path) -> Path: ...
 
 
+class ComposerUnavailableError(RuntimeError):
+    """The video tool (e.g. FFmpeg) is missing or lacks a needed feature."""
+
+
 class Composer(Provider, Protocol):
+    def check(self) -> None:
+        """Raise ComposerUnavailableError (Vietnamese message + how to fix) if it cannot run."""
+        ...
+
     def compose(
         self,
-        script: Script,
-        subtitles: list[SubtitleCue],
-        music_path: Path | None,
+        shots: list[Shot],
+        audio_path: Path,
         out_path: Path,
-    ) -> Path: ...
+        settings: RenderSettings,
+        subtitles_ass: Path | None = None,
+        fonts_dir: Path | None = None,
+        music_path: Path | None = None,
+    ) -> Path:
+        """Render the shots on the audio timeline (Ken Burns, cross-fades, colour grade,
+        burned-in ASS subtitles) to an MP4 at out_path."""
+        ...
