@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+### Changed
+- Bước Q.2: template kịch bản kỹ hơn — `default` và `education` có người xem, các phần kịch
+  bản kèm tỉ lệ (`[[script.sections]]`), số câu mỗi cảnh, mẫu câu mở đầu, cách kết thúc, quy tắc
+  sự thật, cụm từ cấm (`banned_phrases`), `key_facts` và quy tắc mô tả hình (`[visuals] rules`).
+  Prompt tự tính kế hoạch cảnh (`script_check.scene_plan`: số cảnh, cảnh nào thuộc phần nào);
+  template cũ chỉ có `structure` vẫn chạy. Schema JSON gửi Ollama tính theo template
+  (`llm_ollama.script_schema`): `key_facts` trước các cảnh, số cảnh cố định, mỗi cảnh là danh
+  sách đúng N câu; câu thiếu dấu chấm được thêm, nhãn "Cảnh N:" bị xóa. Kiểm tra mới: cụm từ
+  cấm và (với `forbid_repeats`) câu lặp lại → lỗi chặn, AI viết lại. Model giả của profile `ci`
+  không còn lặp câu. Đo so với mốc Q.1: đạt kiểm tra 80% → 90%, độ dài lệch 16,3% → 12,4%. Mô tả hình gửi model
+  ảnh được bỏ dấu tiếng Việt (`visuals.ascii_fold`). Tham khảo ý kiến ChatGPT + Gemini, ghi ở
+  `context/script-quality.md`.
+
 ### Fixed
 - CI: test "thư viện nhạc trống" không còn cần FFmpeg (CI cài FFmpeg sau bước unit test). CI chạy xanh lần đầu (bước 0.8).
 

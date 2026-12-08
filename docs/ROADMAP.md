@@ -49,7 +49,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 > Phase 1 chạy trọn; mỗi mục vẫn là một vòng SDLC. Đo bằng Q.1 trước và sau mỗi thay đổi.
 
 - [x] Q.1 Bộ đo chất lượng: ~10 ý tưởng mẫu cố định (mở rộng `configs/eval/ideas.toml`), chạy lại cả bộ sau mỗi thay đổi và so trước/sau — để biết thay đổi thật sự tốt hơn, không cảm tính — *`shortvid eval` (mức `script` nhanh / `full` làm trọn video), 10 ý tưởng, số đo tự động + phiếu chấm tay `scores.toml`, tự so với lần trước cùng mức, `--compare`/`--list`; lưu ở `data/eval/` (không lẫn Lịch sử). Hướng dẫn `docs/guides/quality-eval.md`*
-- [ ] Q.2 Kịch bản: template kỹ hơn cho từng thể loại (tông giọng, cấu trúc, điều cấm)
+- [x] Q.2 Kịch bản: template kỹ hơn cho từng thể loại (tông giọng, cấu trúc, điều cấm) — *kế hoạch cảnh theo tỉ lệ từng phần, ép số cảnh + 2 câu/cảnh bằng schema JSON, mẫu mở đầu/kết, cụm cấm (lỗi chặn), `key_facts`, cấm lặp câu, mô tả hình bỏ dấu. Đo 10 ý tưởng so với mốc Q.1: đạt kiểm tra 80% → 90%, độ dài lệch 16,3% → 12,4%, số lần AI viết 2,6 → 1,8, cảnh báo 1 → 0, thời gian như cũ (~23 s). Tham khảo ChatGPT + Gemini (`context/script-quality.md`). Còn sai sự thật ở chủ đề lịch sử → Q.4/4.5*
 - [ ] Q.3 Kịch bản: 3–5 kịch bản mẫu hay do chủ dự án viết cho mỗi thể loại, đưa vào prompt làm ví dụ (few-shot) — cách tăng chất lượng mạnh nhất
 - [ ] Q.4 Kịch bản: viết 2–3 bản, model tự chấm theo tiêu chí và chọn bản tốt nhất; giữ vòng tự kiểm tra/sửa của 1.2
 - [ ] Q.5 Giọng đọc: chọn sẵn giọng VieNeu hợp nhất cho từng thể loại (trong 25 giọng)
@@ -122,6 +122,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong Q.2. Bộ đo Q.1 bắt được bản đầu **kém hơn** mốc (đạt 80% → 40%: model 8B chỉ viết 1 câu/cảnh khi số cảnh bị cố định); sửa bằng cách ép khuôn bằng schema JSON. Thử giới hạn số ký tự mỗi câu trong schema → model cắt chữ giữa từ, bỏ.
 - 2026-12-09: Xong 0.8 (CI chạy xanh trên GitHub). GitHub báo các action `checkout@v4`, `setup-uv@v6` dùng Node.js 20 sắp bỏ — nâng phiên bản sau.
 - 2026-12-09: Xong Q.1 (bộ đo chất lượng `shortvid eval`). 0.8 vẫn chờ chủ dự án push lên GitHub nên làm Q.1 trước.
 - 2026-12-09: Xong 1.13 (thư viện nhạc có giấy phép). Nhạc AI ACE-Step để sau, cần chủ dự án duyệt `/vet-repo` + tải model.

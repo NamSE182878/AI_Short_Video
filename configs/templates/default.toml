@@ -1,4 +1,6 @@
 # Content pack (template). Add a new domain by copying this file — see /new-template skill.
+# [script] fields are turned into the LLM prompt by providers/llm_ollama.py (build_prompt) and
+# checked by core/script_check.py. Quality changes are measured with `shortvid eval` (Q.1).
 id = "default"
 name = "Mặc định — video ngắn đa năng"
 language = "vi"
@@ -7,23 +9,82 @@ scene_count = [5, 8]          # min, max
 aspect_ratio = "9:16"
 
 [script]
-tone = "gần gũi, rõ ràng, có nhịp"
+tone = "tự nhiên, gần gũi, nói thẳng vào việc như một người bạn hiểu chuyện"
+audience = "người Việt xem video ngắn trên điện thoại, lướt nhanh, cần thông tin dùng được ngay"
 max_words_per_sentence = 20   # checked by core/script_check.py (roadmap 1.2)
 length_tolerance = 0.25       # spoken length may differ from target_seconds by +-25%
-structure = [
-  "hook: 1 câu gây tò mò trong 3 giây đầu",
-  "body: 3-6 ý chính, mỗi cảnh 1 ý",
-  "outro: tóm tắt + kêu gọi hành động",
+sentences_per_scene = 2       # the prompt asks for exactly this many sentences per scene (Q.2)
+key_facts = true              # model lists sure facts first, then only uses them (Q.2)
+forbid_repeats = true         # the same sentence twice is a blocking issue (Q.2)
+hooks = [
+  "Đi thẳng vào vấn đề: \"Đây là lý do áo trắng của bạn cứ giặt là ngả vàng.\"",
+  "Phá một hiểu lầm: \"Không phải cứ tưới nhiều nước là cây trong nhà sẽ tươi.\"",
+  "Một tình huống: \"Nếu điện thoại rơi xuống nước, đừng vội bật nguồn.\"",
+  "Tương phản: \"Cùng một chiếc xe máy, người đi đúng cách tốn ít xăng hơn hẳn.\"",
+  "Cảnh báo cụ thể: \"Ổ cắm nóng ran khi sạc là dấu hiệu bạn cần rút điện ngay.\"",
 ]
+ending = "Kết bằng một lời khuyên cụ thể làm được ngay, hoặc một câu hỏi liên quan để người xem bình luận. Không kêu gọi thích/chia sẻ."
 rules = [
-  "Mỗi câu lời thoại tối đa 20 từ",
-  "Không bịa số liệu; nếu không chắc thì nói chung chung",
+  "Mỗi cảnh đưa ra ít nhất một thông tin mới; không nhắc lại ý của cảnh trước",
+  "Muốn đủ độ dài thì thêm nguyên nhân, cách làm, ví dụ, hệ quả hoặc chi tiết thật (giờ giấc, dụng cụ, nguyên liệu); không kéo dài câu bằng tính từ",
+  "Không tự thêm tên thành phố hay địa danh mà ý tưởng không nhắc tới",
+  "Không bịa số liệu, giá tiền, phần trăm (vd. \"80% người…\") hay trích dẫn; nếu không chắc thì nói chung chung",
   "Không nhắc tên thương hiệu hoặc người thật trừ khi người dùng yêu cầu",
+  "Nói chuyện với một người xem (\"bạn\"), câu ngắn, dễ đọc thành tiếng",
+]
+banned_phrases = [
+  "bạn có biết",
+  "bạn có muốn",
+  "trong video hôm nay",
+  "chào mừng các bạn",
+  "hãy cùng khám phá",
+  "hãy cùng tìm hiểu",
+  "không gian ấm cúng",
+  "lý tưởng để thư giãn",
+  "vô cùng tuyệt vời",
+  "không thể bỏ qua",
+  "hứa hẹn mang lại",
+  "hãy thử ngay hôm nay",
+  "đừng bỏ lỡ",
+  "còn chần chừ gì nữa",
+  "đừng quên like",
 ]
 
+[[script.sections]]
+name = "Mở đầu (hook)"
+share = 0.12
+guide = "câu đầu gây chú ý ngay trong 3 giây đầu, đi thẳng vào vấn đề của ý tưởng"
+
+[[script.sections]]
+name = "Vấn đề"
+share = 0.13
+guide = "nêu rõ vấn đề hoặc bối cảnh: ai gặp, khi nào, vì sao đáng quan tâm"
+
+[[script.sections]]
+name = "Nội dung chính"
+share = 0.5
+guide = "mỗi cảnh 1 ý (1 mẹo, 1 bước, 1 điểm), câu thứ hai có chi tiết cụ thể: cách làm, ví dụ, hệ quả; ý tưởng nêu bao nhiêu ý (vd. 5 mẹo) thì nói đủ bấy nhiêu, có thể gộp 2 ý ngắn vào một cảnh"
+
+[[script.sections]]
+name = "Điểm nhấn"
+share = 0.13
+guide = "lưu ý quan trọng nhất hoặc lỗi hay gặp cần tránh"
+
+[[script.sections]]
+name = "Kết"
+share = 0.12
+guide = "tóm lại trong 1 câu và lời khuyên làm được ngay hoặc câu hỏi cho người xem"
+
 [visuals]
-style = "cinematic, high detail, vertical composition"
+style = "cinematic photo, natural light, high detail, vertical composition"
 negative = "text, watermark, logo, deformed hands"
+rules = [
+  "Write visual_prompt in English only, no Vietnamese words",
+  "Formula: subject + action + place + time of day + camera angle",
+  "Show the scene in Vietnam when the idea is about Vietnam: Vietnamese people, streets, homes, food, plants",
+  "Keep the same main character, clothes and colours across scenes",
+  "Never ask for text, signs, captions, logos or flags",
+]
 
 [subtitles]
 font = "font-be-vietnam-pro"

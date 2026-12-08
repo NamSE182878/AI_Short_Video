@@ -151,6 +151,30 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### Q.2 Template kịch bản kỹ hơn cho từng thể loại ✅
+
+- Template `default` và `education` mô tả rõ hơn: **người xem**, giọng văn, **các phần** của
+  kịch bản kèm tỉ lệ thời lượng (`[[script.sections]]`: tên, tỉ lệ, cách viết), **mẫu câu mở
+  đầu** tự nhiên (không số liệu bịa), cách **kết thúc**, quy tắc sự thật, **cụm từ cấm**
+  (`banned_phrases`: "Bạn có biết", "Hãy thử ngay hôm nay"…), quy tắc **mô tả hình** (tiếng Anh,
+  đúng bối cảnh Việt Nam, đúng thời đại, không chữ/cờ sai thời đại).
+- Prompt tự tính **kế hoạch cảnh** từ độ dài mục tiêu: số cảnh cố định, mỗi cảnh đúng N câu
+  (`sentences_per_scene`), cảnh nào thuộc phần nào ("Cảnh 1: Mở đầu…, Cảnh 2–5: …"). Số cảnh
+  và số câu mỗi cảnh được **ép bằng schema JSON** gửi cho Ollama (mỗi cảnh là danh sách câu);
+  câu thiếu dấu chấm được tự thêm, nhãn "Cảnh N:" lọt vào lời thoại được tự xóa. Template cũ
+  chỉ có `structure` (danh sách chữ) vẫn chạy như trước.
+- Template bật `forbid_repeats`: một câu lặp lại nguyên văn ở cảnh khác → lỗi **chặn**.
+- Thể loại bật `key_facts`: model liệt kê 3–5 sự thật chắc chắn (tên người, năm, địa danh…)
+  **trước** khi viết cảnh, và chỉ dùng các sự thật đó.
+- Kiểm tra tự động mới (1.2): lời thoại chứa cụm từ cấm của template → lỗi **chặn**, AI viết lại
+  câu đó bằng chi tiết cụ thể. Mô tả hình gửi cho model ảnh được **bỏ dấu tiếng Việt** ("Bạch
+  Đằng" → "Bach Dang") để model ảnh không vẽ chữ lỗi.
+- Đo bằng `shortvid eval` (Q.1) trước/sau trên cùng bộ 10 ý tưởng; kết quả so sánh ghi vào
+  roadmap. Đạt khi: **không chỉ số nào kém đi rõ rệt** ngoài thời gian, và độ dài lệch mục tiêu
+  hoặc tỉ lệ đạt kiểm tra **tốt hơn** mốc; chủ dự án đọc thử vài kịch bản và thấy hay hơn.
+- Ý kiến tham khảo từ ChatGPT và Gemini (2026-12-09) được tóm tắt trong
+  `context/script-quality.md`.
+
 ### Q.1 Bộ đo chất lượng ✅
 
 - Bộ ý tưởng mẫu cố định `configs/eval/ideas.toml` có **10 ý tưởng** tiếng Việt, đủ thể loại

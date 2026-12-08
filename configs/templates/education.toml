@@ -6,24 +6,77 @@ scene_count = [6, 10]
 aspect_ratio = "9:16"
 
 [script]
-tone = "dễ hiểu, như thầy giáo thân thiện"
+tone = "dễ hiểu, chính xác, kể như một câu chuyện; thân thiện như thầy cô giỏi giảng bài"
+audience = "người Việt tò mò muốn hiểu nhanh một khái niệm, hiện tượng hay sự kiện lịch sử"
 max_words_per_sentence = 20   # checked by core/script_check.py (roadmap 1.2)
 length_tolerance = 0.25       # spoken length may differ from target_seconds by +-25%
-structure = [
-  "hook: một câu hỏi hoặc sự thật bất ngờ",
-  "định nghĩa ngắn gọn",
-  "ví dụ đời thường",
-  "điểm hay hiểu lầm",
-  "tóm tắt 1 câu",
+sentences_per_scene = 2       # the prompt asks for exactly this many sentences per scene (Q.2)
+key_facts = true              # model lists sure facts first, then only uses them (Q.2)
+forbid_repeats = true         # the same sentence twice is a blocking issue (Q.2)
+hooks = [
+  "Nghịch lý: \"Kim loại nặng như thép, vậy mà một con tàu khổng lồ vẫn nổi trên mặt nước.\"",
+  "Câu hỏi cụ thể: \"Vì sao lá cây chuyển sang màu vàng khi trời trở lạnh?\"",
+  "Kể chuyện: \"Năm 1010, Lý Công Uẩn quyết định dời đô ra một vùng đất mới.\"",
+  "Phá hiểu lầm: \"Sét không phải lúc nào cũng tránh đánh hai lần vào cùng một chỗ.\"",
+  "Đời thường: \"Chiếc tủ lạnh nhà bạn thực ra đang bơm nhiệt ra ngoài chứ không tạo ra lạnh.\"",
 ]
+ending = "Kết bằng ý nghĩa hoặc điều đáng nhớ nhất trong 1 câu, rồi một câu hỏi liên quan cho người xem. Không kêu gọi thích/chia sẻ."
 rules = [
-  "Mỗi câu lời thoại tối đa 20 từ",
+  "Chỉ dùng sự thật phổ biến, chắc chắn (sách giáo khoa, kiến thức cơ bản); không chắc thì bỏ qua chi tiết đó",
+  "Gọi đúng tên người, địa danh, năm, triều đại và phe phái (gọi quân đội, nước, nhân vật bằng tên chính xác, không gọi chung chung)",
   "Không bịa số liệu, ngày tháng, trích dẫn",
+  "Mỗi cảnh đưa ra ít nhất một thông tin mới; không nhắc lại ý của cảnh trước",
+  "Muốn đủ độ dài thì thêm nguyên nhân, diễn biến, ví dụ đời thường, hệ quả; không kéo dài câu bằng tính từ",
+  "Giải thích từ khó bằng một ví dụ quen thuộc với người Việt",
 ]
+banned_phrases = [
+  "bạn có biết",
+  "bạn có muốn",
+  "trong video hôm nay",
+  "chào mừng các bạn",
+  "hãy cùng khám phá",
+  "hãy cùng tìm hiểu",
+  "vô cùng tuyệt vời",
+  "không thể bỏ qua",
+  "đừng bỏ lỡ",
+  "đừng quên like",
+]
+
+[[script.sections]]
+name = "Mở đầu (hook)"
+share = 0.1
+guide = "câu đầu là một câu hỏi cụ thể, một nghịch lý hoặc khoảnh khắc đáng nhớ nhất của chủ đề"
+
+[[script.sections]]
+name = "Bối cảnh"
+share = 0.15
+guide = "định nghĩa ngắn hoặc bối cảnh chính xác: thời gian, nơi chốn, nhân vật, tên gọi đúng"
+
+[[script.sections]]
+name = "Giải thích"
+share = 0.45
+guide = "theo chuỗi nguyên nhân → cách nó diễn ra → kết quả; mỗi cảnh 1 bước, có chi tiết cụ thể"
+
+[[script.sections]]
+name = "Ví dụ hoặc hiểu lầm"
+share = 0.15
+guide = "một ví dụ đời thường dễ hình dung, hoặc một điểm nhiều người hiểu sai"
+
+[[script.sections]]
+name = "Kết"
+share = 0.15
+guide = "ý nghĩa hoặc điều đáng nhớ trong 1 câu, rồi câu hỏi cho người xem"
 
 [visuals]
 style = "clean illustration, soft colors, educational infographic look"
 negative = "text, watermark, logo"
+rules = [
+  "Write visual_prompt in English only, no Vietnamese words",
+  "Formula: subject + action + place + historical period or setting + camera angle",
+  "Match the era: before the 20th century show period clothing, thatched houses, ancient villages; no modern flags, buildings or vehicles",
+  "Show Vietnamese settings and people when the topic is about Vietnam",
+  "Never ask for text, labels, captions, logos or flags",
+]
 
 [subtitles]
 font = "font-be-vietnam-pro"

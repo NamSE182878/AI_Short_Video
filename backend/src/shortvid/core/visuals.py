@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import unicodedata
 
 DEFAULT_MEGAPIXELS = 1.0
 
@@ -34,9 +35,17 @@ def frame_size(
     )
 
 
+def ascii_fold(text: str) -> str:
+    """Drop Vietnamese diacritics ("Bạch Đằng" -> "Bach Dang"): image models read English
+    prompts and tend to paint accented words as garbled text (roadmap Q.2)."""
+    text = text.replace("đ", "d").replace("Đ", "D")
+    decomposed = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
 def build_prompt(visual_prompt: str, style: str = "") -> str:
     """Scene description first (most weight), then the template's visual style."""
-    parts = [p.strip().rstrip(",.") for p in (visual_prompt, style) if p and p.strip()]
+    parts = [ascii_fold(p).strip().rstrip(",.") for p in (visual_prompt, style) if p and p.strip()]
     return ", ".join(parts)
 
 

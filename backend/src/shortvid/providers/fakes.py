@@ -52,14 +52,15 @@ class FakeScriptWriter:
         n = max(lo, min(hi, round(request.target_seconds / 6)))
         per_scene = max(6, round(target_words / n))
         scenes = []
+        k = 0  # sentence counter across scenes
         for i in range(n):
             words: list[str] = []
             if i == 0:  # the opening sentence names the idea and is never cut
                 words += f"Hôm nay mình nói về {request.idea.strip().rstrip('.')}.".split()
             keep = max(per_scene, len(words))
-            k = i
             while len(words) < keep:
-                words += SENTENCES[k % len(SENTENCES)].split()
+                # numbered so no sentence repeats (templates may forbid repeats, Q.2)
+                words += f"Ý {k + 1}: {SENTENCES[k % len(SENTENCES)]}".split()
                 k += 1
             text = " ".join(words[:keep]).rstrip(".,") + "."
             scenes.append(Scene(i + 1, text, VISUALS[i % len(VISUALS)]))

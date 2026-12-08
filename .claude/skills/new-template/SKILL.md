@@ -8,7 +8,9 @@ description: Create a content pack (template) for a new video domain or style in
 1. Ask (or infer from the request) the domain, audience, tone, typical length, language.
 2. Copy `configs/templates/default.toml` to `configs/templates/<id>.toml`; `id` must equal
    the file name.
-3. Fill `[script]` (tone, structure, rules), `[visuals]` (style, negative), `[subtitles]`,
+3. Fill `[script]` (tone, audience, `[[script.sections]]` with `share`/`guide`, `sentences_per_scene`,
+   hooks, ending, rules, `banned_phrases`, `key_facts` — see `context/script-quality.md`;
+   hook examples must not reuse topics of `configs/eval/ideas.toml`), `[visuals]` (style, negative), `[subtitles]`,
    `[music]` (mood, volume). Add domain-specific rules, e.g.:
    - news/health/finance: no invented facts, numbers or quotes; neutral wording;
      health/finance must not read as professional advice

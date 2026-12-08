@@ -34,7 +34,7 @@
 | `docs/ARCHITECTURE.md` · `docs/adr/` | Kiến trúc · quyết định kiến trúc | Quyết định lớn |
 | `docs/legal/` | Chính sách giấy phép; `vetting/` báo cáo quét repo; `model-cards/` bản chụp model card làm bằng chứng điều khoản | Quét repo, rà pháp lý |
 | `docs/guides/` | Hướng dẫn thao tác (đồng bộ máy, thư viện nhạc `music-library.md`, đo chất lượng `quality-eval.md`, …) | Viết hướng dẫn |
-| `context/` | **Kiến thức lâu dài Claude học được**: quyết định, sở thích, phát hiện. Mỗi chủ đề 1 file | Học được điều cần nhớ lâu dài |
+| `context/` | **Kiến thức lâu dài Claude học được**: quyết định, sở thích, phát hiện (vd. `script-quality.md` = chất lượng kịch bản). Mỗi chủ đề 1 file | Học được điều cần nhớ lâu dài |
 | `sources/` | Tài liệu thô đầu vào (văn bản luật, kịch bản thu âm, tham khảo). File lớn/nhị phân bị git-ignore | Người dùng đưa tài liệu |
 | `scripts/` | Script tiện ích của repo (không phải code sản phẩm) | Tự động hóa thao tác |
 | `.claude/settings.json` | Plugin (ghim commit) + luật chặn quyền của dự án | Thêm/bỏ plugin đã quét |

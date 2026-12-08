@@ -87,6 +87,79 @@ def foreign_chars(text: str, language: str) -> str:
     return "".join(bad)
 
 
+WORDS_PER_SENTENCE_GOAL = 12  # short spoken sentences, well under max_words_per_sentence
+
+
+@dataclass(frozen=True)
+class SectionPlan:
+    name: str
+    first: int  # 1-based scene numbers
+    last: int
+    guide: str = ""
+
+
+@dataclass(frozen=True)
+class ScenePlan:
+    scenes: int
+    words: int  # spoken words for the whole script
+    words_per_scene: int
+    sentences_per_scene: int | None
+    sections: list[SectionPlan]
+
+
+def scene_plan(template: dict, target_seconds: int, language: str = "vi") -> ScenePlan:
+    """How many scenes, how long each, and which scenes belong to which template section
+    (`[[script.sections]]` with `share` of the narration), for the target length (roadmap Q.2).
+    A fixed plan is much easier for a small model to follow than "about N words"."""
+    cfg = template.get("script", {})
+    lo, hi = template.get("scene_count", [1, 99])
+    words = round(target_seconds * words_per_second(language))
+    sentences = int(cfg.get("sentences_per_scene", 0)) or None
+    per_scene_goal = (sentences or 2) * WORDS_PER_SENTENCE_GOAL
+    sections = [s for s in cfg.get("sections", []) if float(s.get("share", 0)) > 0]
+    n = max(lo, min(hi, round(words / per_scene_goal)))
+    if sections:
+        n = max(n, min(hi, len(sections)))
+    plans: list[SectionPlan] = []
+    if sections and n >= len(sections):
+        total = sum(float(s["share"]) for s in sections)
+        exact = [float(s["share"]) / total * n for s in sections]
+        counts = [max(1, int(x)) for x in exact]
+        while sum(counts) < n:  # largest remainder gets the next scene
+            i = max(range(len(counts)), key=lambda k: exact[k] - counts[k])
+            counts[i] += 1
+        while sum(counts) > n:  # take back from the biggest section
+            i = max(range(len(counts)), key=lambda k: (counts[k] - exact[k], counts[k]))
+            if counts[i] <= 1:
+                i = max(range(len(counts)), key=lambda k: counts[k])
+            counts[i] -= 1
+        first = 1
+        for section, count in zip(sections, counts, strict=True):
+            plans.append(
+                SectionPlan(
+                    str(section.get("name", "")), first, first + count - 1, section.get("guide", "")
+                )
+            )
+            first += count
+    return ScenePlan(n, words, round(words / n), sentences, plans)
+
+
+def split_sentences(text: str) -> list[str]:
+    """Spoken sentences of a narration (split after . ! ? …)."""
+    return [s for s in _SENTENCE_SPLIT.split(text.strip()) if s.strip()]
+
+
+def _fold(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+
+def banned_phrases(text: str, phrases: list[str]) -> list[str]:
+    """Template-banned clichés (`[script] banned_phrases`) found in text, ignoring case and
+    extra spaces; a phrase matches whole words only ("tuyệt vời" not inside a longer word)."""
+    folded = f" {_fold(re.sub(r'[^\w\s]', ' ', text))} "
+    return [p for p in phrases if p.strip() and f" {_fold(p)} " in folded]
+
+
 def check_script(script: Script, request: VideoRequest, template: dict) -> CheckReport:
     cfg = template.get("script", {})
     lo, hi = template.get("scene_count", [1, 99])
@@ -118,7 +191,7 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
             issues.append(
                 Issue("empty_visual", f"Cảnh {scene.index} thiếu mô tả hình.", scene=scene.index)
             )
-        for sentence in _SENTENCE_SPLIT.split(scene.narration.strip()):
+        for sentence in split_sentences(scene.narration):
             if count_words(sentence) > max_words:
                 issues.append(
                     Issue(
@@ -129,6 +202,34 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
                         blocking=False,
                     )
                 )
+
+        for phrase in banned_phrases(scene.narration, cfg.get("banned_phrases", [])):
+            issues.append(
+                Issue(
+                    "banned_phrase",
+                    f"Cảnh {scene.index} dùng cụm sáo rỗng “{phrase}”: viết lại câu đó bằng "
+                    "một chi tiết cụ thể (con số, địa danh, hành động, ví dụ).",
+                    scene=scene.index,
+                )
+            )
+
+    seen: dict[str, int] = {}
+    for scene in script.scenes if cfg.get("forbid_repeats") else []:
+        for sentence in split_sentences(scene.narration):
+            key = _fold(re.sub(r"[^\w\s]", " ", sentence))
+            if count_words(key) < 4:  # short interjections may repeat ("Vậy thôi.")
+                continue
+            if key in seen:
+                issues.append(
+                    Issue(
+                        "repeated_sentence",
+                        f"Cảnh {scene.index} lặp lại nguyên câu của cảnh {seen[key]}: "
+                        f"“{sentence.strip()}”. Thay bằng một ý mới.",
+                        scene=scene.index,
+                    )
+                )
+            else:
+                seen[key] = scene.index
 
     report.words = sum(count_words(s.narration) for s in script.scenes)
     report.estimated_seconds = round(report.words / wps, 1)
