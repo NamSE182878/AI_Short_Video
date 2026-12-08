@@ -151,6 +151,32 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### Q.1 Bộ đo chất lượng ✅
+
+- Bộ ý tưởng mẫu cố định `configs/eval/ideas.toml` có **10 ý tưởng** tiếng Việt, đủ thể loại
+  (mẹo sống, kiến thức, địa điểm, tài chính, sức khỏe, ẩm thực, lịch sử, công nghệ…), mỗi ý tưởng
+  có mẫu nội dung và độ dài mục tiêu. Chỉ thêm ý tưởng ở cuối, không sửa ý tưởng cũ.
+- `shortvid eval` chạy cả bộ với profile đang chọn, ở 2 mức: `--stage script` (mặc định, chỉ
+  kịch bản — nhanh, dùng cho Q.2–Q.4) và `--stage full` (làm trọn video — dùng cho Q.5–Q.9).
+  `--limit N` chạy N ý tưởng đầu, `--repeat N` chạy mỗi ý tưởng N lần (giảm may rủi của AI),
+  `--label "..."` ghi chú thay đổi đang đo.
+- Mỗi lần chạy lưu ở `<thư mục dữ liệu>/eval/<run_id>/` (job riêng, **không** lẫn vào Lịch sử
+  job thường): `report.json` gồm thông tin lần chạy (profile, model, nhãn, mức, commit git) và
+  số đo **tự động** từng ý tưởng — đạt kiểm tra kịch bản không, số lỗi chặn/cảnh báo, thời lượng
+  ước tính và **% lệch** so với mục tiêu, số cảnh, số lần AI viết, thời gian; mức `full` thêm
+  thời lượng video thật và % lệch, ảnh tạm/phụ đề ước lượng (cảnh báo), thời gian từng bước, nhãn
+  quyền sử dụng. Một ý tưởng lỗi được ghi lại và **không** dừng cả bộ.
+- Kèm **phiếu chấm tay** `scores.toml`: mỗi ý tưởng một điểm 1–5 (0 = chưa chấm) + ghi chú, để
+  chủ dự án chấm cái máy không đo được (kịch bản có hay, có cuốn không).
+- Tổng kết lần chạy: tỉ lệ đạt kiểm tra, % lệch độ dài trung bình, số lần viết trung bình, thời
+  gian trung bình, số lỗi, điểm chấm tay trung bình (nếu có).
+- **So sánh trước/sau:** cuối mỗi lần chạy tự so với lần chạy trước **cùng mức**; `shortvid eval
+  --compare A [B]` so 2 lần bất kỳ (mặc định B = lần mới nhất). Bảng so sánh ghi rõ chỉ số nào
+  **tốt lên / kém đi** và so từng ý tưởng. `shortvid eval --list` liệt kê các lần chạy.
+- Logic đo, tổng kết, so sánh nằm trong `shortvid.core` (chỉ thư viện chuẩn), có unit test;
+  chạy thử cả bộ bằng profile `ci` (model giả) trong test.
+- Đây là công cụ cho chủ dự án (dòng lệnh), chưa cần tab trên phòng thử nghiệm.
+
 ### 1.13 Thư viện nhạc có giấy phép (tùy chọn) ✅
 
 - Người dùng chép bài nhạc (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.flac`) vào **thư mục nhạc**

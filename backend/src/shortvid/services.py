@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
@@ -13,6 +15,7 @@ from shortvid import providers
 from shortvid.core import (
     composition,
     config,
+    evaluation,
     licensing,
     music_library,
     rights,
@@ -1205,3 +1208,218 @@ def make_all(
         "steps": run.state["steps"],
         "elapsed_s": run.state["elapsed_s"],
     }
+
+
+# ---------------------------------------------------------------- quality measurement (Q.1)
+
+EVAL_IDEAS = Path("configs") / "eval" / "ideas.toml"
+
+
+def eval_dir(ws: Workspace) -> Path:
+    return ws.data_dir / "eval"
+
+
+def _git_revision(root: Path) -> str | None:
+    """Short commit (+ "-dirty" with uncommitted changes) so a run says what code it measured."""
+    try:
+        head = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--short", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "-C", str(root), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return head + ("-dirty" if dirty else "")
+
+
+def _eval_workspace(ws: Workspace, folder: Path) -> Workspace:
+    """Same settings and loaded models as ws, but jobs go to the run folder (not the history)."""
+    sub = Workspace(
+        root=ws.root, data_dir=ws.data_dir, profile=ws.profile, models_dir=ws.models_dir
+    )
+    sub.store = storage.JobStore(folder)
+    sub._providers = ws._providers
+    return sub
+
+
+def _new_eval_folder(ws: Workspace, stage: str) -> Path:
+    """<data>/eval/<YYYYmmdd-HHMMSS>-<NN>-<stage>: names sort in the order the runs started."""
+    root = eval_dir(ws)
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
+    for seq in range(100):
+        if any(root.glob(f"{stamp}-{seq:02d}-*")):
+            continue
+        folder = root / f"{stamp}-{seq:02d}-{stage}"
+        try:
+            folder.mkdir()
+        except FileExistsError:
+            continue
+        return folder
+    raise RuntimeError("too many eval runs in one second")
+
+
+def _script_item(sub: Workspace, job_id: str) -> dict[str, Any]:
+    job = sub.store.get(job_id)
+    script = sub.store.load_script(job_id)
+    return evaluation.script_metrics(
+        job.get("check", {}),
+        job.get("attempts", []),
+        job.get("stats", {}),
+        len(script.scenes) if script else 0,
+    )
+
+
+def run_eval(
+    ws: Workspace,
+    stage: str = "script",
+    label: str = "",
+    limit: int | None = None,
+    repeat: int = 1,
+    ideas_path: Path | None = None,
+    options: MakeOptions | None = None,
+    on_item: Callable[[int, int, dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Make a script (stage "script") or a whole video (stage "full") for every idea of the fixed
+    set and save the automatic metrics in <data>/eval/<run_id>/report.json, next to a hand-scoring
+    sheet scores.toml. One failing idea is recorded and the run goes on. Returns the loaded run."""
+    if stage not in evaluation.STAGES:
+        raise ValueError(f"stage must be one of {evaluation.STAGES}")
+    if repeat < 1:
+        raise ValueError("repeat must be at least 1")
+    ideas = evaluation.load_ideas(ideas_path or ws.root / EVAL_IDEAS)
+    if limit:
+        ideas = ideas[:limit]
+    folder = _new_eval_folder(ws, stage)
+    run_id = folder.name
+    sub = _eval_workspace(ws, folder)
+    (folder / "scores.toml").write_text(evaluation.scores_template(ideas), encoding="utf-8")
+    llm_id = (options.llm if options else None) or ws.profile.providers[ProviderKind.LLM]
+    model = next((m["model"] for m in ws.llm_models() if m["id"] == llm_id), llm_id)
+    report: dict[str, Any] = {
+        "schema": evaluation.SCHEMA_VERSION,
+        "run_id": run_id,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+        "label": label,
+        "stage": stage,
+        "profile": ws.profile.name,
+        "llm": f"{llm_id} ({model})" if model != llm_id else llm_id,
+        "providers": {str(k): v for k, v in ws.profile.providers.items()},
+        "git": _git_revision(ws.root),
+        "repeat": repeat,
+        "ideas": [asdict(i) for i in ideas],
+        "finished": False,
+        "results": [],
+    }
+    total = len(ideas) * repeat
+    for idea in ideas:
+        for n in range(1, repeat + 1):
+            item: dict[str, Any] = {
+                "number": idea.number,
+                "idea": idea.idea,
+                "repeat": n,
+                "job_id": None,
+                "error": None,
+                "script": None,
+                "video": None,
+            }
+            t0 = time.perf_counter()
+            try:
+                if stage == "script":
+                    res = generate_script(
+                        sub, idea.idea, idea.template, idea.target_seconds, llm_id
+                    )
+                    item["job_id"] = res.job_id
+                    item["script"] = _script_item(sub, res.job_id)
+                else:
+                    base = options or MakeOptions()
+                    opts = MakeOptions(
+                        **{
+                            **asdict(base),
+                            "template": idea.template,
+                            "target_seconds": idea.target_seconds,
+                            "llm": llm_id,
+                        }
+                    )
+                    out = make_all(sub, idea.idea, opts)
+                    item["job_id"] = out["job_id"]
+                    item["script"] = _script_item(sub, out["job_id"])
+                    item["video"] = evaluation.video_metrics(
+                        out["video"],
+                        item["script"]["target_seconds"],
+                        out["warnings"],
+                        out["steps"],
+                        out["rights"],
+                    )
+            except Exception as exc:  # noqa: BLE001 - record it; the rest of the set still runs
+                item["error"] = f"{type(exc).__name__}: {exc}"
+            item["elapsed_s"] = round(time.perf_counter() - t0, 1)
+            report["results"].append(item)
+            storage.write_json(folder / "report.json", report)  # partial results survive a stop
+            if on_item:
+                on_item(len(report["results"]), total, item)
+    report["finished"] = True
+    storage.write_json(folder / "report.json", report)
+    return load_eval_run(ws, run_id)
+
+
+def load_eval_run(ws: Workspace, run_id: str) -> dict[str, Any]:
+    """A saved run with its hand scores, per-idea view and summary."""
+    folder = (eval_dir(ws) / run_id).resolve()
+    if folder.parent != eval_dir(ws).resolve() or not (folder / "report.json").is_file():
+        raise FileNotFoundError(f"eval run not found: {run_id}")
+    report = json.loads((folder / "report.json").read_text(encoding="utf-8"))
+    scores_file = folder / "scores.toml"
+    scores = (
+        evaluation.parse_scores(scores_file.read_text(encoding="utf-8"))
+        if scores_file.is_file()
+        else {}
+    )
+    report["scores"] = scores
+    report["per_idea"] = evaluation.per_idea(report["results"], scores)
+    report["summary"] = evaluation.summarize(report["results"], scores)
+    report["folder"] = folder
+    return report
+
+
+def list_eval_runs(ws: Workspace) -> list[dict[str, Any]]:
+    """Saved runs, newest first."""
+    root = eval_dir(ws)
+    if not root.is_dir():
+        return []
+    runs = []
+    for folder in sorted(root.iterdir(), reverse=True):
+        if (folder / "report.json").is_file():
+            try:
+                runs.append(load_eval_run(ws, folder.name))
+            except (ValueError, json.JSONDecodeError):
+                continue  # a broken scores.toml or report: skip it in the list
+    return runs
+
+
+def previous_eval_run(ws: Workspace, run_id: str) -> str | None:
+    """The latest finished run of the same stage made before run_id (the "before" to compare)."""
+    stage = load_eval_run(ws, run_id)["stage"]
+    for run in list_eval_runs(ws):
+        if run["run_id"] < run_id and run["stage"] == stage and run.get("finished"):
+            return run["run_id"]
+    return None
+
+
+def compare_eval_runs(ws: Workspace, base_id: str, new_id: str | None = None) -> dict[str, Any]:
+    """Compare two runs; new_id defaults to the latest run."""
+    if new_id is None:
+        runs = list_eval_runs(ws)
+        if not runs:
+            raise FileNotFoundError("no eval runs yet")
+        new_id = runs[0]["run_id"]
+    return evaluation.compare(load_eval_run(ws, base_id), load_eval_run(ws, new_id))

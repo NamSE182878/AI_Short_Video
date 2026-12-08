@@ -59,7 +59,7 @@ Một bước roadmap chỉ được tick `[x]` khi **tất cả** đều đúng
 | **Unit** | Mỗi lần sửa, trong CI | Không GPU, không mạng (model giả) | `uv run pytest` |
 | **Tích hợp** | Trước khi tick một bước có gọi model | Model thật trên máy dev; tự bỏ qua nếu thiếu | `uv run pytest -m integration` |
 | **End-to-end** | Trước mỗi bản phát hành (từ bước 1.10) | Pipeline đầy đủ, provider giả trong CI, thật trên máy dev | `uv run pytest -m e2e` |
-| **Chất lượng** | Khi đổi model hoặc prompt (roadmap 4.5) | Bộ ý tưởng mẫu `configs/eval/ideas.toml` | (sẽ có) `shortvid eval` |
+| **Chất lượng** | Khi đổi model, prompt, template (roadmap Q.1–Q.9) | Bộ ý tưởng mẫu `configs/eval/ideas.toml`; model thật | `shortvid eval [--stage full]` (hướng dẫn `docs/guides/quality-eval.md`) |
 | **Thủ công** | Cuối mỗi vòng | Phòng thử nghiệm | `uv run shortvid serve` |
 
 Quy ước: test unit **không bao giờ** gọi mạng hoặc model thật. Test tích hợp đánh dấu

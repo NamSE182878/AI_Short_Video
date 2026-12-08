@@ -1,5 +1,6 @@
-# Bộ ý tưởng mẫu để chấm chất lượng khi đổi model hoặc prompt (docs/PROCESS.md §4, roadmap 4.5).
-# Giữ cố định để so sánh công bằng giữa các lần chạy. Thêm ý tưởng mới ở cuối, đừng sửa cái cũ.
+# Bộ ý tưởng mẫu để đo chất lượng (roadmap Q.1, docs/guides/quality-eval.md): `shortvid eval`.
+# Giữ cố định để so sánh công bằng giữa các lần chạy. Thêm ý tưởng mới ở cuối, đừng sửa cái cũ
+# (sửa/xóa làm lệch số thứ tự → so sánh với các lần chạy cũ không còn đúng).
 
 [[ideas]]
 idea = "5 mẹo ngủ ngon cho dân văn phòng"
@@ -25,3 +26,30 @@ target_seconds = 60
 idea = "3 sai lầm khi mới tập chạy bộ"
 template = "default"
 target_seconds = 45
+
+# --- thêm 2026-12-09 (Q.1) ---
+
+[[ideas]]
+idea = "Cách nấu nồi phở bò ngon như ngoài hàng"
+template = "default"
+target_seconds = 45
+
+[[ideas]]
+idea = "Chiến thắng Bạch Đằng năm 938 đã diễn ra như thế nào?"
+template = "education"
+target_seconds = 60
+
+[[ideas]]
+idea = "4 cách nhận biết tin nhắn lừa đảo qua điện thoại"
+template = "default"
+target_seconds = 30
+
+[[ideas]]
+idea = "Vì sao người Việt ăn bánh chưng ngày Tết?"
+template = "education"
+target_seconds = 45
+
+[[ideas]]
+idea = "Thói quen 5 phút mỗi sáng giúp bạn làm việc hiệu quả hơn"
+template = "default"
+target_seconds = 30

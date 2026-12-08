@@ -5,6 +5,15 @@
 ## [Unreleased]
 
 ### Added
+- Bước Q.1: bộ đo chất lượng — `shortvid eval` chạy bộ ý tưởng cố định
+  `configs/eval/ideas.toml` (mở rộng lên 10 ý tưởng) ở mức `script` (chỉ kịch bản) hoặc `full`
+  (làm trọn video); `--limit`, `--repeat`, `--label`, `--list`, `--compare A [B]`. Mỗi lần chạy
+  lưu ở `data/eval/<run>/` (job riêng, không lẫn Lịch sử): `report.json` (profile, model, commit
+  git, số đo từng ý tưởng: đạt kiểm tra, lỗi/cảnh báo, % lệch độ dài, số cảnh, số lần viết, thời
+  gian; mức full thêm độ dài video, thời gian từng bước, nhãn quyền) + phiếu chấm tay
+  `scores.toml` (1–5). Cuối lần chạy tự so với lần trước cùng mức, ghi rõ chỉ số tốt lên/kém
+  đi và từng ý tưởng. Logic trong `core/evaluation.py` (chỉ thư viện chuẩn). Hướng dẫn
+  `docs/guides/quality-eval.md`.
 - Bước 1.13: thư viện nhạc có giấy phép — người dùng chép nhạc vào `data/music-library/`
   (hoặc `SHORTVID_MUSIC_LIBRARY`), mỗi bài một phiếu `<bài>.license.toml`
   (`core/music_library.py`: đọc/kiểm tra phiếu, chọn bài theo tâm trạng cố định theo job;

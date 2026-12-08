@@ -160,6 +160,85 @@ def _cmd_make(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_eval(args: argparse.Namespace) -> int:
+    from shortvid import services
+    from shortvid.core import evaluation
+
+    ws = services.Workspace.open(args.profile)
+    if args.list:
+        runs = services.list_eval_runs(ws)
+        if not runs:
+            print("chưa có lần đo nào — chạy: shortvid eval")
+        for run in runs:
+            s = run["summary"]
+            state = "" if run.get("finished") else " (chưa xong)"
+            print(
+                f"{run['run_id']}  {run['stage']:<6} {run['llm']:<22} "
+                f"đạt {s['pass_rate']}%  lệch {s['length_error_pct']}%  "
+                f"điểm {s['score'] or '—'}  {run['label']}{state}"
+            )
+        return 0
+    if args.compare:
+        if len(args.compare) > 2:
+            print("error: --compare takes one or two run ids", file=sys.stderr)
+            return 2
+        try:
+            result = services.compare_eval_runs(ws, *args.compare)
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print("\n".join(evaluation.format_compare(result)))
+        return 0
+
+    options = services.MakeOptions(
+        llm=args.llm, voice=args.voice, images=args.images, quality=args.quality
+    )
+
+    def on_item(done: int, total: int, item: dict) -> None:
+        head = f"[{done}/{total}] #{item['number']} {item['idea'][:48]}"
+        if item["error"]:
+            print(f"{head}: LỖI {item['error']}", flush=True)
+            return
+        s = item["script"]
+        text = (
+            f"{head}: {'đạt' if s['ok'] else 'CHƯA ĐẠT'}, ~{s['estimated_seconds']:g}/"
+            f"{s['target_seconds']}s (lệch {s['length_error_pct']}%), {s['attempts']} lần viết"
+        )
+        if item["video"]:
+            text += f", video {item['video']['duration_s']:g}s"
+        print(f"{text}, {item['elapsed_s']}s", flush=True)
+
+    try:
+        run = services.run_eval(
+            ws,
+            args.stage,
+            args.label or "",
+            args.limit,
+            args.repeat,
+            Path(args.ideas) if args.ideas else None,
+            options,
+            on_item,
+        )
+    except (FileNotFoundError, ValueError, LookupError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    print(f"\nLần đo {run['run_id']} ({run['stage']}, {run['llm']}):")
+    print("\n".join(evaluation.format_summary(run["summary"])))
+    previous = services.previous_eval_run(ws, run["run_id"])
+    if previous:
+        print()
+        print(
+            "\n".join(
+                evaluation.format_compare(services.compare_eval_runs(ws, previous, run["run_id"]))
+            )
+        )
+    else:
+        print("\n(lần đo đầu tiên ở mức này — lần sau sẽ tự so với lần này)")
+    print(f"\nkết quả: {run['folder'] / 'report.json'}")
+    print(f"chấm tay: {run['folder'] / 'scores.toml'}  (điền điểm 1–5, rồi --compare để xem)")
+    return 1 if run["summary"]["errors"] == run["summary"]["items"] else 0
+
+
 def _cmd_tts(args: argparse.Namespace) -> int:
     from shortvid import services
     from shortvid.providers.tts_vieneu import TTSUnavailableError
@@ -396,6 +475,30 @@ def build_parser() -> argparse.ArgumentParser:
     )
     mk.add_argument("--profile", default="standard")
     mk.set_defaults(func=_cmd_make)
+
+    ev = sub.add_parser(
+        "eval", help="measure quality on the fixed idea set (configs/eval) and compare runs"
+    )
+    ev.add_argument(
+        "--stage",
+        choices=["script", "full"],
+        default="script",
+        help="script only (fast) or the whole video",
+    )
+    ev.add_argument("--label", help="what changed since the last run (saved with the run)")
+    ev.add_argument("--limit", type=int, help="only the first N ideas")
+    ev.add_argument("--repeat", type=int, default=1, help="run each idea N times")
+    ev.add_argument("--ideas", help="idea file (default: configs/eval/ideas.toml)")
+    ev.add_argument("--llm", help="LLM provider id (default: from profile)")
+    ev.add_argument("--voice", help="voice id (stage full)")
+    ev.add_argument("--images", choices=["auto", "ai", "placeholder"], default="auto")
+    ev.add_argument("--quality", choices=["preview", "final"], default="final")
+    ev.add_argument("--list", action="store_true", help="list saved runs")
+    ev.add_argument(
+        "--compare", nargs="+", metavar="RUN", help="compare run A with run B (default: latest)"
+    )
+    ev.add_argument("--profile", default="standard")
+    ev.set_defaults(func=_cmd_eval)
 
     tt = sub.add_parser("tts", help="text to speech (free text or a job's script)")
     tt.add_argument("text", nargs="?", help="text to read")

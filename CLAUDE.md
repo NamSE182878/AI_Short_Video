@@ -53,6 +53,7 @@ uv run shortvid comfyui                        # start ComfyUI (tools/ComfyUI) o
 uv run shortvid images --job <job_id>          # one 9:16 image per scene (FLUX schnell via ComfyUI)
 uv run shortvid music --job <job_id> [--mood calm]      # background music, made locally (FFmpeg synth)
 uv run shortvid video --job <job_id> [--quality preview] [--music none]   # MP4: Ken Burns + karaoke + ducked music
+uv run shortvid eval [--stage full] [--label "..."]   # quality run on configs/eval ideas, compares with the last run
 uv run pytest                                  # unit tests (no GPU/network)
 uv run pytest -m integration                   # against real local models; skips if missing
 uv run pytest -m e2e                           # idea -> MP4 with the `ci` profile (fake models, real FFmpeg)

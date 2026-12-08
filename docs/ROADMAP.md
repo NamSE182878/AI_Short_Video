@@ -48,7 +48,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 > Chỉ dùng các thành phần đã có (không train, không giấy phép mới). Làm sau khi pipeline
 > Phase 1 chạy trọn; mỗi mục vẫn là một vòng SDLC. Đo bằng Q.1 trước và sau mỗi thay đổi.
 
-- [ ] Q.1 Bộ đo chất lượng: ~10 ý tưởng mẫu cố định (mở rộng `configs/eval/ideas.toml`), chạy lại cả bộ sau mỗi thay đổi và so trước/sau — để biết thay đổi thật sự tốt hơn, không cảm tính
+- [x] Q.1 Bộ đo chất lượng: ~10 ý tưởng mẫu cố định (mở rộng `configs/eval/ideas.toml`), chạy lại cả bộ sau mỗi thay đổi và so trước/sau — để biết thay đổi thật sự tốt hơn, không cảm tính — *`shortvid eval` (mức `script` nhanh / `full` làm trọn video), 10 ý tưởng, số đo tự động + phiếu chấm tay `scores.toml`, tự so với lần trước cùng mức, `--compare`/`--list`; lưu ở `data/eval/` (không lẫn Lịch sử). Hướng dẫn `docs/guides/quality-eval.md`*
 - [ ] Q.2 Kịch bản: template kỹ hơn cho từng thể loại (tông giọng, cấu trúc, điều cấm)
 - [ ] Q.3 Kịch bản: 3–5 kịch bản mẫu hay do chủ dự án viết cho mỗi thể loại, đưa vào prompt làm ví dụ (few-shot) — cách tăng chất lượng mạnh nhất
 - [ ] Q.4 Kịch bản: viết 2–3 bản, model tự chấm theo tiêu chí và chọn bản tốt nhất; giữ vòng tự kiểm tra/sửa của 1.2
@@ -122,6 +122,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong Q.1 (bộ đo chất lượng `shortvid eval`). 0.8 vẫn chờ chủ dự án push lên GitHub nên làm Q.1 trước.
 - 2026-12-09: Xong 1.13 (thư viện nhạc có giấy phép). Nhạc AI ACE-Step để sau, cần chủ dự án duyệt `/vet-repo` + tải model.
 - 2026-12-09: Xong 1.11 (nhãn quyền sử dụng từng video). Quyết định: điều kiện giấy phép của phần mềm chạy trên máy (GPL của FFmpeg/ComfyUI) không làm video thành "có điều kiện"; model giả có `test_only` → 🔴.
 - 2026-12-09: Xong 1.10 (test end-to-end với model giả, profile `ci`). Đã thử trong môi trường giống CI (chỉ `dev` + `api`): 139 unit + 3 e2e đạt.
