@@ -5,6 +5,17 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.5: ảnh cho từng cảnh — `core/visuals.py` (khung 9:16 theo megapixel của model,
+  ghép prompt + phong cách mẫu, seed ổn định theo job/cảnh), provider `image_comfyui`
+  (FLUX.1 schnell fp8 và SDXL qua HTTP API của ComfyUI, workflow JSON trong
+  `configs/workflows/`) và `image_placeholder` (ảnh nền màu, không cần model). Lệnh
+  `shortvid images --job [--method] [--scene N] [--regenerate] [--force]` và `shortvid comfyui`;
+  API `/api/jobs/{id}/images`, `/api/image`; tab ④ Ảnh (lưới ảnh 9:16, tạo lại từng cảnh, phóng
+  to, trạng thái ComfyUI, nhãn quyền sử dụng). Lưu `images/scene_XX.png` + `images.json`; chạy
+  lại chỉ tạo cảnh mới/đổi mô tả; ảnh tạm không ghi đè ảnh AI; đổi giọng không xóa ảnh.
+- Profile `standard` dùng `flux1-schnell` (chủ dự án chọn); sổ giấy phép: `flux1-schnell`
+  (đã đọc giấy phép), `t5-v1_1-xxl`, `clip-vit-l-14`, cập nhật `comfyui`; báo cáo quét
+  Comfy-Org/ComfyUI. Thư mục `tools/` (git-ignored) cho runtime tự cài.
 - Bước 1.4: phụ đề khớp giọng đọc — `core/subtitles.py` (căn chữ kịch bản với thời gian
   ASR, chia dòng ngắn không để từ cuối câu đứng một mình, xuất SRT), provider `asr_whisper`
   (faster-whisper small / large-v3-turbo, CPU int8, tự đọc audio bằng soundfile + soxr) và
@@ -68,6 +79,12 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- Ghim `vieneu==3.8.7` (bước 1.12) và lưu bản chụp model card VieNeu v3 Turbo (revision
+  `b5daee7`, có sha256) ở `docs/legal/model-cards/`; sổ giấy phép bỏ yêu cầu xin xác nhận
+  bằng văn bản (quyết định của chủ dự án). Roadmap: phần Nâng chất lượng Q.1–Q.10, 4.6 thành
+  tùy chọn, 4.7–4.10 là tính năng tạo giọng tùy chọn cho người dùng.
+- Interface `ImageGenerator`: `check()` + `generate(prompt, out_path, width, height,
+  negative, seed)` thay cho `generate(scene, …)` (chưa có adapter nào dùng bản cũ).
 - Profile lite/standard/pro dùng TTS `vieneu-tts-v3-turbo` thay cho giọng Piper chưa rõ giấy phép.
 - `SpeechSynthesizer` có `list_voices()` và tham số `voice`; thêm `VoiceInfo`.
 - Tốc độ đọc tiếng Việt ước tính 3,8 từ/giây (đo thật trên VieNeu); vòng tự sửa kịch bản giữ bản

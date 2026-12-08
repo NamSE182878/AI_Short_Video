@@ -4,8 +4,31 @@
     {
       "name": "playground",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["--directory", "backend", "run", "shortvid", "serve", "--port", "8000"],
+      "runtimeArgs": [
+        "--directory",
+        "backend",
+        "run",
+        "shortvid",
+        "serve",
+        "--port",
+        "8000"
+      ],
       "port": 8000
+    },
+    {
+      "name": "comfyui",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": [
+        "--directory",
+        "backend",
+        "run",
+        "--no-sync",
+        "shortvid",
+        "comfyui",
+        "--port",
+        "8188"
+      ],
+      "port": 8188
     }
   ]
 }

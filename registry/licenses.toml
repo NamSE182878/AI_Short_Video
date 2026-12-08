@@ -113,10 +113,29 @@ notes = "Commercial use allowed with use-based restrictions that must be passed 
 
 [components.flux1-schnell]
 kind = "image"
-name = "FLUX.1 [schnell]"
+name = "FLUX.1 [schnell] (Comfy-Org fp8 single-file repack)"
 license = "Apache-2.0"
 commercial = "yes"
 source = "https://huggingface.co/black-forest-labs/FLUX.1-schnell"
+verified = true
+notes = "2026-12-08: model card says apache-2.0, 'personal, scientific, and commercial purposes'. Used via Comfy-Org/flux1-schnell@d31e040 flux1-schnell-fp8.safetensors (apache-2.0, ungated, safetensors only; bundles T5-XXL + CLIP-L encoders and the VAE). Run in ComfyUI as a separate process."
+user_note = "Ảnh do FLUX.1 schnell (Apache-2.0) tạo: được dùng thương mại. Vẫn tránh tạo hình người thật, logo, thương hiệu."
+
+[components.t5-v1_1-xxl]
+kind = "image"
+name = "Google T5 v1.1 XXL text encoder (inside the FLUX fp8 checkpoint)"
+license = "Apache-2.0"
+commercial = "yes"
+source = "https://huggingface.co/google/t5-v1_1-xxl"
+notes = "2026-12-08: HF card license apache-2.0 (also comfyanonymous/flux_text_encoders apache-2.0)."
+
+[components.clip-vit-l-14]
+kind = "image"
+name = "OpenAI CLIP ViT-L/14 text encoder (inside FLUX/SDXL checkpoints)"
+license = "MIT"
+commercial = "yes"
+source = "https://github.com/openai/CLIP/blob/main/LICENSE"
+notes = "2026-12-08: MIT per the official CLIP repo LICENSE; the HF card has no license field."
 
 [components.flux1-dev]
 kind = "image"
@@ -194,7 +213,7 @@ notes = "GPL: keep in a separate process, do not bundle inside the proprietary a
 
 [components.vieneu-runtime]
 kind = "runtime"
-name = "VieNeu-TTS package (PyPI `vieneu` 3.8.x, ONNX/CPU path)"
+name = "VieNeu-TTS package (PyPI `vieneu` ==3.8.7 pinned, ONNX/CPU path)"
 license = "Apache-2.0"
 commercial = "yes"
 source = "https://github.com/pnnbao97/VieNeu-TTS"
@@ -222,8 +241,8 @@ name = "VieNeu-TTS v3 Turbo weights + 25 preset voices (ONNX)"
 license = "Apache-2.0"
 commercial = "conditional"
 source = "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"
-notes = "Model card FAQ (read 2026-12-08): preset voices + generated audio may be used in commercial/monetized content; speakers consented. Residual risk: training set VieNeu-TTS-10k-ENVI gated/undisclosed. Keep evidence of the FAQ; owner to get written confirmation before commercial release. UI shows green with this caveat."
-user_note = "Tác giả VieNeu ghi rõ trên trang model: 25 giọng có sẵn và âm thanh tạo ra được dùng cho nội dung thương mại, kênh bật kiếm tiền, quảng cáo; người cho mượn giọng đã đồng ý. Điều kiện: giữ ghi công VieNeu-TTS (Apache-2.0). Rủi ro còn lại: dữ liệu huấn luyện không công khai — trước khi bán sản phẩm nên xin xác nhận bằng văn bản từ tác giả."
+notes = "Model card FAQ (read 2026-12-08): preset voices + generated audio may be used in commercial/monetized content; speakers consented. Residual risk: training set VieNeu-TTS-10k-ENVI gated/undisclosed. Evidence: snapshot docs/legal/model-cards/pnnbao-ump__VieNeu-TTS-v3-Turbo@b5daee7.md (revision b5daee7, sha256 5d5bb2de…). Owner decision 2026-12-08: keep for commercial use, no written confirmation requested. Note: the SDK downloads from the repo main branch (no revision pin) — re-snapshot if the card or files change."
+user_note = "Tác giả VieNeu ghi rõ trên trang model: 25 giọng có sẵn và âm thanh tạo ra được dùng cho nội dung thương mại, kênh bật kiếm tiền, quảng cáo; người cho mượn giọng đã đồng ý. Điều kiện: giữ ghi công VieNeu-TTS (Apache-2.0). Rủi ro còn lại: dữ liệu huấn luyện không công khai. Điều khoản đã được lưu lại (bản chụp ngày 2026-12-08)."
 
 [components.moss-audio-tokenizer-nano]
 kind = "runtime"
@@ -287,7 +306,8 @@ name = "ComfyUI (image/video generation server)"
 license = "GPL-3.0"
 commercial = "conditional"
 source = "https://github.com/comfyanonymous/ComfyUI"
-notes = "Report: docs/legal/vetting/comfyanonymous__ComfyUI.md. Use as separate process over HTTP API; every custom node and model vetted separately."
+notes = "Reports: docs/legal/vetting/comfyanonymous__ComfyUI.md, Comfy-Org__ComfyUI-2026-12-08.md (repo moved to Comfy-Org). Installed by the owner: git tag v0.47.0 in tools/ComfyUI with its own venv (torch cu130). Separate process over HTTP API on 127.0.0.1; no custom nodes; every model vetted separately. Packaging decision (ship or user-installs) needs an ADR before Phase 5."
+user_note = "ComfyUI chạy riêng trên máy để tạo ảnh; ứng dụng chỉ gửi yêu cầu qua mạng nội bộ."
 
 # ================================================================ Python packages (2026-12-08)
 # Licenses read from installed package metadata (uv). All permissive.

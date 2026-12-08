@@ -18,6 +18,7 @@ Tạo bằng skill `/vet-repo`. Commit ghim (pin) phải khớp với `.claude/s
 | pnnbao97/sea-g2p (chuyển chữ → âm cho VieNeu v3) | OK | yes (Apache-2.0, không dùng espeak) | [link](pnnbao97__sea-g2p.md) |
 | modelscope/FunASR | OK sau review | conditional | [link](modelscope__FunASR.md) |
 | comfyanonymous/ComfyUI | OK | conditional (GPL) | [link](comfyanonymous__ComfyUI.md) |
+| Comfy-Org/ComfyUI (repo đã chuyển) — cài tag v0.47.0 + `stabilityai/sdxl-base-1.0` | OK | conditional (GPL; SDXL OpenRAIL++) | [link](Comfy-Org__ComfyUI-2026-12-08.md) |
 
 ## Công cụ phát triển (chỉ dùng khi code, không phát hành)
 

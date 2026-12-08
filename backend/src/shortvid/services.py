@@ -8,9 +8,15 @@ from pathlib import Path
 from typing import Any
 
 from shortvid import providers
-from shortvid.core import config, licensing, script_check, storage, subtitles
+from shortvid.core import config, licensing, script_check, storage, subtitles, visuals
 from shortvid.core.contracts import Script, VideoRequest, WordTiming
-from shortvid.core.providers import ProviderKind, ScriptWriter, SpeechSynthesizer, VoiceInfo
+from shortvid.core.providers import (
+    ImageUnavailableError,
+    ProviderKind,
+    ScriptWriter,
+    SpeechSynthesizer,
+    VoiceInfo,
+)
 from shortvid.core.registry import registry
 
 
@@ -46,6 +52,8 @@ class Workspace:
             options: dict[str, Any] = {}
             if kind in (ProviderKind.TTS, ProviderKind.ASR):
                 options["models_dir"] = self.models_dir
+            if kind is ProviderKind.IMAGE and pid != PLACEHOLDER_IMAGE:
+                options["workflows_dir"] = self.root / "configs" / "workflows"
             self._providers[key] = registry.create(kind, pid, **options)
         return self._providers[key]
 
@@ -278,7 +286,7 @@ def synthesize_job(
 
     stages = [s for s in job.get("completed_stages", []) if s != "tts"] + ["tts"]
     if generated:  # new audio -> later stages (subtitles, video) must be redone
-        stages = [s for s in stages if s in ("script", "tts")]
+        stages = [s for s in stages if s in ("script", "tts", "images")]
     ws.store.update(
         job_id,
         status="audio_ready",
@@ -411,3 +419,143 @@ def load_subtitles(ws: Workspace, job_id: str) -> dict[str, Any] | None:
 
     path = ws.store.folder(job_id) / "subtitles.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+# ---------------------------------------------------------------- images (roadmap 1.5)
+
+PLACEHOLDER_IMAGE = "image-placeholder"
+IMAGES_MANIFEST = "images.json"
+
+
+def image_generator(ws: Workspace, method: str = "auto") -> tuple[str, Any, str | None]:
+    """Pick the image provider: method 'ai' (profile's model via ComfyUI), 'placeholder'
+    (no model) or 'auto' (AI if it is ready, else placeholder). Returns (id, provider,
+    fallback_reason)."""
+    if method not in ("auto", "ai", "placeholder"):
+        raise ValueError(f"unknown image method: {method}")
+    if method == "placeholder":
+        return PLACEHOLDER_IMAGE, ws.provider(ProviderKind.IMAGE, PLACEHOLDER_IMAGE), None
+    image_id = ws.profile.providers[ProviderKind.IMAGE]
+    try:
+        try:
+            gen = ws.provider(ProviderKind.IMAGE, image_id)
+        except KeyError as exc:
+            raise ImageUnavailableError(
+                f"cấu hình '{ws.profile.name}' chưa có trình tạo ảnh '{image_id}'"
+            ) from exc
+        gen.check()
+    except ImageUnavailableError as exc:
+        if method == "ai":
+            raise
+        return PLACEHOLDER_IMAGE, ws.provider(ProviderKind.IMAGE, PLACEHOLDER_IMAGE), str(exc)
+    return image_id, gen, None
+
+
+def load_images(ws: Workspace, job_id: str) -> dict[str, Any] | None:
+    import json
+
+    path = ws.store.folder(job_id) / IMAGES_MANIFEST
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def make_images(
+    ws: Workspace,
+    job_id: str,
+    method: str = "auto",
+    scenes: list[int] | None = None,
+    regenerate: bool = False,
+    force: bool = False,
+) -> dict[str, Any]:
+    """One 9:16 image per scene, saved as images/scene_XX.png (resumable).
+
+    A scene is skipped when its image exists for the same prompt and size, unless force.
+    A placeholder never replaces an existing AI image. regenerate=True makes a new variant
+    (new seed) of the chosen scenes.
+    """
+    script = ws.store.load_script(job_id)
+    if script is None:
+        raise FileNotFoundError(f"job {job_id} has no script yet")
+    job = ws.store.get(job_id)
+    request = job.get("request", {})
+    template = ws.template(request.get("template", "default"))
+    style = template.get("visuals", {})
+    aspect = request.get("aspect_ratio") or template.get("aspect_ratio", "9:16")
+
+    image_id, gen, fallback_reason = image_generator(ws, method)
+    width, height = visuals.frame_size(aspect, getattr(gen, "megapixels", 1.0))
+    wanted = set(scenes) if scenes else {s.index for s in script.scenes}
+    unknown = wanted - {s.index for s in script.scenes}
+    if unknown:
+        raise ValueError(f"kịch bản không có cảnh {sorted(unknown)}")
+
+    manifest = load_images(ws, job_id) or {"scenes": {}}
+    done: dict[str, Any] = manifest.get("scenes", {})
+    generated = 0
+    for scene in script.scenes:
+        if scene.index not in wanted:
+            continue
+        key = str(scene.index)
+        rel = f"images/scene_{scene.index:02d}.png"
+        out = ws.store.path_in_job(job_id, rel)
+        prompt = visuals.build_prompt(scene.visual_prompt, style.get("style", ""))
+        prev = done.get(key)
+        reusable = (
+            prev is not None
+            and not force
+            and not regenerate
+            and out.is_file()
+            and prev.get("prompt") == prompt
+            and (
+                (  # same model and size
+                    prev.get("provider") == image_id
+                    and (prev.get("width"), prev.get("height")) == (width, height)
+                )
+                or (  # never replace an AI image with a placeholder
+                    image_id == PLACEHOLDER_IMAGE and prev.get("provider") != PLACEHOLDER_IMAGE
+                )
+            )
+        )
+        if not reusable:
+            variant = (prev.get("variant", 0) + 1) if (prev and regenerate) else 0
+            seed = visuals.scene_seed(job_id, scene.index, variant)
+            started = time.perf_counter()
+            gen.generate(prompt, out, width, height, negative=style.get("negative", ""), seed=seed)
+            done[key] = {
+                "index": scene.index,
+                "file": rel,
+                "prompt": prompt,
+                "provider": image_id,
+                "seed": seed,
+                "variant": variant,
+                "width": width,
+                "height": height,
+                "elapsed_s": round(time.perf_counter() - started, 2),
+            }
+            generated += 1
+        scene.visual_path = Path(rel)
+        manifest.update(scenes=done)
+        storage.write_json(ws.store.folder(job_id) / IMAGES_MANIFEST, manifest)
+
+    ws.store.save_script(job_id, script)
+    complete = all(
+        str(s.index) in done and ws.store.path_in_job(job_id, done[str(s.index)]["file"]).is_file()
+        for s in script.scenes
+    )
+    stages = [s for s in job.get("completed_stages", []) if s != "images"]
+    if complete:
+        stages.append("images")
+    manifest.update(
+        method="placeholder" if image_id == PLACEHOLDER_IMAGE else "ai",
+        provider=image_id,
+        fallback_reason=fallback_reason,
+        generated=generated,
+        complete=complete,
+    )
+    storage.write_json(ws.store.folder(job_id) / IMAGES_MANIFEST, manifest)
+    ws.store.update(
+        job_id,
+        status="images_ready" if complete else job.get("status"),
+        completed_stages=stages,
+        images={k: manifest[k] for k in ("method", "provider", "fallback_reason", "complete")},
+    )
+    return manifest

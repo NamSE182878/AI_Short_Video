@@ -41,3 +41,6 @@ sources/**/*.wav
 sources/**/*.mp3
 sources/**/*.mp4
 sources/**/*.pdf
+
+# Local runtimes installed by the owner (ComfyUI etc.) — never commit
+tools/

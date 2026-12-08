@@ -74,8 +74,28 @@ class SpeechSynthesizer(Provider, Protocol):
         ...
 
 
+class ImageUnavailableError(RuntimeError):
+    """The image backend (e.g. the ComfyUI server or its model) is not available."""
+
+
 class ImageGenerator(Provider, Protocol):
-    def generate(self, scene: Scene, width: int, height: int, out_path: Path) -> Path: ...
+    megapixels: float  # native resolution of the model (SDXL/FLUX ~1.0)
+
+    def check(self) -> None:
+        """Raise ImageUnavailableError (Vietnamese message + how to fix) if it cannot run."""
+        ...
+
+    def generate(
+        self,
+        prompt: str,
+        out_path: Path,
+        width: int,
+        height: int,
+        negative: str = "",
+        seed: int = 0,
+    ) -> Path:
+        """Write a PNG image to out_path and return it."""
+        ...
 
 
 class VideoGenerator(Provider, Protocol):

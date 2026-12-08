@@ -53,7 +53,7 @@ VideoRequest(idea, template, language, ...)
 | Tier | Điều kiện | Chiến lược hình ảnh |
 |---|---|---|
 | lite | Không có GPU rời / VRAM < 7.5GB | Ảnh kho (stock) + hiệu ứng chuyển động |
-| standard | VRAM ≥ 7.5GB | Sinh ảnh AI (SDXL) |
+| standard | VRAM ≥ 7.5GB | Sinh ảnh AI (FLUX.1 schnell fp8 qua ComfyUI; SDXL dự phòng) |
 | pro | VRAM ≥ 16GB | Sinh ảnh tốt hơn + clip video AI |
 | cloud | Bất kỳ | Gọi API trả phí *(Phase 5)* |
 

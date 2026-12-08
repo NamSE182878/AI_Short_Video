@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from shortvid import __version__, services
 from shortvid.core import script_check, storage
-from shortvid.core.providers import ProviderKind
+from shortvid.core.providers import ImageUnavailableError, ProviderKind
 from shortvid.providers.asr_whisper import ASRUnavailableError
 from shortvid.providers.llm_ollama import DEFAULT_HOST, OllamaError
 from shortvid.providers.tts_vieneu import TTSUnavailableError
@@ -35,6 +35,13 @@ class JobTTSIn(BaseModel):
 
 class SubtitlesIn(BaseModel):
     method: Literal["auto", "whisper", "estimate"] = "auto"
+
+
+class ImagesIn(BaseModel):
+    method: Literal["auto", "ai", "placeholder"] = "auto"
+    scenes: list[int] | None = None
+    regenerate: bool = False
+    force: bool = False
 
 
 class ScriptIn(BaseModel):
@@ -135,6 +142,17 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             subs["audio_url"] = media_url(folder / "audio" / "full.wav")
             subs["stale"] = "subtitles" not in job.get("completed_stages", [])
         job["subtitles_data"] = subs
+        images = services.load_images(ws, job_id)
+        if images is not None and data:
+            for scene in data["scenes"]:
+                item = images.get("scenes", {}).get(str(scene["index"]))
+                path = folder / item["file"] if item else None
+                if path and path.is_file():
+                    # ?v=<mtime> busts the browser cache whenever the file is rewritten
+                    # (an AI image can replace a placeholder with the same seed).
+                    scene["image_url"] = f"{media_url(path)}?v={path.stat().st_mtime_ns}"
+                    scene["image"] = item
+        job["images_data"] = images
         return job
 
     @app.get("/api/tts/voices")
@@ -189,6 +207,38 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     def asr_info() -> dict:
         asr_id = ws.profile.providers.get(ProviderKind.ASR)
         return {"provider": asr_id, "rights": ws.rights(asr_id) if asr_id else None}
+
+    # ------------------------------------------------------------ images (1.5)
+
+    @app.post("/api/jobs/{job_id}/images")
+    def job_images(job_id: str, body: ImagesIn) -> dict:
+        try:
+            services.make_images(ws, job_id, body.method, body.scenes, body.regenerate, body.force)
+            return job_view(job_id)
+        except FileNotFoundError as exc:
+            raise HTTPException(404, str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except ImageUnavailableError as exc:
+            raise HTTPException(503, str(exc)) from exc
+        except (RuntimeError, TimeoutError) as exc:
+            raise HTTPException(502, str(exc)) from exc
+
+    @app.get("/api/image")
+    def image_info() -> dict:
+        image_id = ws.profile.providers.get(ProviderKind.IMAGE)
+        status = {"ready": False, "error": None}
+        try:
+            chosen, _gen, reason = services.image_generator(ws, "auto")
+            status = {"ready": chosen == image_id, "error": reason}
+        except Exception as exc:  # noqa: BLE001 - status endpoint reports any failure
+            status["error"] = str(exc)
+        return {
+            "provider": image_id,
+            "rights": ws.rights(image_id) if image_id else None,
+            "placeholder_rights": ws.rights("shortvid-builtin"),
+            **status,
+        }
 
     ws.data_dir.mkdir(parents=True, exist_ok=True)
     # Generated audio/video. Server listens on 127.0.0.1 only (see `shortvid serve`).

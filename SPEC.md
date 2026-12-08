@@ -57,7 +57,7 @@ Hai cách dùng, cùng một backend:
 | Cách | Người dùng làm gì | Ghi chú |
 |---|---|---|
 | **Ứng dụng desktop** | Tải 1 file cài → bấm Next → mở app | Chạy trên máy họ, miễn phí chi phí GPU cho mình |
-| **Web** | Mở trang web → đăng nhập → dùng | Chạy trên server GPU của mình; tính phí theo gói |
+| **Web** | Mở trang web → đăng nhập → dùng | Chạy trên server GPU của mình (chỉ khi sau này cần; hiện không định bán dịch vụ) |
 
 Yêu cầu cho bản desktop:
 
@@ -135,3 +135,18 @@ Yêu cầu cho bản desktop:
 - Dùng được từ CLI (`shortvid subtitles --job`) và tab ③ Phụ đề: phát audio, chữ đang đọc được
   tô sáng theo thời gian thật (karaoke), tải file `.srt`.
 - Chạy được không cần GPU; kịch bản 45 giây căn xong dưới 30 giây trên máy dev.
+
+### 1.5 Ảnh cho từng cảnh ✅
+
+- Từ một job đã có kịch bản: tạo **1 ảnh/cảnh**, khung dọc **9:16** (768×1344 với model ~1 MP như FLUX/SDXL), từ
+  `visual_prompt` của cảnh + phong cách hình của mẫu nội dung (`[visuals]` trong template).
+- Ảnh do **ComfyUI** sinh (chạy riêng, gọi HTTP trên `127.0.0.1`, không nhúng code GPL vào
+  app); workflow là file JSON trong `configs/workflows/`, tên model nằm trong profile/registry.
+- ComfyUI chưa chạy hoặc thiếu model → báo lỗi dễ hiểu kèm cách bật, không sập server; có cách
+  **ảnh tạm** (nền màu theo mô tả cảnh, không cần model) để các bước sau vẫn thử được.
+- Lưu `images/scene_XX.png` trong thư mục job; chạy lại chỉ tạo ảnh cho cảnh mới/đổi mô tả;
+  có thể **tạo lại một cảnh** (seed mới).
+- Dùng được từ CLI (`shortvid images --job`) và tab ④ Ảnh: xem lưới ảnh theo cảnh, mô tả
+  hình, nút tạo lại từng ảnh, nhãn quyền sử dụng của model ảnh (FLUX.1 schnell: 🟢 thương mại, Apache-2.0; nếu đổi sang
+  SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
+- Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.

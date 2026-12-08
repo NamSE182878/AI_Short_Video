@@ -1,14 +1,14 @@
 name = "standard"
-description = "GPU ~8GB VRAM (vd. RTX 4070 Laptop): LLM 8B, sinh ảnh SDXL."
+description = "GPU ~8GB VRAM (vd. RTX 4070 Laptop): LLM 8B, sinh ảnh FLUX.1 schnell fp8 qua ComfyUI."
 min_vram_gb = 7.5
 
 # Extra components that run/ship with this profile (checked by license-check).
-components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "ctranslate2", "pyav-ffmpeg", "shortvid-builtin", "diffusers", "font-be-vietnam-pro"]
+components = ["ollama", "python-api-stack", "vieneu-runtime", "moss-audio-tokenizer-nano", "sea-g2p", "python-tts-stack", "faster-whisper", "ctranslate2", "pyav-ffmpeg", "shortvid-builtin", "comfyui", "t5-v1_1-xxl", "clip-vit-l-14", "font-be-vietnam-pro"]
 
 [providers]
 llm = "qwen3-8b"
 tts = "vieneu-tts-v3-turbo"
 asr = "faster-whisper-small"
-image = "sdxl-base-1.0"
+image = "flux1-schnell"          # owner choice 2026-12-08; SDXL adapter also available
 music = "music-library-local"
 composer = "ffmpeg-gpl-build"

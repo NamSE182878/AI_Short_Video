@@ -18,7 +18,7 @@ api = [
     "uvicorn>=0.30",
 ]
 tts-vieneu = [
-    "vieneu>=3.8.7,<4",
+    "vieneu==3.8.7",  # pinned: commercial terms checked on this version (roadmap 1.12)
 ]
 asr-whisper = [
     "faster-whisper>=1.2.1,<2",

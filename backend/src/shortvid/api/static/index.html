@@ -68,6 +68,16 @@
   audio { width: 100%; margin-top: 6px; height: 36px; }
   .rights-title { font-size: 15px; margin: 6px 0; }
   .actions button { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+  .shot { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: 12.5px; }
+  .shot .pic { width: 100%; aspect-ratio: 9 / 16; border-radius: 8px; background: #000; display: grid; place-items: center; color: var(--muted); overflow: hidden; }
+  .shot .pic img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .shot .see { color: var(--muted); font-style: italic; margin: 6px 0 4px; max-height: 5.4em; overflow: auto; }
+  .shot .meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .shot button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 12px; }
+  .shot.working .pic { outline: 2px solid var(--accent); }
+  #zoom { position: fixed; inset: 0; background: #000d; display: grid; place-items: center; cursor: zoom-out; }
+  #zoom img { max-height: 94vh; max-width: 94vw; border-radius: 10px; }
 </style>
 </head>
 <body>
@@ -77,7 +87,7 @@
     <button class="active" data-tab="script">① Kịch bản</button>
     <button data-tab="tts">② Giọng đọc</button>
     <button data-tab="subs">③ Phụ đề</button>
-    <button disabled>④ Ảnh<small>sắp có</small></button>
+    <button data-tab="img">④ Ảnh</button>
     <button disabled>⑤ Ghép video<small>sắp có</small></button>
   </nav>
   <div id="status"><span class="dot"></span>đang kiểm tra…</div>
@@ -134,6 +144,34 @@
   <section>
     <h2>Các dòng phụ đề</h2>
     <ul id="cueList" class="cues"></ul>
+  </section>
+</main>
+
+<main id="tab-img" hidden>
+  <section>
+    <h2>Tạo ảnh cho từng cảnh</h2>
+    <label for="imgJob">Chọn kịch bản</label>
+    <select id="imgJob"></select>
+    <label for="imgMethod">Cách tạo ảnh</label>
+    <select id="imgMethod">
+      <option value="auto">Tự động (AI nếu ComfyUI đang chạy, không thì ảnh tạm)</option>
+      <option value="ai">AI — ComfyUI</option>
+      <option value="placeholder">Ảnh tạm — nền màu, không cần model</option>
+    </select>
+    <label class="inline"><input type="checkbox" id="imgForce"> Làm lại cả những ảnh đã có</label>
+    <button class="primary" id="imgGo">Tạo ảnh cho mọi cảnh</button>
+    <div class="hint">Mỗi cảnh 1 ảnh dọc 9:16. Lần đầu ComfyUI cần nạp model vào máy (có thể mất 1–2 phút).</div>
+    <div class="hint" id="imgRights"></div>
+  </section>
+
+  <section>
+    <h2>Ảnh theo cảnh</h2>
+    <div id="imgOut"><div class="empty">Chọn kịch bản rồi bấm "Tạo ảnh cho mọi cảnh".</div></div>
+  </section>
+
+  <section>
+    <h2>Trạng thái ComfyUI</h2>
+    <div id="comfyStatus" class="hint">đang kiểm tra…</div>
   </section>
 </main>
 
@@ -272,6 +310,7 @@ function showTab(name) {
   document.querySelectorAll("main").forEach((m) => { m.hidden = m.id !== "tab-" + name; });
   if (name === "tts") loadTts();
   if (name === "subs") loadSubs();
+  if (name === "img") loadImages();
 }
 document.querySelectorAll("nav button[data-tab]").forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
 
@@ -454,6 +493,91 @@ $("subGo").onclick = async () => {
   } catch (err) { $("subOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
   finally { done("Tạo phụ đề"); }
 };
+
+// ------------------------------------------------------------------ images (1.5)
+let imgJob = null;
+
+async function loadImages() {
+  const jobs = (await api("/api/jobs")).filter((j) => (j.completed_stages || []).includes("script"));
+  const keep = $("imgJob").value;
+  $("imgJob").innerHTML = jobs.length
+    ? jobs.map((j) => `<option value="${esc(j.job_id)}">${esc(j.request.idea).slice(0, 50)} · ${esc(j.created_at.slice(5, 16).replace("T", " "))}${(j.completed_stages || []).includes("images") ? " 🖼" : ""}</option>`).join("")
+    : `<option value="">Chưa có kịch bản — hãy viết ở tab ①</option>`;
+  if (keep) $("imgJob").value = keep;
+  if ($("imgJob").value) showImages($("imgJob").value);
+  loadImageStatus();
+}
+$("imgJob").onchange = () => $("imgJob").value && showImages($("imgJob").value);
+
+async function loadImageStatus() {
+  try {
+    const s = await api("/api/image"); const rt = s.rights || {};
+    const [txt, cls] = RIGHTS[rt.label] || RIGHTS.test;
+    $("imgRights").innerHTML = `Quyền sử dụng ảnh AI: <span class="badge ${cls}">${txt}</span> ${esc(rt.user_note || rt.license || "")}`;
+    $("comfyStatus").innerHTML = s.ready
+      ? `<span class="dot ok"></span>Sẵn sàng · model <b>${esc(s.provider)}</b>`
+      : `<span class="dot bad"></span>Chưa dùng được AI tạo ảnh.<p class="error">${esc(s.error || "")}</p>
+         <p>Mở một cửa sổ PowerShell khác và chạy:<br><code>cd backend; uv run shortvid comfyui</code> (trong thư mục dự án)<br>
+         rồi bấm <button id="recheck">Kiểm tra lại</button></p>
+         <p>Trong lúc chờ, có thể dùng "Ảnh tạm" để thử các bước sau.</p>`;
+    const r = $("recheck"); if (r) r.onclick = loadImageStatus;
+  } catch (err) { $("comfyStatus").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+
+async function showImages(jobId) {
+  try { renderImages(await api(`/api/jobs/${jobId}`)); }
+  catch (err) { $("imgOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+}
+
+function renderImages(job) {
+  imgJob = job;
+  const sc = job.script;
+  if (!sc) { $("imgOut").innerHTML = `<div class="empty">Job chưa có kịch bản.</div>`; return; }
+  const d = job.images_data;
+  const head = d
+    ? `<div class="check">${d.method === "ai" ? `<span class="badge green">AI · ${esc(d.provider)}</span>` : `<span class="badge warn">Ảnh tạm</span>`}
+        ${sc.scenes.filter((s) => s.image_url).length}/${sc.scenes.length} cảnh có ảnh</div>` +
+      (d.fallback_reason ? `<div class="hint">Không dùng được AI nên đã tạo ảnh tạm: ${esc(d.fallback_reason)}</div>` : "")
+    : `<div class="hint">Chưa có ảnh.</div>`;
+  $("imgOut").innerHTML = `<p class="title">${esc(sc.title)}</p>${head}<div class="shots">` + sc.scenes.map((s) => {
+    const im = s.image;
+    const meta = im ? `${im.provider === "image-placeholder" ? "ảnh tạm" : esc(im.provider)} · ${im.elapsed_s}s${im.variant ? ` · lần ${im.variant + 1}` : ""}` : "chưa có";
+    return `<div class="shot" id="shot-${s.index}">
+      <div class="pic">${s.image_url ? `<img src="${esc(s.image_url)}" alt="cảnh ${s.index}">` : `Cảnh ${s.index}`}</div>
+      <div class="see">🎨 ${esc(s.visual_prompt)}</div>
+      <div class="meta"><span class="hint">#${s.index} · ${meta}</span>
+        <button data-redo="${s.index}" title="Tạo lại ảnh này với seed mới">🔄 Tạo lại</button></div></div>`;
+  }).join("") + `</div>`;
+  $("imgOut").querySelectorAll("img").forEach((img) => { img.onclick = () => zoom(img.src); });
+  $("imgOut").querySelectorAll("button[data-redo]").forEach((b) => {
+    b.onclick = () => runImages([Number(b.dataset.redo)], true);
+  });
+}
+
+function zoom(src) {
+  const z = document.createElement("div"); z.id = "zoom";
+  z.innerHTML = `<img src="${esc(src)}">`; z.onclick = () => z.remove();
+  document.body.appendChild(z);
+}
+
+async function runImages(indexes, regenerate) {
+  const jobId = $("imgJob").value; if (!jobId || !imgJob?.script) return;
+  const btn = $("imgGo"); const all = indexes || imgJob.script.scenes.map((s) => s.index);
+  const t0 = Date.now(); btn.disabled = true;
+  try {
+    for (const [k, i] of all.entries()) {
+      btn.textContent = `Đang tạo ảnh cảnh ${i} (${k + 1}/${all.length})… ${Math.round((Date.now() - t0) / 1000)}s`;
+      const card = $(`shot-${i}`); if (card) card.classList.add("working");
+      const job = await api(`/api/jobs/${jobId}/images`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ method: $("imgMethod").value, scenes: [i], regenerate: !!regenerate, force: !regenerate && $("imgForce").checked }) });
+      renderImages(job);
+    }
+    loadImageStatus();
+  } catch (err) {
+    $("imgOut").insertAdjacentHTML("afterbegin", `<div class="error">${esc(err.message)}</div>`);
+  } finally { btn.disabled = false; btn.textContent = "Tạo ảnh cho mọi cảnh"; }
+}
+$("imgGo").onclick = () => runImages(null, false);
 
 loadStatus(); loadOptions(); loadJobs();
 </script>

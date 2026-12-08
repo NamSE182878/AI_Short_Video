@@ -33,13 +33,30 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 1.2 Kiểm tra & sửa JSON đầu ra của LLM (validate + retry); phát hiện chữ lạ ngoài ngôn ngữ đích (đã thấy `qwen3:8b` chèn từ tiếng Nga) → sinh lại câu đó; kịch bản hay **ngắn hơn** độ dài yêu cầu (45 s → ~24 s) → viết dài thêm — *`core/script_check.py`, AI tự viết lại tối đa 2 lần, giao diện hiện báo cáo kiểm tra*
 - [x] 1.3 Provider TTS tiếng Việt (VieNeu-TTS) → file audio từng cảnh + thời lượng — *VieNeu v3 Turbo chạy CPU (ONNX), 25 giọng, `shortvid tts`, tab ② Giọng đọc, làm lại không tạo lại cảnh đã có. Kokoro (tiếng Anh) để sau: 4.4*
 - [x] 1.4 Provider ASR (faster-whisper; FunASR tùy chọn) → căn thời gian phụ đề theo từng từ — *faster-whisper small chạy CPU (int8), chữ lấy từ kịch bản, Whisper chỉ cho thời gian; cách "ước lượng" không cần model; `shortvid subtitles`, tab ③ Phụ đề (karaoke, tải .srt). FunASR để sau*
-- [ ] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16
-- [ ] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom + audio + phụ đề cháy chữ
+- [x] 1.5 Provider hình ảnh qua ComfyUI API (workflow SDXL) → 1 ảnh/cảnh, khung 9:16 — *chủ dự án chọn FLUX.1 schnell fp8 (Apache-2.0) thay SDXL; ComfyUI v0.47.0 clone + venv riêng trong `tools/`, không custom node; ~14 s/ảnh 768×1344 trên RTX 4070 8GB; `shortvid images`, `shortvid comfyui`, tab ④ Ảnh (lưới ảnh, tạo lại từng cảnh); "ảnh tạm" khi ComfyUI chưa chạy*
+- [ ] 1.6 Composer (FFmpeg): ghép ảnh + Ken Burns zoom/pan + chuyển cảnh mượt + audio + phụ đề cháy chữ kiểu karaoke (tô sáng từng chữ theo thời gian Whisper của 1.4) + chỉnh màu nhẹ
 - [ ] 1.7 Nhạc nền từ thư viện có giấy phép rõ ràng, tự giảm âm lượng khi có lời (ducking)
 - [ ] 1.8 Lệnh `shortvid make "ý tưởng"` chạy trọn pipeline, lưu từng bước vào thư mục job
 - [ ] 1.9 Chạy lại từ bước bị lỗi (resume) thay vì chạy lại từ đầu
 - [ ] 1.10 Bộ test end-to-end với provider giả (mock) để chạy nhanh trong CI
 - [ ] 1.11 Tính **nhãn quyền sử dụng** 🟢/🟡/🔴 cho mỗi video từ các thành phần đã dùng (SPEC §4); in ra ở CLI và ghi vào file `.json` đi kèm video
+- [x] 1.12 Ghim đúng `vieneu==3.8.7` trong `pyproject.toml` (hiện `>=3.8.7,<4`) và lưu bản chụp model card VieNeu v3 Turbo (ngày chụp + hash) vào `docs/legal/` làm bằng chứng điều khoản thương mại — *đã ghim; bản chụp revision `b5daee7` ở `docs/legal/model-cards/`. Lưu ý: SDK luôn tải từ nhánh main (không ghim được revision), nên chụp lại nếu tác giả cập nhật*
+
+## Nâng chất lượng (Q) — chủ dự án duyệt 2026-12-08
+
+> Chỉ dùng các thành phần đã có (không train, không giấy phép mới). Làm sau khi pipeline
+> Phase 1 chạy trọn; mỗi mục vẫn là một vòng SDLC. Đo bằng Q.1 trước và sau mỗi thay đổi.
+
+- [ ] Q.1 Bộ đo chất lượng: ~10 ý tưởng mẫu cố định (mở rộng `configs/eval/ideas.toml`), chạy lại cả bộ sau mỗi thay đổi và so trước/sau — để biết thay đổi thật sự tốt hơn, không cảm tính
+- [ ] Q.2 Kịch bản: template kỹ hơn cho từng thể loại (tông giọng, cấu trúc, điều cấm)
+- [ ] Q.3 Kịch bản: 3–5 kịch bản mẫu hay do chủ dự án viết cho mỗi thể loại, đưa vào prompt làm ví dụ (few-shot) — cách tăng chất lượng mạnh nhất
+- [ ] Q.4 Kịch bản: viết 2–3 bản, model tự chấm theo tiêu chí và chọn bản tốt nhất; giữ vòng tự kiểm tra/sửa của 1.2
+- [ ] Q.5 Giọng đọc: chọn sẵn giọng VieNeu hợp nhất cho từng thể loại (trong 25 giọng)
+- [ ] Q.6 Giọng đọc: chuẩn hóa văn bản tiếng Việt trước khi đọc — số, ngày tháng, chữ viết tắt (vd. "2026" → "hai nghìn không trăm hai mươi sáu")
+- [ ] Q.7 Giọng đọc: khoảng nghỉ giữa các cảnh + chỉnh tốc độ đọc
+- [ ] Q.8 Ảnh: bộ "phong cách" trong template (prompt, prompt loại trừ, seed cố định) để các cảnh đồng bộ — lưu ý FLUX schnell bỏ qua prompt loại trừ (xem 1.5)
+- [ ] Q.9 Ảnh: tạo vài ảnh mỗi cảnh, chọn ảnh đẹp nhất, rồi phóng to (upscale) — model upscale phải qua license gate
+- [ ] Q.10 Nhạc tự nhỏ lại khi có lời đọc (ducking) — gắn với 1.7
 
 ## Phase 2 — Backend API (v0.2)
 
@@ -65,7 +82,10 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [ ] 4.3 Sinh video AI (clip ngắn) cho tier pro
 - [ ] 4.4 Đa ngôn ngữ (giao diện + nội dung)
 - [ ] 4.5 Đánh giá chất lượng tự động (LLM chấm kịch bản, kiểm tra độ dài, độ khớp phụ đề)
-- [ ] 4.6 Giọng riêng của chủ dự án: kịch bản thu âm tiếng Việt, thu 2–10 giờ, fine-tune từ model nền sạch → giọng mặc định thương mại (xem `context/voice-strategy.md`)
+- [ ] 4.6 *(Tùy chọn, phương án dự phòng dài hạn)* Giọng riêng / giọng thương hiệu: thu 2–10 giờ, fine-tune từ model nền sạch. Chỉ làm khi điều khoản VieNeu thay đổi hoặc khi muốn giọng thương hiệu riêng (xem `context/voice-strategy.md`)
+> 4.7–4.10 là **tính năng cho người dùng**: ai muốn thì tự tạo giọng của mình (một lựa chọn
+> thêm trong app, không bắt buộc). Độc lập với 4.6; người dùng chỉ được tạo từ giọng của chính mình hoặc giọng có đồng ý.
+
 - [ ] 4.7 Interface `VoiceCloner` + hồ sơ giọng (mức, model nền, bằng chứng đồng ý, giấy phép)
 - [ ] 4.8 Tạo giọng mức **Nhanh** (zero-shot, vài giây mẫu, thu trực tiếp trong app + câu xác minh ngẫu nhiên)
 - [ ] 4.9 Tạo giọng mức **Tiêu chuẩn** (LoRA, 10–30 phút mẫu) và **Chuyên sâu** (2–10 giờ, tier pro/cloud)
@@ -84,12 +104,15 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [ ] 5.5 Tự động cập nhật ứng dụng
 - [ ] 5.6 Trình hướng dẫn lần đầu: đo máy → chọn gói chất lượng → tải model có thanh tiến độ/tiếp tục được
 - [ ] 5.7 App tự quản lý dịch vụ nền (bật/tắt/kiểm tra sức khỏe), lỗi hiển thị bằng tiếng người + nút "Sửa giúp tôi"
-- [ ] 5.8 Bản web (SaaS): đăng nhập, hàng đợi GPU trên server, tính phí theo gói
+- [ ] 5.8 *(Để sau, chỉ khi cần — hiện không bán dịch vụ)* Bản web: đăng nhập, hàng đợi GPU trên server
 
-## Phase 6 — Thương mại hóa (v1.0)
+## Phase 6 — Phát hành & dùng kiếm tiền an toàn (v1.0)
+
+> "Thương mại" = video làm ra được dùng quảng cáo/kiếm tiền; **không bán dự án** (chủ dự án
+> làm rõ 2026-12-08). Mục nào chỉ cần khi bán phần mềm thì để ngoài phạm vi.
 
 - [ ] 6.1 Rà soát pháp lý toàn bộ (luật sư) + điều khoản sử dụng + chính sách quyền riêng tư
-- [ ] 6.2 License key / gói thuê bao
+- [ ] 6.2 *(Ngoài phạm vi — chỉ khi sau này muốn bán phần mềm)* License key / gói thuê bao
 - [ ] 6.3 Gắn nhãn "nội dung do AI tạo" + metadata nguồn gốc (C2PA)
 - [ ] 6.4 Đăng video tự động lên nền tảng (qua API chính thức)
 - [ ] 6.5 Telemetry tùy chọn (opt-in), báo lỗi
@@ -98,6 +121,10 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-08: Chủ dự án làm rõ: "thương mại" = video làm ra dùng kiếm tiền, **không bán dự án**; dự án **ưu tiên tiếng Việt**. 5.8 và 6.2 để ngoài phạm vi, Phase 6 đổi tên.
+- 2026-12-08: Xong 1.12 (ghim `vieneu==3.8.7`, lưu model card). Ghi rõ 4.7–4.10 là tính năng tạo giọng tùy chọn cho người dùng.
+- 2026-12-08: Thêm phần **Nâng chất lượng (Q.1–Q.10)** và mở rộng 1.6 (karaoke, chuyển cảnh, chỉnh màu) — chủ dự án duyệt. 4.6 thành tùy chọn; thêm 1.12 (ghim VieNeu 3.8.7 + lưu model card).
+- 2026-12-08: Xong 1.5 (FLUX.1 schnell qua ComfyUI). Nạp model + ảnh đầu ~21 s, các ảnh sau ~14 s. FLUX bỏ qua prompt phủ định → logo vẫn có thể xuất hiện, dùng "Tạo lại".
 - 2026-12-08: Xong 1.4 (faster-whisper small, CPU). Kịch bản 32 giây căn xong ~16 giây; tự chuyển sang ước lượng (làm lại cả bài) khi Whisper lỗi.
 - 2026-12-08: Xong 1.3 (VieNeu v3 Turbo, CPU). Đo tốc độ đọc thật 3,84 từ/giây → chỉnh ước tính của 1.2 (3,0 → 3,8); sửa vòng tự sửa giữ bản gần mục tiêu nhất.
 - 2026-12-08: Xong 1.2 (kiểm tra + tự sửa kịch bản). Áp dụng SDLC Agile lặp (0.10, ADR-0006, `docs/PROCESS.md`).

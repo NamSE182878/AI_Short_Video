@@ -128,6 +128,39 @@ def _cmd_subtitles(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_images(args: argparse.Namespace) -> int:
+    from shortvid import services
+
+    ws = services.Workspace.open(args.profile)
+    try:
+        data = services.make_images(
+            ws,
+            args.job,
+            args.method,
+            scenes=args.scene or None,
+            regenerate=args.regenerate,
+            force=args.force,
+        )
+    except (FileNotFoundError, ValueError, RuntimeError, TimeoutError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    for item in sorted(data["scenes"].values(), key=lambda s: s["index"]):
+        print(
+            f"scene {item['index']:2d}  {item['provider']:<18} {item['elapsed_s']:6.1f}s  "
+            f"{item['file']}"
+        )
+    note = f" (fallback: {data['fallback_reason']})" if data["fallback_reason"] else ""
+    print(f"method={data['method']}{note} generated={data['generated']}")
+    print(f"-> {ws.store.folder(args.job) / 'images'}")
+    return 0
+
+
+def _cmd_comfyui(args: argparse.Namespace) -> int:
+    from shortvid.devtools import comfyui
+
+    return comfyui.run(config.find_project_root(), args.port)
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
     try:
         import uvicorn
@@ -189,6 +222,19 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--method", choices=["auto", "whisper", "estimate"], default="auto")
     st.add_argument("--profile", default="standard")
     st.set_defaults(func=_cmd_subtitles)
+
+    im = sub.add_parser("images", help="one 9:16 image per scene of a job (ComfyUI)")
+    im.add_argument("--job", required=True, help="job id (needs a script)")
+    im.add_argument("--method", choices=["auto", "ai", "placeholder"], default="auto")
+    im.add_argument("--scene", type=int, action="append", help="only this scene (repeatable)")
+    im.add_argument("--regenerate", action="store_true", help="new variant (new seed)")
+    im.add_argument("--force", action="store_true", help="redo images that already exist")
+    im.add_argument("--profile", default="standard")
+    im.set_defaults(func=_cmd_images)
+
+    cu = sub.add_parser("comfyui", help="start the local ComfyUI server (tools/ComfyUI)")
+    cu.add_argument("--port", type=int, default=8188)
+    cu.set_defaults(func=_cmd_comfyui)
 
     sv = sub.add_parser("serve", help="run the HTTP API + playground UI")
     sv.add_argument("--host", default="127.0.0.1")

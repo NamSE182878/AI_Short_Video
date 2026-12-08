@@ -89,3 +89,31 @@ def test_real_whisper_aligns_tts_audio(tmp_path: Path) -> None:
     # sentence pause: "Điều" starts clearly after "ngủ." ends
     i = text.split().index("ngủ.")
     assert words[i + 1].start_s - words[i].end_s >= 0.05
+
+
+def _comfyui_ready() -> bool:
+    from shortvid.providers.image_comfyui import Flux1SchnellComfy
+
+    try:
+        Flux1SchnellComfy().check()
+    except Exception:  # noqa: BLE001 - any failure means "not available"
+        return False
+    return True
+
+
+@pytest.mark.skipif(not _comfyui_ready(), reason="ComfyUI + FLUX schnell not running")
+def test_real_comfyui_flux_makes_vertical_png(tmp_path: Path) -> None:
+    import struct
+
+    from shortvid.core import visuals
+    from shortvid.providers.image_comfyui import Flux1SchnellComfy
+
+    root = Path(__file__).resolve().parents[2]
+    gen = Flux1SchnellComfy(workflows_dir=root / "configs" / "workflows")
+    width, height = visuals.frame_size("9:16")
+    out = gen.generate(
+        "a cozy bedroom at night, warm lamp light", tmp_path / "s.png", width, height, seed=1
+    )
+    data = out.read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    assert struct.unpack(">II", data[16:24]) == (width, height)

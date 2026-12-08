@@ -1,7 +1,9 @@
 # CLAUDE.md — AI Short Video
 
 Automated short-video generator: **user types an idea → gets a finished video.**
-Commercial product goal, enterprise-grade structure, swappable models, local-first.
+Vietnamese-first (for Vietnamese users; other languages are secondary — optimise every choice for
+Vietnamese). "Commercial" = the owner monetises the **videos it produces** (ads, monetised channels);
+the project itself is not sold. Enterprise-grade structure, swappable models, local-first.
 
 The user communicates in **Vietnamese** — reply in Vietnamese. Code, identifiers, commit
 messages and code comments are in English; user-facing docs (`docs/`) are in Vietnamese.
@@ -45,6 +47,8 @@ uv run shortvid serve                          # playground UI + API at http://1
 uv run shortvid script "ý tưởng"               # idea -> script (Ollama), saved to data/jobs/
 uv run shortvid tts --job <job_id> --voice "Mai Anh"   # read a job's script (VieNeu, CPU)
 uv run shortvid subtitles --job <job_id>       # word-timed subtitles (faster-whisper, CPU)
+uv run shortvid comfyui                        # start ComfyUI (tools/ComfyUI) on 127.0.0.1:8188
+uv run shortvid images --job <job_id>          # one 9:16 image per scene (FLUX schnell via ComfyUI)
 uv run pytest                                  # unit tests (no GPU/network)
 uv run pytest -m integration                   # against real local models; skips if missing
 uv run ruff check . ; uv run ruff format .     # lint + format
@@ -108,7 +112,8 @@ TTS: VieNeu-TTS (Vietnamese) + Kokoro (English) · ASR: faster-whisper (default)
 
 RTX 4070 Laptop 8GB VRAM, 32GB RAM, Ryzen AI 9 HX 370, Windows 11 → tier `standard`.
 System Python is 3.15 (too new for PyTorch/CUDA wheels) — the project targets Python 3.12.
-Installed: Ollama 0.40.21 (`127.0.0.1:11434`, model `qwen3:8b`), Bun 1.4.5, FFmpeg 9.1 (GPL build),
+Installed: ComfyUI v0.47.0 (`tools/ComfyUI`, own .venv Python 3.12 + torch cu130, FLUX.1 schnell fp8
+checkpoint, no custom nodes), Ollama 0.40.21 (`127.0.0.1:11434`, model `qwen3:8b`), Bun 1.4.5, FFmpeg 9.1 (GPL build),
 VieNeu-TTS 3.8.7 (CPU/ONNX, weights in `models/huggingface/`). If the playground server is running,
 `uv run` cannot replace `shortvid.exe` — stop it or use `uv run --no-sync`.
 Now: owner uses/tests it himself (CLI is fine). Later: low-tech users must only download one

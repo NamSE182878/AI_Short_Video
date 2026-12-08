@@ -4,7 +4,14 @@ Use the /add-provider skill to add one."""
 
 import importlib
 
-_MODULES = ["llm_ollama", "tts_vieneu", "asr_whisper", "asr_estimate"]
+_MODULES = [
+    "llm_ollama",
+    "tts_vieneu",
+    "asr_whisper",
+    "asr_estimate",
+    "image_comfyui",
+    "image_placeholder",
+]
 _loaded = False
 
 

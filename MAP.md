@@ -21,16 +21,17 @@
 
 | Thư mục | Chứa gì | Lưu vào đây khi… |
 |---|---|---|
-| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/`, `cli.py`; `tests/` | Viết code backend |
+| `backend/` | Engine Python: `src/shortvid/core` (stdlib), `providers/` (`llm_ollama`, `tts_vieneu`, `asr_whisper`, `asr_estimate`, `hf_cache`, `image_comfyui`, `image_placeholder`), `services.py` (use case dùng chung CLI + API), `api/` (FastAPI + `static/` phòng thử nghiệm), `devtools/` (`vet_repo`, `comfyui` = bật ComfyUI), `cli.py`; `tests/` | Viết code backend |
 | `frontend/` | Giao diện (Phase 3) | Viết code UI |
 | `configs/profiles/` | Model nào cho từng bước, theo tier máy | Đổi/thêm model |
 | `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |
+| `configs/workflows/` | Workflow ComfyUI dạng API (JSON, chỗ thay `{{prompt}}`, `{{seed}}`…) | Đổi cách sinh ảnh |
 | `configs/eval/` | Bộ ý tưởng mẫu để chấm chất lượng khi đổi model/prompt | Thêm ý tưởng đánh giá |
 | `registry/licenses.toml` | Sổ giấy phép mọi thành phần sản phẩm | Thêm model/font/nhạc/runtime |
 | `docs/ROADMAP.md` | Kế hoạch từng bước (= PLAN) | Xong/đổi một bước |
 | `docs/PROCESS.md` | Quy trình SDLC: vòng lặp, Definition of Done, kế hoạch test, phát hành, vận hành | Đổi quy trình làm việc |
 | `docs/ARCHITECTURE.md` · `docs/adr/` | Kiến trúc · quyết định kiến trúc | Quyết định lớn |
-| `docs/legal/` | Chính sách giấy phép; `vetting/` báo cáo quét repo | Quét repo, rà pháp lý |
+| `docs/legal/` | Chính sách giấy phép; `vetting/` báo cáo quét repo; `model-cards/` bản chụp model card làm bằng chứng điều khoản | Quét repo, rà pháp lý |
 | `docs/guides/` | Hướng dẫn thao tác (đồng bộ máy, …) | Viết hướng dẫn |
 | `context/` | **Kiến thức lâu dài Claude học được**: quyết định, sở thích, phát hiện. Mỗi chủ đề 1 file | Học được điều cần nhớ lâu dài |
 | `sources/` | Tài liệu thô đầu vào (văn bản luật, kịch bản thu âm, tham khảo). File lớn/nhị phân bị git-ignore | Người dùng đưa tài liệu |
@@ -45,4 +46,4 @@
 
 ## Thư mục sinh ra lúc chạy (git-ignored, không commit)
 
-`data/` (job, kịch bản, audio, video — ADR-0005) · `backend/.venv/` · `models/` (model tải về, vd. `models/huggingface/` của VieNeu) · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/`
+`data/` (job, kịch bản, audio, video — ADR-0005) · `backend/.venv/` · `models/` (model tải về, vd. `models/huggingface/` của VieNeu) · `jobs/` · `outputs/` (video tạo ra) · `cache/` · `third_party/` · `tools/` (runtime chủ dự án tự cài, vd. `tools/ComfyUI` + `.venv` riêng + model FLUX)

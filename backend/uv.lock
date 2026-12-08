@@ -2038,7 +2038,7 @@ requires-dist = [
     { name = "soundfile", marker = "extra == 'asr-whisper'", specifier = ">=0.12" },
     { name = "soxr", marker = "extra == 'asr-whisper'", specifier = ">=0.5" },
     { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.30" },
-    { name = "vieneu", marker = "extra == 'tts-vieneu'", specifier = ">=3.8.7,<4" },
+    { name = "vieneu", marker = "extra == 'tts-vieneu'", specifier = "==3.8.7" },
 ]
 provides-extras = ["dev", "api", "tts-vieneu", "asr-whisper"]
 
