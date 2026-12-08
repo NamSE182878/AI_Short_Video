@@ -45,6 +45,7 @@ messages and code comments are in English; user-facing docs (`docs/`) are in Vie
 uv sync --extra dev --extra api --extra tts-vieneu --extra asr-whisper   # .venv (Python 3.12)
 uv run shortvid serve                          # playground UI + API at http://127.0.0.1:8000
 uv run shortvid script "ý tưởng"               # idea -> script (Ollama), saved to data/jobs/
+uv run shortvid make "ý tưởng" [--seconds 30]  # idea -> finished video, every step in one job
 uv run shortvid tts --job <job_id> --voice "Mai Anh"   # read a job's script (VieNeu, CPU)
 uv run shortvid subtitles --job <job_id>       # word-timed subtitles (faster-whisper, CPU)
 uv run shortvid comfyui                        # start ComfyUI (tools/ComfyUI) on 127.0.0.1:8188

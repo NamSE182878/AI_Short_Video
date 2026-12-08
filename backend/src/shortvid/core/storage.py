@@ -21,6 +21,7 @@ import json
 import os
 import secrets
 import sys
+import time
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -87,10 +88,19 @@ def script_from_dict(data: dict[str, Any]) -> Script:
     return Script(title=data["title"], scenes=scenes)
 
 
-def write_json(path: Path, data: Any) -> None:
+def write_json(path: Path, data: Any, retries: int = 20) -> None:
+    """Atomic write (temp file + rename). On Windows the rename fails while another thread or
+    process (e.g. the API polling a running job) has the file open, so retry briefly."""
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    tmp.replace(path)
+    for attempt in range(retries):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == retries - 1:
+                raise
+            time.sleep(0.05)
 
 
 class JobStore:

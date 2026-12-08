@@ -5,6 +5,12 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.8: làm trọn video bằng một lệnh — use case `make_all` + `MakeOptions` (kịch bản →
+  giọng → phụ đề → ảnh từng cảnh → nhạc + ghép), tiến độ lưu ở `job["run"]` (trạng thái từng
+  bước, cảnh đang làm, thời gian, cảnh báo, lỗi); `create_job`; `synthesize_job(on_scene=...)`.
+  Lệnh `shortvid make "ý tưởng" [--template --seconds --llm --voice --images --quality
+  --music]`; API `POST/GET /api/make` (chạy nền, một video một lúc, 409 nếu đang bận); tab ①
+  nút "⚡ Làm trọn video" với bảng tiến độ, link sang tab từng bước, xem/tải video.
 - Bước 1.7 (+ Q.10): nhạc nền — provider `music_synth` (`music-synth-builtin`): FFmpeg `aevalsrc`
   tự tạo hợp âm êm + tiếng gảy rải nốt, 4 tâm trạng (calm, uplifting, energetic, emotional, có
   tên gọi khác như sad/happy), không dùng bài hay mẫu thu âm nào → 🟢. Composer trộn nhạc dưới
@@ -96,6 +102,7 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- `storage.write_json` thử lại khi Windows khóa `job.json` (API đọc trong lúc pipeline ghi).
 - Interface `MusicSource`: `moods()`, `check()`, `pick(mood, min_duration_s, out_path)`;
   `Composer.compose(..., music: MusicMix | None)` thay cho `music_path`. Profile dùng
   `music-synth-builtin`; template `[music] volume_db` giờ là mức nhạc trước ducking (-4/-6 dB).

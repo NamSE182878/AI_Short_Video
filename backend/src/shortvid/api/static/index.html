@@ -33,6 +33,7 @@
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   button.primary { margin-top: 16px; width: 100%; padding: 11px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: 600 15px system-ui; cursor: pointer; }
   button.primary:disabled { opacity: .6; cursor: wait; }
+  button.primary.alt { margin-top: 8px; background: transparent; border: 1px solid var(--accent); color: var(--accent); }
   .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
   .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
   .badge.green { color: var(--ok); border-color: #2ecc7155; }
@@ -111,9 +112,16 @@
       <label for="llm">Model AI viết kịch bản</label>
       <select id="llm"></select>
       <button class="primary" id="go" type="submit">Viết kịch bản</button>
-      <div class="hint">Lần đầu có thể mất ~1 phút để nạp model vào GPU; các lần sau nhanh hơn.</div>
+      <button class="primary alt" id="makeGo" type="button">⚡ Làm trọn video (kịch bản → giọng → phụ đề → ảnh → nhạc + ghép)</button>
+      <div class="hint">Lần đầu có thể mất ~1 phút để nạp model vào GPU; các lần sau nhanh hơn.
+        "Làm trọn video" chạy mọi bước liền một mạch (vài phút); muốn ảnh AI thì bật ComfyUI trước.</div>
       <div class="hint">Quyền sử dụng bước này: <span class="badge green">🟢 Thương mại</span> (Qwen3 — Apache-2.0)</div>
     </form>
+  </section>
+
+  <section id="makeBox" hidden>
+    <h2>Làm trọn video</h2>
+    <div id="makeOut"></div>
   </section>
 
   <section id="result"><div class="empty">Kịch bản sẽ hiện ở đây.</div></section>
@@ -341,6 +349,61 @@ $("jobs").onclick = async (e) => {
 };
 
 // ------------------------------------------------------------------ tabs
+// ------------------------------------------------------------------ whole pipeline (1.8)
+const STEP_TAB = { script: "script", tts: "tts", subtitles: "subs", images: "img", video: "video" };
+let makeTimer = null;
+
+function renderMake(job) {
+  const run = job.run; if (!run) return;
+  $("makeBox").hidden = false;
+  const icon = { pending: "⬜", running: "⏳", done: "✅", failed: "❌" };
+  const steps = run.steps.map((st, n) => `<li class="${st.state === "pending" ? "no" : ""}">${icon[st.state]} ${n + 1}. ${esc(st.label)}
+      ${st.state === "running" && run.detail ? ` — ${esc(run.detail)}` : ""}${st.elapsed_s != null ? ` · ${st.elapsed_s}s` : ""}
+      ${st.state === "done" || st.state === "failed" ? ` — <a data-tab="${STEP_TAB[st.id]}" data-job="${esc(job.job_id)}">xem</a>` : ""}</li>`).join("");
+  const v = (job.video_data || {})[run.options.quality];
+  $("makeOut").innerHTML = `
+    <div class="check"><b>${esc(job.request.idea)}</b> · ${run.state === "running" ? "đang làm" : run.state === "done" ? "xong" : "lỗi"} · ${run.elapsed_s}s</div>
+    <ul class="steps">${steps}</ul>
+    ${run.warnings.map((w) => `<div class="check blk">⚠ ${esc(w)}</div>`).join("")}
+    ${run.error ? `<div class="error">${esc(run.error)}<br>Các bước đã xong vẫn được giữ trong job — sửa lỗi rồi làm tiếp ở tab tương ứng.</div>` : ""}
+    ${run.state === "done" && v ? `<div class="player"><video controls playsinline src="${esc(v.url)}"></video></div>
+      <div class="actions"><a href="${esc(v.url)}" download="${esc(job.job_id)}-${v.quality}.mp4"><button>⬇ Tải video .mp4</button></a></div>` : ""}`;
+  $("makeOut").querySelectorAll("a[data-tab]").forEach((a) => { a.onclick = () => openJobIn(a.dataset.tab, a.dataset.job); });
+}
+
+function openJobIn(tab, jobId) {
+  // tabs pick their job from a <select>; pre-select this job when the tab has one
+  const sel = { tts: "ttsJob", subs: "subJob", img: "imgJob", video: "vidJob" }[tab];
+  showTab(tab);
+  if (sel && $(sel)) setTimeout(() => { if ([...$(sel).options].some((o) => o.value === jobId)) { $(sel).value = jobId; $(sel).dispatchEvent(new Event("change")); } }, 400);
+}
+
+async function followMake(jobId) {
+  clearTimeout(makeTimer);
+  $("makeGo").disabled = true;
+  try {
+    const job = await api(`/api/jobs/${jobId}`);
+    renderMake(job);
+    // no `run` yet = the background thread has not started writing it: keep polling
+    if (!job.run || job.run.state === "running") { makeTimer = setTimeout(() => followMake(jobId), 1500); return; }
+    loadJobs();
+  } catch (err) { $("makeOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+  $("makeGo").disabled = false;
+}
+
+$("makeGo").onclick = async () => {
+  const idea = $("idea").value.trim();
+  if (idea.length < 3) { $("idea").reportValidity(); return; }
+  $("makeBox").hidden = false; $("makeOut").innerHTML = `<div class="empty">Đang bắt đầu…</div>`;
+  try {
+    const { job_id } = await api("/api/make", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idea, template: $("template").value, target_seconds: Number($("seconds").value) || null, llm: $("llm").value || null }) });
+    loadJobs(); followMake(job_id);
+  } catch (err) { $("makeOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
+};
+
+api("/api/make").then((m) => { if (m.running) followMake(m.running); }).catch(() => {});
+
 function showTab(name) {
   document.querySelectorAll("nav button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
   document.querySelectorAll("main").forEach((m) => { m.hidden = m.id !== "tab-" + name; });

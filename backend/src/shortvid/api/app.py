@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import urllib.request
 from pathlib import Path
 from typing import Literal
@@ -57,6 +58,17 @@ class VideoIn(BaseModel):
 class MusicIn(BaseModel):
     mood: str | None = Field(default=None, max_length=40)
     force: bool = False
+
+
+class MakeIn(BaseModel):
+    idea: str = Field(min_length=3, max_length=2000)
+    template: str = "default"
+    target_seconds: int | None = Field(default=None, ge=10, le=180)
+    llm: str | None = None
+    voice: str | None = None
+    images: Literal["auto", "ai", "placeholder"] = "auto"
+    quality: Literal["preview", "final"] = "final"
+    music: str | None = Field(default=None, max_length=40)
 
 
 class ScriptIn(BaseModel):
@@ -326,6 +338,57 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             "moods": services.music_moods(ws),
             **status,
         }
+
+    # ------------------------------------------------------------ whole pipeline (1.8)
+    # One run at a time: the steps already use the whole GPU/CPU. The run happens in a
+    # background thread; the UI follows job["run"] through GET /api/jobs/{id}.
+    make_lock = threading.Lock()
+    app.state.make_job = None
+    app.state.make_thread = None
+
+    def run_make(job_id: str, options: services.MakeOptions) -> None:
+        try:
+            services.make_all(ws, options=options, job_id=job_id)
+        except Exception:  # noqa: BLE001, S110 - the error is saved in job["run"] by make_all
+            pass
+        finally:
+            app.state.make_job = None
+            make_lock.release()
+
+    @app.post("/api/make")
+    def make(body: MakeIn) -> dict:
+        if not make_lock.acquire(blocking=False):
+            raise HTTPException(409, f"đang làm video khác ({app.state.make_job}) — đợi xong đã")
+        try:
+            job_id = services.create_job(
+                ws, body.idea, body.template, body.target_seconds, body.llm
+            )
+        except FileNotFoundError as exc:
+            make_lock.release()
+            raise HTTPException(404, str(exc)) from exc
+        except LookupError as exc:
+            make_lock.release()
+            raise HTTPException(422, str(exc)) from exc
+        options = services.MakeOptions(
+            template=body.template,
+            target_seconds=body.target_seconds,
+            llm=body.llm,
+            voice=body.voice,
+            images=body.images,
+            quality=body.quality,
+            music=body.music,
+        )
+        app.state.make_job = job_id
+        thread = threading.Thread(
+            target=run_make, args=(job_id, options), name=f"make-{job_id}", daemon=True
+        )
+        app.state.make_thread = thread
+        thread.start()
+        return {"job_id": job_id}
+
+    @app.get("/api/make")
+    def make_status() -> dict:
+        return {"running": app.state.make_job}
 
     ws.data_dir.mkdir(parents=True, exist_ok=True)
     # Generated audio/video. Server listens on 127.0.0.1 only (see `shortvid serve`).

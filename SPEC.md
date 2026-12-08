@@ -151,6 +151,19 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### 1.8 Làm trọn video bằng một lệnh ✅
+
+- `shortvid make "ý tưởng"` chạy lần lượt: kịch bản → giọng đọc → phụ đề → ảnh → nhạc + ghép,
+  ra `video/final.mp4`; mọi bước lưu trong **một thư mục job** như khi làm từng bước.
+- Thấy được **tiến độ**: bước đang chạy, cảnh thứ mấy (giọng, ảnh), thời gian từng bước; lưu ở
+  `job.json` (`run`) để giao diện theo dõi.
+- Có vấn đề nhưng vẫn làm được (ComfyUI chưa bật → ảnh tạm, Whisper lỗi → phụ đề ước lượng,
+  kịch bản chưa đạt kiểm tra) → làm tiếp và **cảnh báo rõ**. Lỗi thật → dừng, ghi bước lỗi +
+  thông báo; các bước đã xong vẫn giữ nguyên.
+- Tùy chọn: mẫu nội dung, độ dài, model viết, giọng, cách làm ảnh, chất lượng, nhạc.
+- Phòng thử nghiệm: nút **"Làm trọn video"** ở tab ① chạy nền (một video một lúc), hiện tiến
+  độ từng bước, xem và tải video khi xong; mở lại trang vẫn theo dõi tiếp.
+
 ### 1.7 Nhạc nền ✅
 
 - Video có **nhạc nền** hợp tâm trạng của mẫu nội dung (`[music] mood` trong template); người

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -174,17 +175,18 @@ def write_checked_script(
     return best[0], best[1], attempts
 
 
-def generate_script(
+def create_job(
     ws: Workspace,
     idea: str,
     template_id: str = "default",
     target_seconds: int | None = None,
     llm: str | None = None,
-    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
-) -> ScriptResult:
-    """Idea -> checked script, saved as a job in the data dir."""
-    providers.load_all()
+) -> str:
+    """A new, empty job for an idea (validates the template and LLM choice)."""
     template = ws.template(template_id)
+    llm_id = llm or ws.profile.providers[ProviderKind.LLM]
+    providers.load_all()
+    registry.get(ProviderKind.LLM, llm_id)  # LookupError for an unknown model
     request = VideoRequest(
         idea=idea,
         template=template_id,
@@ -192,9 +194,28 @@ def generate_script(
         aspect_ratio=template.get("aspect_ratio", "9:16"),
         target_seconds=target_seconds or int(template.get("target_seconds", 45)),
     )
-    llm_id = llm or ws.profile.providers[ProviderKind.LLM]
+    return ws.store.new_job(request, {"profile": ws.profile.name, "llm": llm_id})
+
+
+def generate_script(
+    ws: Workspace,
+    idea: str,
+    template_id: str = "default",
+    target_seconds: int | None = None,
+    llm: str | None = None,
+    max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    job_id: str | None = None,
+) -> ScriptResult:
+    """Idea -> checked script, saved as a job in the data dir. With job_id, fills a job made
+    earlier by create_job (the idea/template/length/llm arguments are then taken from it)."""
+    providers.load_all()
+    if job_id is None:
+        job_id = create_job(ws, idea, template_id, target_seconds, llm)
+    job = ws.store.get(job_id)
+    request = VideoRequest(**job["request"])
+    template = ws.template(request.template)
+    llm_id = job["llm"]
     writer = registry.create(ProviderKind.LLM, llm_id)
-    job_id = ws.store.new_job(request, {"profile": ws.profile.name, "llm": llm_id})
     started = time.perf_counter()
     try:
         script, report, attempts = write_checked_script(writer, request, template, max_attempts)
@@ -255,8 +276,10 @@ def synthesize_job(
     voice: str | None = None,
     tts: str | None = None,
     force: bool = False,
+    on_scene: Callable[[int, int], None] | None = None,
 ) -> Script:
     """Audio for every scene of a job's script, saved as audio/scene_XX.wav (resumable).
+    on_scene(done, total) is called before each scene (progress for long runs).
 
     A scene is skipped when its audio exists and was made with the same voice and text,
     unless force=True.
@@ -275,7 +298,9 @@ def synthesize_job(
     started = time.perf_counter()
     generated = 0
     texts: dict[str, str] = {}
-    for scene in script.scenes:
+    for pos, scene in enumerate(script.scenes):
+        if on_scene:
+            on_scene(pos, len(script.scenes))
         rel = f"audio/scene_{scene.index:02d}.wav"
         out = ws.store.path_in_job(job_id, rel)
         key = str(scene.index)
@@ -762,3 +787,162 @@ def make_video(
         video=videos,
     )
     return {**info, "path": VIDEO_FILES[quality]}
+
+
+# ---------------------------------------------------------------- whole pipeline (1.8)
+
+PIPELINE_STEPS = (
+    ("script", "Viết kịch bản"),
+    ("tts", "Đọc giọng"),
+    ("subtitles", "Làm phụ đề"),
+    ("images", "Tạo ảnh"),
+    ("video", "Nhạc nền + ghép video"),
+)
+
+
+@dataclass
+class MakeOptions:
+    template: str = "default"
+    target_seconds: int | None = None
+    llm: str | None = None
+    voice: str | None = None
+    images: str = "auto"  # auto | ai | placeholder
+    quality: str = "final"
+    music: str | None = None  # mood id, "none", or None = template mood
+
+
+class _Run:
+    """Progress of a whole-pipeline run, saved as job["run"] so the API/UI can follow it."""
+
+    def __init__(
+        self,
+        ws: Workspace,
+        job_id: str,
+        options: MakeOptions,
+        on_progress: Callable[[dict[str, Any]], None] | None = None,
+    ) -> None:
+        self.ws, self.job_id, self.on_progress = ws, job_id, on_progress
+        self.started = time.perf_counter()
+        self.state: dict[str, Any] = {
+            "state": "running",
+            "options": asdict(options),
+            "steps": [{"id": k, "label": label, "state": "pending"} for k, label in PIPELINE_STEPS],
+            "current": None,
+            "detail": "",
+            "warnings": [],
+            "error": None,
+            "elapsed_s": 0.0,
+        }
+        self.save()
+
+    def save(self) -> None:
+        self.state["elapsed_s"] = round(time.perf_counter() - self.started, 1)
+        self.ws.store.update(self.job_id, run=self.state)
+        if self.on_progress:
+            self.on_progress(self.state)
+
+    def step(self, key: str) -> dict[str, Any]:
+        return next(s for s in self.state["steps"] if s["id"] == key)
+
+    def begin(self, key: str) -> float:
+        self.state["current"], self.state["detail"] = key, ""
+        self.step(key)["state"] = "running"
+        self.save()
+        return time.perf_counter()
+
+    def detail(self, text: str) -> None:
+        self.state["detail"] = text
+        self.save()
+
+    def done(self, key: str, t0: float) -> None:
+        item = self.step(key)
+        item["state"], item["elapsed_s"] = "done", round(time.perf_counter() - t0, 1)
+        self.state["detail"] = ""
+        self.save()
+
+    def warn(self, text: str) -> None:
+        self.state["warnings"].append(text)
+        self.save()
+
+    def fail(self, exc: BaseException) -> None:
+        key = self.state["current"]
+        if key:
+            self.step(key)["state"] = "failed"
+        self.state.update(state="failed", error=f"{type(exc).__name__}: {exc}")
+        self.save()
+        self.ws.store.update(self.job_id, status="failed", error=str(exc))
+
+    def finish(self) -> None:
+        self.state.update(state="done", current=None, detail="")
+        self.save()
+
+
+def make_all(
+    ws: Workspace,
+    idea: str | None = None,
+    options: MakeOptions | None = None,
+    job_id: str | None = None,
+    on_progress: Callable[[dict[str, Any]], None] | None = None,
+) -> dict[str, Any]:
+    """Idea -> finished video: script, voice, subtitles, images, music + compose, one after the
+    other, each saved in the job folder. Progress is in job["run"]; raises on the first error
+    (the job keeps everything made so far). Pass job_id to run a job made by create_job."""
+    opts = options or MakeOptions()
+    if job_id is None:
+        if not idea:
+            raise ValueError("cần ý tưởng video")
+        job_id = create_job(ws, idea, opts.template, opts.target_seconds, opts.llm)
+    run = _Run(ws, job_id, opts, on_progress)
+    try:
+        t0 = run.begin("script")
+        result = generate_script(ws, "", job_id=job_id)
+        if not result.check.ok:
+            run.warn(
+                f"kịch bản còn {result.check.blocking_count} lỗi sau "
+                f"{len(result.attempts)} lần viết "
+                "— vẫn làm tiếp, xem lại ở tab ①"
+            )
+        run.done("script", t0)
+
+        t0 = run.begin("tts")
+        synthesize_job(
+            ws,
+            job_id,
+            opts.voice,
+            on_scene=lambda i, n: run.detail(f"cảnh {i + 1}/{n}"),
+        )
+        run.done("tts", t0)
+
+        t0 = run.begin("subtitles")
+        subs = make_subtitles(ws, job_id, "auto")
+        if subs.get("fallback_reason"):
+            run.warn(f"phụ đề dùng thời gian ước lượng: {subs['fallback_reason']}")
+        run.done("subtitles", t0)
+
+        t0 = run.begin("images")
+        script = ws.store.load_script(job_id)
+        scenes = [s.index for s in script.scenes] if script else []
+        placeholder_reason = None
+        for pos, index in enumerate(scenes):
+            run.detail(f"cảnh {pos + 1}/{len(scenes)}")
+            data = make_images(ws, job_id, opts.images, scenes=[index])
+            placeholder_reason = placeholder_reason or data.get("fallback_reason")
+        if placeholder_reason:
+            run.warn(f"dùng ảnh tạm (không phải ảnh AI): {placeholder_reason}")
+        run.done("images", t0)
+
+        t0 = run.begin("video")
+        video = make_video(ws, job_id, opts.quality, opts.music)
+        run.done("video", t0)
+    except BaseException as exc:
+        run.fail(exc)
+        raise
+    run.finish()
+    return {
+        "job_id": job_id,
+        "video": video,
+        "path": ws.store.folder(job_id) / video["path"],
+        "warnings": run.state["warnings"],
+        "steps": run.state["steps"],
+        "elapsed_s": run.state["elapsed_s"],
+    }

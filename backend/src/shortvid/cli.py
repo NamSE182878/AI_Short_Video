@@ -84,6 +84,60 @@ def _cmd_script(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_make(args: argparse.Namespace) -> int:
+    from shortvid import services
+
+    ws = services.Workspace.open(args.profile)
+    options = services.MakeOptions(
+        template=args.template,
+        target_seconds=args.seconds,
+        llm=args.llm,
+        voice=args.voice,
+        images=args.images,
+        quality=args.quality,
+        music=args.music,
+    )
+    shown: set[str] = set()
+    last = {"line": ""}
+
+    def progress(state: dict) -> None:
+        for n, step in enumerate(state["steps"], 1):
+            key = f"{step['id']}:{step['state']}"
+            if step["state"] in ("done", "failed") and key not in shown:
+                shown.add(key)
+                mark = "ok" if step["state"] == "done" else "FAILED"
+                print(
+                    f"[{n}/{len(state['steps'])}] {step['label']}: {mark} "
+                    f"{step.get('elapsed_s', '')}s"
+                )
+            elif step["state"] == "running":
+                line = f"[{n}/{len(state['steps'])}] {step['label']}… {state['detail']}"
+                if line != last["line"]:
+                    last["line"] = line
+                    print(line, flush=True)
+        for warning in state["warnings"]:
+            if f"w:{warning}" not in shown:
+                shown.add(f"w:{warning}")
+                print(f"  ! {warning}")
+
+    try:
+        result = services.make_all(ws, args.idea, options, on_progress=progress)
+    except Exception as exc:  # noqa: BLE001 - CLI reports any failure; the job keeps its files
+        print(f"error: {exc}", file=sys.stderr)
+        jobs = ws.store.list(limit=1)
+        if jobs:
+            print(f"job {jobs[0]['job_id']} keeps the finished steps", file=sys.stderr)
+        return 1
+    video = result["video"]
+    print(
+        f"done in {result['elapsed_s']}s: {video['width']}x{video['height']} "
+        f"{video['duration_s']}s video, music={video['music']}"
+    )
+    print(f"job {result['job_id']}")
+    print(f"-> {result['path']}")
+    return 0
+
+
 def _cmd_tts(args: argparse.Namespace) -> int:
     from shortvid import services
     from shortvid.providers.tts_vieneu import TTSUnavailableError
@@ -245,6 +299,20 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--llm", help="LLM provider id (default: from profile)")
     sc.add_argument("--profile", default="standard")
     sc.set_defaults(func=_cmd_script)
+
+    mk = sub.add_parser(
+        "make", help="idea -> finished video (script, voice, subtitles, images, music)"
+    )
+    mk.add_argument("idea", help="the video idea")
+    mk.add_argument("--template", default="default")
+    mk.add_argument("--seconds", type=int, help="target length (default: from template)")
+    mk.add_argument("--llm", help="LLM provider id (default: from profile)")
+    mk.add_argument("--voice", help="voice id (see `shortvid tts --list-voices`)")
+    mk.add_argument("--images", choices=["auto", "ai", "placeholder"], default="auto")
+    mk.add_argument("--quality", choices=["preview", "final"], default="final")
+    mk.add_argument("--music", metavar="MOOD", help="music mood or 'none' (default: template)")
+    mk.add_argument("--profile", default="standard")
+    mk.set_defaults(func=_cmd_make)
 
     tt = sub.add_parser("tts", help="text to speech (free text or a job's script)")
     tt.add_argument("text", nargs="?", help="text to read")
