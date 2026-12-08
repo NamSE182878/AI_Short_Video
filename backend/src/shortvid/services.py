@@ -104,9 +104,12 @@ class Workspace:
     def llm_models(self) -> list[dict[str, str]]:
         """LLM providers: id (profile/license id) and the runtime model tag."""
         providers.load_all()
+        current = self.profile.providers.get(ProviderKind.LLM)
         return [
             {"id": c.info.id, "model": getattr(c, "model", c.info.id)}
             for c in registry.list(ProviderKind.LLM)
+            # stand-ins for tests only show up when the profile itself uses them
+            if not getattr(c, "test_only", False) or c.info.id == current
         ]
 
 

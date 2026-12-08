@@ -25,7 +25,12 @@ jobs:
         run: |
           uv run ruff check .
           uv run ruff format --check .
-      - name: Test
+      - name: Test (unit)
         run: uv run pytest -q
+      - name: Install FFmpeg (for end-to-end tests)
+        # Ubuntu's FFmpeg has libass, libx264 and the filters the composer needs
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Test (end-to-end, `ci` profile — fake models, real FFmpeg)
+        run: uv run pytest -m e2e -q
       - name: License gate (dev mode must have no errors)
         run: uv run shortvid license-check --mode dev

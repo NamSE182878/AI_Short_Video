@@ -5,6 +5,12 @@
 ## [Unreleased]
 
 ### Added
+- Bước 1.10: kiểm thử end-to-end — profile `ci` (`test_only = true`) với provider giả
+  `providers/fakes.py`: `fake-llm` (kịch bản tiếng Việt cố định, đúng độ dài, qua kiểm tra) và
+  `fake-tts` (âm báo theo nhịp đọc tiếng Việt), cùng `align-estimate`, `image-placeholder`, nhạc
+  tự tạo và FFmpeg thật. `tests/test_e2e.py` (`pytest -m e2e`, ~10 s): CLI ra MP4 đúng chuẩn,
+  làm tiếp sau lỗi ghép, API nền. Sổ giấy phép thêm `align-estimate`, `image-placeholder`,
+  `fake-llm`, `fake-tts` (hai mục giả: không thương mại). CI cài FFmpeg và chạy e2e.
 - Bước 1.9: làm tiếp từ bước lỗi — `make_all(job_id=...)` bỏ qua bước đã xong và còn hợp lệ
   (`pipeline_done`), dùng lại tùy chọn lần trước (`saved_options`), bước bỏ qua ghi
   `skipped`, run có `started_at`; trạng thái job hết "failed" khi làm tiếp thành công.
@@ -108,6 +114,8 @@
 - Roadmap: 1.11, 3.6 (nhãn quyền sử dụng), 4.6–4.10 (giọng riêng, tạo giọng 3 mức).
 
 ### Changed
+- Profile có `test_only`: `license-check --mode commercial` (mọi profile) bỏ qua profile chỉ
+  để thử; model giả không hiện trong danh sách chọn model của profile khác.
 - Video bị đánh dấu cũ khi audio của bất kỳ cảnh nào đổi (trước chỉ so với `full.wav`, file
   này chỉ được ghép lại ở bước phụ đề).
 - `storage.write_json` thử lại khi Windows khóa `job.json` (API đọc trong lúc pipeline ghi).

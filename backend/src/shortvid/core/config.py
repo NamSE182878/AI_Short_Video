@@ -16,6 +16,7 @@ class Profile:
     min_vram_gb: float
     providers: dict[ProviderKind, str]
     components: list[str] = field(default_factory=list)
+    test_only: bool = False  # e.g. `ci`: fake models, never for videos people publish
 
     def all_components(self) -> list[str]:
         """Every component id that must pass the license gate."""
@@ -39,6 +40,7 @@ def load_profile(path: Path) -> Profile:
         min_vram_gb=float(data.get("min_vram_gb", 0)),
         providers={ProviderKind(k): v for k, v in data.get("providers", {}).items()},
         components=list(data.get("components", [])),
+        test_only=bool(data.get("test_only", False)),
     )
 
 

@@ -377,3 +377,43 @@ commercial = "conditional"
 source = "https://github.com/PyAV-Org/PyAV"
 notes = "Checked 2026-12-08: av.library_meta says LGPLv3 but the wheel ships libx264/libx265 DLLs (GPL) and H.264/H.265 encoders (patents). We never call av at runtime (audio decoded with soundfile). Before distribution (roadmap 5.0): ship an LGPL-only PyAV build or strip the encoder DLLs."
 
+
+# ---------------------------------------------------------------- built-in stand-ins (1.10)
+# Profiles name providers by id, so built-in adapters that a profile can select need their own
+# entry of the right kind (the code itself is `shortvid-builtin`).
+
+[components.align-estimate]
+kind = "asr"
+name = "ShortVid estimated word timing (no model)"
+license = "Proprietary (own code)"
+commercial = "yes"
+verified = true
+notes = "Spreads the script's words over the audio length; our own code, no model or data."
+user_note = "Thời gian phụ đề ước lượng bằng mã của ứng dụng (không dùng model)."
+
+[components.image-placeholder]
+kind = "image"
+name = "ShortVid placeholder images (colour gradients)"
+license = "Proprietary (own code)"
+commercial = "yes"
+verified = true
+notes = "Gradient PNGs drawn by our own code from the scene text; no model or third-party images."
+user_note = "Ảnh tạm (nền màu) do ứng dụng tự vẽ — dùng được, nhưng chỉ để thử."
+
+[components.fake-llm]
+kind = "llm"
+name = "ShortVid test script writer (fixed sentences, no model)"
+license = "Proprietary (own code)"
+commercial = "no"
+verified = true
+notes = "Test-only stand-in for the `ci` profile (roadmap 1.10). Output is filler text, not content to publish — hence commercial = no."
+user_note = "Chỉ để kiểm thử — kịch bản giả, không dùng để đăng."
+
+[components.fake-tts]
+kind = "tts"
+name = "ShortVid test narration (tone beeps, no model)"
+license = "Proprietary (own code)"
+commercial = "no"
+verified = true
+notes = "Test-only stand-in for the `ci` profile (roadmap 1.10): one soft tone per word at the Vietnamese speaking rate. Not speech."
+user_note = "Chỉ để kiểm thử — âm báo thay giọng đọc, không dùng để đăng."

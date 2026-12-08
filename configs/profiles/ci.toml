@@ -1,0 +1,15 @@
+name = "ci"
+description = "Chỉ để kiểm thử (CI, roadmap 1.10): không model, không GPU, không mạng — kịch bản và giọng đọc giả, ảnh tạm, nhạc tự tạo, FFmpeg thật. Không dùng để làm video đăng."
+min_vram_gb = 0
+test_only = true
+
+# Extra components that run/ship with this profile (checked by license-check).
+components = ["python-api-stack", "shortvid-builtin", "font-be-vietnam-pro"]
+
+[providers]
+llm = "fake-llm"
+tts = "fake-tts"
+asr = "align-estimate"
+image = "image-placeholder"
+music = "music-synth-builtin"
+composer = "ffmpeg-gpl-build"

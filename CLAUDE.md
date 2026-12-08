@@ -55,6 +55,7 @@ uv run shortvid music --job <job_id> [--mood calm]      # background music, made
 uv run shortvid video --job <job_id> [--quality preview] [--music none]   # MP4: Ken Burns + karaoke + ducked music
 uv run pytest                                  # unit tests (no GPU/network)
 uv run pytest -m integration                   # against real local models; skips if missing
+uv run pytest -m e2e                           # idea -> MP4 with the `ci` profile (fake models, real FFmpeg)
 uv run ruff check . ; uv run ruff format .     # lint + format
 uv run shortvid doctor                         # hardware + recommended tier
 uv run shortvid license-check [--profile standard] [--mode commercial]

@@ -33,6 +33,9 @@ def _cmd_license_check(args: argparse.Namespace) -> int:
     errors = 0
     for name in names:
         profile = config.load_profile(profiles_dir / f"{name}.toml")
+        if profile.test_only and mode is not licensing.UsageMode.DEV and not args.profile:
+            print(f"[{name}] test-only profile, skipped in {mode} mode")
+            continue
         findings = licensing.check(profile.all_components(), entries, mode)
         print(f"[{name}] mode={mode} components={len(profile.all_components())}")
         for f in findings:

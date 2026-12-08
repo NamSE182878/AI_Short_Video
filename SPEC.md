@@ -151,6 +151,18 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### 1.10 Kiểm thử end-to-end với model giả ✅
+
+- Một lệnh `uv run pytest -m e2e` chạy **trọn pipeline thật** (CLI, use case, API, FFmpeg) từ
+  ý tưởng ra MP4 mà **không cần model, GPU hay mạng**, trong khoảng 10 giây.
+- Kiểm tra: video H.264 + AAC dọc đúng kích thước, dài bằng giọng đọc (lệch < 0,15 s), có
+  tiếng; mọi file của từng bước có trong thư mục job; lỗi ở bước ghép rồi làm tiếp thì chỉ làm
+  lại bước đó; chạy qua API nền cũng ra video.
+- Model giả nằm trong profile riêng `ci` (đánh dấu **chỉ để kiểm thử**, 🔴 không dùng thương
+  mại), không hiện trong lựa chọn model của các profile thật; kiểm tra giấy phép thương mại bỏ
+  qua profile này.
+- CI (GitHub Actions) cài FFmpeg rồi chạy cả unit test và e2e.
+
 ### 1.9 Làm tiếp từ bước lỗi ✅
 
 - Job bị lỗi (hoặc bị dừng vì tắt server) **làm tiếp được** sau khi sửa nguyên nhân: các bước
