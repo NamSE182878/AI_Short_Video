@@ -142,6 +142,18 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
     ]
     if script.get("audience"):
         lines.append(f"Người xem: {script['audience']}")
+    if request.source:  # S.3: the only allowed facts
+        lines += [
+            "",
+            "NGUỒN (chỉ được dùng thông tin trong đoạn này):",
+            '"""',
+            request.source.strip(),
+            '"""',
+            "- Mọi tên người, địa danh, năm, con số trong lời thoại phải lấy đúng từ NGUỒN.",
+            "- Không thêm sự kiện, nhân vật, lời nói, động cơ hay con số nào ngoài NGUỒN, kể cả "
+            "điều bạn nghĩ là đúng.",
+            "- NGUỒN không đủ ý cho độ dài trên thì viết ngắn hơn; không độn thêm ý.",
+        ]
     lines += [
         "",
         "Yêu cầu:",
@@ -221,6 +233,9 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
 
 
 DEFAULT_TEMPERATURE = 0.7
+# S.3: room for a 6000-character source next to the instructions (Ollama's default is smaller
+# and silently cuts the start of the prompt). qwen3 8B q4 + this KV cache fits in 8 GB VRAM.
+SOURCE_NUM_CTX = 8192
 
 
 def temperature(template: dict) -> float:
@@ -233,6 +248,8 @@ def example_turns(request: VideoRequest, template: dict) -> list[dict[str, str]]
     the assistant's JSON answer. Shown before the real prompt so a small model learns the voice
     from "its own" past answers. Measured 2026-12-09: pasting them inside the instructions made
     qwen3 8B copy whole sentences into unrelated scripts."""
+    if request.source:  # S.3: leave the context to the source; examples are not grounded in it
+        return []
     script = template.get("script", {})
     picked = pick_examples(
         template.get("examples", []), int(script.get("examples", 0)), request.target_seconds
@@ -322,7 +339,11 @@ class OllamaScriptWriter:
         messages: list[dict[str, str]],
         schema: dict[str, Any] | None = None,
         temperature: float = DEFAULT_TEMPERATURE,
+        num_ctx: int | None = None,
     ) -> str:
+        options: dict[str, Any] = {"temperature": temperature}
+        if num_ctx:
+            options["num_ctx"] = num_ctx
         data = self._post(
             "/api/chat",
             {
@@ -331,7 +352,7 @@ class OllamaScriptWriter:
                 "format": schema or SCRIPT_SCHEMA,
                 "think": False,
                 "stream": False,
-                "options": {"temperature": temperature},
+                "options": options,
             },
         )
         eval_count = data.get("eval_count") or 0
@@ -357,6 +378,7 @@ class OllamaScriptWriter:
             ],
             script_schema(template, request),
             temperature(template),
+            SOURCE_NUM_CTX if request.source else None,
         )
         return parse_script(content)
 
@@ -383,6 +405,7 @@ class OllamaScriptWriter:
             ],
             schema,
             temperature(template),
+            SOURCE_NUM_CTX if request.source else None,
         )
         return parse_script(content)
 

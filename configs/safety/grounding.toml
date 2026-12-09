@@ -1,0 +1,12 @@
+# Hậu kiểm bám nguồn (roadmap S.3).
+#
+# Khi người dùng đưa nguồn, mọi con số và tên riêng (cụm chữ viết hoa) trong kịch bản phải có
+# trong nguồn. Các tên rất chung dưới đây luôn được dùng dù nguồn không nhắc tới.
+# So khớp không phân biệt hoa/thường. Thêm tên chỉ khi chắc chắn nó không mang thông tin sự kiện.
+# Không có "Việt Nam": thử 2026-12-09, model viết "quân Nam Hán rút khỏi Việt Nam" (năm 938 —
+# sai thời); tên nước phải lấy từ nguồn.
+
+always_allowed = [
+  "người Việt", "tiếng Việt", "Tết", "Tết Nguyên Đán", "Mặt Trời", "Mặt Trăng",
+  "Trái Đất", "TikTok", "YouTube", "Facebook",
+]

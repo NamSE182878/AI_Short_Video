@@ -151,10 +151,31 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### S.3 Chế độ bám nguồn
+
+- Người dùng dán **nội dung nguồn** (đoạn văn từ sách giáo khoa, báo chính thống, trang cơ quan
+  nhà nước…) vào ô "Nguồn tham khảo" (CLI: `--source-file <file .txt>`; API: trường `source`).
+  Nguồn được lưu trong job (`request.source`) để tra lại sau.
+- Nguồn dài 200–6000 ký tự. Ngắn hơn → từ chối, nói rõ "nguồn quá ngắn"; dài hơn → API/CLI báo
+  lỗi, giao diện giới hạn ô nhập.
+- Có nguồn đủ dài thì ý tưởng nhạy cảm (S.2) **được viết**, nhưng:
+  - Prompt yêu cầu chỉ dùng thông tin trong nguồn, nguồn không đủ thì viết ngắn hơn; không đưa
+    kịch bản mẫu vào (nhường chỗ cho nguồn); mở rộng ngữ cảnh model để nguồn không bị cắt.
+  - **Hậu kiểm bằng code** (không nhờ model tự kiểm): mọi con số và mọi tên riêng (cụm chữ viết
+    hoa) trong kịch bản phải có trong nguồn; từ nhạy cảm (S.2) phải có trong nguồn. Thiếu → lỗi
+    chặn `unsourced_detail` / `sensitive_claim`, model viết lại. Một số tên chung luôn được dùng
+    (vd. "Việt Nam", "Tết") nằm trong `configs/safety/grounding.toml`.
+  - Có nguồn thì kịch bản ngắn hơn mục tiêu chỉ là cảnh báo (ngắn hơn còn hơn bịa).
+  - Ý tưởng nhạy cảm mà sau hết số lần viết vẫn còn chi tiết ngoài nguồn → dừng, không làm video.
+- Giới hạn đã biết (ghi trong giao diện/tài liệu): hậu kiểm chỉ bắt tên, số, năm; **không** bắt
+  được câu dùng đúng tên nhưng sai hành động. Người dùng vẫn phải đọc lại kịch bản.
+- Thử: Bạch Đằng + đoạn nguồn về trận Bạch Đằng 938 → viết được, tên người chỉ huy đúng như nguồn;
+  cùng ý tưởng không có nguồn → vẫn bị từ chối như S.2.
+
 ### S.2 Nhận ra chủ đề nhạy cảm, không có nguồn thì không viết
 
 - Danh sách dấu hiệu nằm trong `configs/safety/sensitive_topics.toml` (sửa file, không sửa
-  code): ba nhóm **lịch sử**, **chính trị**, **tôn giáo**, mỗi nhóm một danh sách từ/cụm (regex),
+  code): bốn nhóm **lịch sử**, **chính trị**, **tôn giáo**, **truyền thuyết – cổ tích** (thêm 2026-12-09), mỗi nhóm một danh sách từ/cụm (regex),
   và một mốc năm (`max_history_year`): "năm 938", "thế kỷ X", "40 TCN"… có năm không lớn hơn
   mốc này thì tính là lịch sử.
 - Ý tưởng chạm một nhóm → **không tạo job, không gọi model**. Người dùng nhận thông báo tiếng

@@ -110,6 +110,17 @@ def find_sensitive(text: str, policy: Policy) -> list[Hit]:
     return hits
 
 
+def only_unsourced(hits: list[Hit], source: str) -> list[Hit]:
+    """S.3: drop the terms the user's source itself contains; topics left with none go away."""
+    folded = " ".join(_fold(source).split())
+    kept = []
+    for hit in hits:
+        terms = tuple(t for t in hit.terms if " ".join(t.split()) not in folded)
+        if terms:
+            kept.append(Hit(hit.key, hit.label, terms))
+    return kept
+
+
 def _quoted(hits: list[Hit], limit: int = 4) -> str:
     terms = [t for h in hits for t in h.terms][:limit]
     return ", ".join(f"“{t}”" for t in terms)
@@ -122,8 +133,9 @@ def refusal_message(hits: list[Hit]) -> str:
         f"Ý tưởng này thuộc chủ đề {labels} (có {_quoted(hits)}). Với chủ đề nhạy cảm, app chỉ "
         "viết khi có nguồn tin cậy, vì AI dễ viết sai sự thật (sai tên người, năm, sự kiện) — "
         "đăng lên có thể bị xử phạt hoặc kiện. Bạn có thể: đổi sang một ý tưởng đời thường "
-        "(mẹo vặt, khoa học, ẩm thực, sức khỏe…), hoặc chờ bản sau có ô “Nguồn tham khảo” để "
-        "app viết đúng theo tài liệu bạn đưa."
+        "(mẹo vặt, khoa học, ẩm thực, sức khỏe…), hoặc dán đoạn văn từ nguồn tin cậy (sách "
+        "giáo khoa, báo chính thống…) vào ô “Nguồn tham khảo” (dòng lệnh: --source-file) để "
+        "app chỉ viết theo đúng tài liệu đó."
     )
 
 

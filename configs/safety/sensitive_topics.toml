@@ -53,3 +53,17 @@ terms = [
   'tôn giáo', 'phật giáo', 'phật pháp', 'giáo hội', 'công giáo', 'thiên chúa giáo', 'tin lành',
   'hồi giáo', 'cao đài', 'hòa hảo', 'giáo lý', 'kinh thánh', 'kinh phật', 'đạo mẫu', 'tà đạo',
 ]
+
+# Thêm 2026-12-09: ý tưởng "truyện cổ tích thánh giống" lọt qua, model bịa thành truyện "vị thần
+# cho hạt giống quý". Truyền thuyết, cổ tích dân tộc phải kể đúng bản gốc → cần nguồn.
+# Không có "thủy tinh" (trùng "cốc thủy tinh"), "gióng" đơn lẻ (trùng "gióng tre").
+[[topics]]
+key = "legend"
+label = "truyền thuyết, cổ tích"
+terms = [
+  'truyền thuyết', 'cổ tích', 'sự tích', 'thần thoại', 'huyền thoại dân tộc',
+  'thánh gi[óố]ng', 'phù đổng thiên vương', 'sơn tinh', 'tản viên sơn thánh', 'lạc long quân',
+  'âu cơ', 'con rồng cháu tiên', 'bọc trăm trứng', 'lang liêu', 'mai an tiêm', 'chử đồng tử',
+  'tiên dung', 'mỵ châu', 'mị châu', 'trọng thủy', 'nỏ thần', 'rùa vàng', 'kim quy',
+  'tấm cám', 'thạch sanh', 'sọ dừa', 'cây tre trăm đốt', 'thánh mẫu liễu hạnh', 'chú cuội',
+]

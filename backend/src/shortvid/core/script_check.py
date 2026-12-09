@@ -11,7 +11,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from shortvid.core import sensitive
+from shortvid.core import grounding, sensitive
 from shortvid.core.contracts import Script, VideoRequest
 
 # Spoken words (space-separated tokens; a Vietnamese token is one syllable) per second.
@@ -36,7 +36,8 @@ class ScriptFormatError(ValueError):
 class Issue:
     code: str  # foreign_script | too_short | too_long | scene_count | long_sentence |
     # empty_visual | banned_phrase | repeated_sentence | ai_tell | same_opening |
-    # sensitive_claim (S.2: history/politics/religion details without a source)
+    # sensitive_claim (S.2: history/politics/religion details without a source) |
+    # unsourced_detail (S.3: a number or name that is not in the user's source)
     message: str  # Vietnamese, shown to the user and fed back to the model
     scene: int | None = None
     blocking: bool = True
@@ -308,8 +309,18 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
     claims = sensitive.find_sensitive(
         f"{script.title}\n{whole}", sensitive.load_policy(template.get("sensitive"))
     )
+    if request.source:  # S.3: a sensitive term the source itself uses is fine
+        claims = sensitive.only_unsourced(claims, request.source)
     if claims:
         issues.append(Issue("sensitive_claim", sensitive.claim_fix(claims)))
+    if request.source:
+        missing = grounding.unsupported_details(
+            f"{script.title}\n{whole}",
+            request.source,
+            (template.get("grounding") or {}).get("always_allowed", []),
+        )
+        if missing:
+            issues.append(Issue("unsourced_detail", grounding.fix_message(missing)))
     for tell, hits in find_ai_tells(whole, load_ai_tells(template)):
         allowed = "không được dùng" if tell.max == 0 else f"tối đa {tell.max} lần"
         sample = ", ".join(f"“{h.strip()}”" for h in hits[:3])
@@ -335,6 +346,8 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
                 f"Lời thoại chỉ {report.words} từ (~{report.estimated_seconds:g} giây), "
                 f"cần khoảng {target_words} từ (~{request.target_seconds} giây). Viết dài thêm: "
                 f"mỗi cảnh cần khoảng {per_scene} từ (2-3 câu), hiện có {counts}.",
+                # S.3: with a source, shorter beats padding it with invented details
+                blocking=not request.source,
             )
         )
     elif report.estimated_seconds > request.target_seconds * high:

@@ -93,3 +93,27 @@ Thay đổi: bỏ luật "thêm chi tiết thật" để đủ độ dài; thêm
   "hành tây cay mắt" (chủ dự án đã duyệt 2026-12-09).
 - Bộ lọc từ khóa **có thể bị lách** (ChatGPT/Gemini đã cảnh báo, vd. "trận thủy chiến trên sông
   ở miền Bắc thế kỷ thứ mười"). Đây là lớp chặn đầu, không phải bảo đảm; lớp sau là S.3.
+
+## S.3 — chế độ bám nguồn (2026-12-09): xong
+
+- Người dùng dán đoạn nguồn (200–6000 ký tự). Có nguồn thì ý tưởng nhạy cảm được viết; prompt
+  chỉ cho dùng NGUỒN, bỏ kịch bản mẫu, mở `num_ctx` 8192; code hậu kiểm: mọi con số và tên
+  riêng (cụm chữ hoa) phải có trong nguồn (`unsourced_detail`), từ nhạy cảm phải có trong nguồn.
+  Có nguồn thì "quá ngắn" chỉ là cảnh báo. Ý tưởng nhạy cảm mà hết lần viết vẫn còn chi tiết
+  ngoài nguồn → dừng.
+- Thử thật (qwen3 8B, nguồn tóm tắt SGK Lịch sử 6 về Bạch Đằng 938), 2 lần: **đúng hết tên
+  người, năm, địa danh** (trước S.3: "Lý Thường Kiệt", "quân Tống").
+- ChatGPT soi từng câu: bám nguồn 3/5 và 3,5/5. Lỗi còn lại máy chưa bắt:
+  - sai nghĩa: "giúp dân tộc tự chủ suốt hơn một nghìn năm" (nguồn: *chấm dứt* hơn một nghìn
+    năm Bắc thuộc) — cụm số chữ có trong nguồn nên hậu kiểm không thấy;
+  - thêm thắt: "quân giặc vẫn chưa biết mình đã thua", "hiệu quả nhất thời đó";
+  - sai thời: "rút lui khỏi Việt Nam" → đã bỏ "Việt Nam" khỏi `always_allowed`.
+- Đề xuất của ChatGPT cho lớp tiếp theo (S.5): NLI/embedding so từng mệnh đề với câu nguồn;
+  trích bộ ba chủ thể–hành động–đối tượng; luật cho cụm thời gian. Cần chọn model + giấy phép.
+- Gemini lần này đăng xuất nên không hỏi được.
+
+## Truyền thuyết, cổ tích (2026-12-09)
+
+- Chủ dự án thử "truyện cổ tích thánh giống": app không chặn, model 8B bịa thành truyện "vị thần
+  cho hạt giống quý" — sai hoàn toàn. Đã thêm nhóm `legend` vào `configs/safety/sensitive_topics.toml`
+  (cần nguồn như lịch sử). Cố ý không có "thủy tinh" (cốc thủy tinh) và "gióng" đơn lẻ (gióng tre).

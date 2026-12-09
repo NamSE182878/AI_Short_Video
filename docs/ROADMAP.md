@@ -51,7 +51,8 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - [ ] S.1 Chống bịa ở mọi chủ đề: bỏ luật đẩy model thêm chi tiết; chỉ nói điều chắc chắn, không chắc thì nói chung; ngắn hơn còn hơn bịa; nhiệt độ viết thấp hơn
 - [x] S.2 Nhận ra chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo trước): không có nguồn thì không tự viết; giao diện nói rõ lý do và cách làm tiếp
-- [ ] S.3 Chế độ bám nguồn: ô "Nguồn tham khảo"; model chỉ viết từ nguồn; máy chặn câu có tên/năm/con số không có trong nguồn
+- [x] S.3 Chế độ bám nguồn: ô "Nguồn tham khảo"; model chỉ viết từ nguồn; máy chặn câu có tên/năm/con số không có trong nguồn
+- [ ] S.5 Kiểm tra nghĩa từng câu so với nguồn (model NLI nhỏ hoặc so khớp câu): bắt câu đúng tên nhưng sai việc, sai quan hệ nhân quả ("tự chủ suốt hơn một nghìn năm") — ChatGPT đề xuất 2026-12-09; cần chọn model + kiểm giấy phép
 - [ ] S.4 *(Sau)* Kho sự thật do chủ dự án duyệt (có nguồn, ngày duyệt) cho chủ đề hay gặp; thử model lớn hơn (qwen3 14B) — cần tải về, hỏi trước
 
 ## Nâng chất lượng (Q) — chủ dự án duyệt 2026-12-08
@@ -133,6 +134,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong S.3 — ô "Nguồn tham khảo" / `--source-file` / trường `source`; có nguồn 200–6000 ký tự thì ý tưởng nhạy cảm được viết, prompt chỉ cho dùng nguồn, code hậu kiểm tên riêng + con số phải có trong nguồn (`core/grounding.py`). Thử thật Bạch Đằng + nguồn SGK: 2/2 đúng Ngô Quyền, Lưu Hoằng Tháo, 938/939, Cổ Loa; ChatGPT chấm bám nguồn 3–3,5/5 (lỗi còn lại ở mức nghĩa câu, máy chưa bắt).
 - 2026-12-09: Xong S.2 — `configs/safety/sensitive_topics.toml` + `core/sensitive.py`; ý tưởng lịch sử/chính trị/tôn giáo bị từ chối trước khi gọi model (CLI mã 2, API 422), kịch bản tự chèn chi tiết lịch sử phải viết lại hoặc bị dừng. Eval: Bạch Đằng bị từ chối 2/2; bánh chưng bị dừng 2/2 vì model không bỏ được "thời Hùng Vương". Đạt 56,2% trên các ý tưởng còn lại, lệch độ dài 10%. Gỡ mẫu Hai Bà Trưng.
 - 2026-12-09: Thử S.1 (luật chống bịa + nhiệt độ 0.3): **chưa đạt** — đạt kiểm tra 70% → 55%, độ chính xác (ChatGPT/Gemini chấm) gần như không đổi, Bạch Đằng vẫn sai người chỉ huy. Chưa tick; chờ chủ dự án chọn hướng (xem `context/content-safety.md`).
 - 2026-12-09: Thêm phần **S (sự thật & chủ đề nhạy cảm)**, làm trước Q.4 — chủ dự án duyệt, sau khi ChatGPT/Gemini chấm 5 kịch bản ~2–2,5/5 và cùng chỉ ra lỗi số 1 là bịa chi tiết.

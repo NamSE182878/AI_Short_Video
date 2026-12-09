@@ -391,3 +391,26 @@ def test_sensitive_idea_is_refused_everywhere(
         res = client.post(path, json={"idea": idea, "target_seconds": 10})
         assert res.status_code == 422 and "Nguồn tham khảo" in res.json()["detail"]
     assert client.get("/api/make").json() == {"running": None}
+
+
+def test_source_lets_a_sensitive_idea_through(
+    ws: services.Workspace, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch
+) -> None:
+    """S.3: with a long-enough source the idea is written and the source is kept in the job."""
+    from fastapi.testclient import TestClient
+
+    from shortvid.api.app import create_app
+
+    idea = "Chiến thắng Bạch Đằng năm 938"
+    source = "Năm 938, Ngô Quyền đánh tan quân Nam Hán trên sông Bạch Đằng. " * 5
+    client = TestClient(create_app(ws))
+    res = client.post("/api/script", json={"idea": idea, "target_seconds": 10, "source": source})
+    assert res.status_code == 200
+    assert ws.store.get(res.json()["job_id"])["request"]["source"] == source.strip()
+    short = client.post("/api/script", json={"idea": idea, "source": "sách sử"})
+    assert short.status_code == 422 and "quá ngắn" in short.json()["detail"]
+
+    monkeypatch.setattr(services.Workspace, "open", classmethod(lambda cls, *a, **k: ws))
+    file = tmp_path / "nguon.txt"
+    file.write_text(source, encoding="utf-8")
+    assert cli.main(["script", idea, "--seconds", "10", "--source-file", str(file)]) == 0

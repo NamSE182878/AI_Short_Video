@@ -63,6 +63,17 @@ def _cmd_vet_repo(args: argparse.Namespace) -> int:
     return 1 if report.security_verdict == "BLOCK" else 0
 
 
+SOURCE_HELP = (
+    "UTF-8 text from a reliable source (S.3): the script may only use its names and numbers; "
+    "required for history, politics and religion ideas"
+)
+
+
+def _read_source(path: str | None) -> str:
+    """S.3: the source text from a UTF-8 file ('' when not given)."""
+    return Path(path).read_text(encoding="utf-8-sig") if path else ""
+
+
 def _cmd_script(args: argparse.Namespace) -> int:
     from shortvid import services
     from shortvid.core.script_check import ScriptFormatError
@@ -71,7 +82,14 @@ def _cmd_script(args: argparse.Namespace) -> int:
 
     ws = services.Workspace.open(args.profile)
     try:
-        result = services.generate_script(ws, args.idea, args.template, args.seconds, args.llm)
+        result = services.generate_script(
+            ws,
+            args.idea,
+            args.template,
+            args.seconds,
+            args.llm,
+            source=_read_source(args.source_file),
+        )
     except SensitiveTopicError as exc:
         print(f"không viết: {exc}", file=sys.stderr)
         return 2
@@ -143,7 +161,14 @@ def _cmd_make(args: argparse.Namespace) -> int:
                 print(f"  ! {warning}")
 
     try:
-        result = services.make_all(ws, args.idea, options, job_id=args.resume, on_progress=progress)
+        result = services.make_all(
+            ws,
+            args.idea,
+            options,
+            job_id=args.resume,
+            on_progress=progress,
+            source=_read_source(args.source_file),
+        )
     except SensitiveTopicError as exc:  # refused on purpose (S.2): nothing to resume
         print(f"không làm video: {exc}", file=sys.stderr)
         return 2
@@ -462,6 +487,7 @@ def build_parser() -> argparse.ArgumentParser:
     sc.add_argument("--template", default="default")
     sc.add_argument("--seconds", type=int, help="target length (default: from template)")
     sc.add_argument("--llm", help="LLM provider id (default: from profile)")
+    sc.add_argument("--source-file", metavar="TXT", help=SOURCE_HELP)
     sc.add_argument("--profile", default="standard")
     sc.set_defaults(func=_cmd_script)
 
@@ -475,6 +501,7 @@ def build_parser() -> argparse.ArgumentParser:
     mk.add_argument("--template", default="default")
     mk.add_argument("--seconds", type=int, help="target length (default: from template)")
     mk.add_argument("--llm", help="LLM provider id (default: from profile)")
+    mk.add_argument("--source-file", metavar="TXT", help=SOURCE_HELP)
     mk.add_argument("--voice", help="voice id (see `shortvid tts --list-voices`)")
     mk.add_argument("--images", choices=["auto", "ai", "placeholder"], default="auto")
     mk.add_argument("--quality", choices=["preview", "final"], default="final")

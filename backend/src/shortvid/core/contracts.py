@@ -16,6 +16,8 @@ class VideoRequest:
     language: str = "vi"
     aspect_ratio: str = "9:16"
     target_seconds: int = 45
+    # S.3: text pasted from a reliable source; the script may only use its names and numbers
+    source: str = ""
 
     def __post_init__(self) -> None:
         if not self.idea.strip():

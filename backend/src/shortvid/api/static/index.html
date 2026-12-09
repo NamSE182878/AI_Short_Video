@@ -41,6 +41,7 @@
   .badge.red { color: #ff6b6b; border-color: #ff6b6b55; }
   .vrights { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
   .vrights .big { font-size: 15px; font-weight: 600; } .vrights ul { margin: 6px 0; padding-left: 18px; }
+  #sourceBox { margin-top: 10px; } #sourceBox summary { cursor: pointer; color: var(--muted); font-size: 13px; } #sourceBox textarea { margin-top: 6px; }
   .vrights details { margin-top: 6px; } .vrights summary { cursor: pointer; color: var(--muted); }
   .vrights .comp { margin: 4px 0; } .muted { color: var(--muted); }
   .check { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
@@ -114,6 +115,12 @@
         <div><label for="template">Mẫu nội dung</label><select id="template"></select></div>
         <div><label for="seconds">Độ dài (giây)</label><input id="seconds" type="number" min="10" max="180" value="45"></div>
       </div>
+      <details id="sourceBox">
+        <summary>Nguồn tham khảo (tùy chọn — bắt buộc với chủ đề lịch sử, chính trị, tôn giáo, truyền thuyết)</summary>
+        <textarea id="source" maxlength="6000" rows="6" placeholder="Dán đoạn văn từ nguồn tin cậy: sách giáo khoa, báo chính thống, trang của cơ quan nhà nước… (200–6000 ký tự). Nên ghi tên nguồn ở dòng đầu."></textarea>
+        <div class="hint">Có nguồn thì AI chỉ được dùng tên người, địa danh, năm, con số có trong đoạn này; máy tự kiểm tra và bắt viết lại.
+          Máy <b>không</b> bắt được câu dùng đúng tên nhưng sai việc — bạn vẫn cần đọc lại kịch bản trước khi đăng.</div>
+      </details>
       <label for="llm">Model AI viết kịch bản</label>
       <select id="llm"></select>
       <button class="primary" id="go" type="submit">Viết kịch bản</button>
@@ -342,7 +349,7 @@ $("form").onsubmit = async (e) => {
     const r = await api("/api/script", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ idea: $("idea").value, template: $("template").value,
-        target_seconds: Number($("seconds").value) || null, llm: $("llm").value }),
+        target_seconds: Number($("seconds").value) || null, llm: $("llm").value, source: $("source").value }),
     });
     renderScript(r.job_id, r.script, r.stats, r.check, r.attempts);
   } catch (err) {
@@ -425,7 +432,7 @@ $("makeGo").onclick = async () => {
   $("makeBox").hidden = false; $("makeOut").innerHTML = `<div class="empty">Đang bắt đầu…</div>`;
   try {
     const { job_id } = await api("/api/make", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idea, template: $("template").value, target_seconds: Number($("seconds").value) || null, llm: $("llm").value || null }) });
+      body: JSON.stringify({ idea, template: $("template").value, target_seconds: Number($("seconds").value) || null, llm: $("llm").value || null, source: $("source").value }) });
     loadJobs(); followMake(job_id);
   } catch (err) { $("makeOut").innerHTML = `<div class="error">${esc(err.message)}</div>`; }
 };

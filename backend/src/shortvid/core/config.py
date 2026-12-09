@@ -54,14 +54,16 @@ def load_template(path: Path) -> dict:
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     data["examples"] = load_examples(path.parent.parent / "examples" / path.stem)
     data["sensitive"] = load_sensitive_topics(path.parent.parent / "safety" / SENSITIVE_FILE)
+    data["grounding"] = load_sensitive_topics(path.parent.parent / "safety" / GROUNDING_FILE)
     return data
 
 
 SENSITIVE_FILE = "sensitive_topics.toml"
+GROUNDING_FILE = "grounding.toml"  # S.3: names always allowed in source-grounded scripts
 
 
 def load_sensitive_topics(path: Path) -> dict:
-    """The parsed sensitive-topic list; {} when the file is missing (no checks)."""
+    """A parsed safety config file (S.2/S.3); {} when the file is missing (no checks)."""
     return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 

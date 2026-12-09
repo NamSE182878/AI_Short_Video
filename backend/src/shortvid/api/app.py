@@ -63,6 +63,11 @@ class MusicIn(BaseModel):
     source: Literal["synth", "library"] | None = None
 
 
+# the 6000-character limit (core.grounding) is checked with a Vietnamese message; this only
+# stops absurd payloads
+MAX_SOURCE_INPUT = 20000
+
+
 class MakeIn(BaseModel):
     idea: str = Field(min_length=3, max_length=2000)
     template: str = "default"
@@ -73,6 +78,7 @@ class MakeIn(BaseModel):
     quality: Literal["preview", "final"] = "final"
     music: str | None = Field(default=None, max_length=40)
     music_source: Literal["synth", "library"] | None = None
+    source: str = Field(default="", max_length=MAX_SOURCE_INPUT)  # S.3
 
 
 class ScriptIn(BaseModel):
@@ -80,6 +86,7 @@ class ScriptIn(BaseModel):
     template: str = "default"
     target_seconds: int | None = Field(default=None, ge=10, le=180)
     llm: str | None = None
+    source: str = Field(default="", max_length=MAX_SOURCE_INPUT)  # S.3
 
 
 def create_app(ws: services.Workspace | None = None) -> FastAPI:
@@ -125,7 +132,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
     def create_script(body: ScriptIn) -> dict:
         try:
             result = services.generate_script(
-                ws, body.idea, body.template, body.target_seconds, body.llm
+                ws, body.idea, body.template, body.target_seconds, body.llm, source=body.source
             )
         except SensitiveTopicError as exc:
             raise HTTPException(422, str(exc)) from exc
@@ -391,7 +398,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             raise busy()
         try:
             job_id = services.create_job(
-                ws, body.idea, body.template, body.target_seconds, body.llm
+                ws, body.idea, body.template, body.target_seconds, body.llm, body.source
             )
         except FileNotFoundError as exc:
             make_lock.release()

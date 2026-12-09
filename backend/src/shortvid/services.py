@@ -16,6 +16,7 @@ from shortvid.core import (
     composition,
     config,
     evaluation,
+    grounding,
     licensing,
     music_library,
     rights,
@@ -149,10 +150,20 @@ def _better(new: script_check.CheckReport, old: script_check.CheckReport) -> boo
     )
 
 
-def check_idea_allowed(idea: str, template: dict) -> None:
-    """S.2: refuse an idea about history, politics or religion (no source-grounded mode yet).
-    Raises sensitive.SensitiveTopicError with a plain-Vietnamese reason and what to do."""
-    hits = sensitive.find_sensitive(idea, sensitive.load_policy(template.get("sensitive")))
+def idea_hits(idea: str, template: dict) -> list[sensitive.Hit]:
+    return sensitive.find_sensitive(idea, sensitive.load_policy(template.get("sensitive")))
+
+
+def check_idea_allowed(idea: str, template: dict, source: str = "") -> None:
+    """S.2/S.3: an idea about history, politics or religion needs a source; a given source must
+    be usable (200–6000 characters). Raises sensitive.SensitiveTopicError with a plain-Vietnamese
+    reason and what to do (also for an unusable source, so callers handle one error)."""
+    if source:
+        problem = grounding.source_problem(source)
+        if problem:
+            raise sensitive.SensitiveTopicError(problem, [])
+        return
+    hits = idea_hits(idea, template)
     if hits:
         raise sensitive.SensitiveTopicError(sensitive.refusal_message(hits), hits)
 
@@ -207,6 +218,15 @@ def write_checked_script(
             sensitive.load_policy(template.get("sensitive")),
         )
         raise sensitive.SensitiveTopicError(sensitive.drift_message(hits, len(attempts)), hits)
+    unsourced = [i for i in best[1].issues if i.code == "unsourced_detail"]
+    if unsourced and idea_hits(request.idea, template):
+        # S.3: a sensitive topic is only made when every name and number is in the source
+        raise sensitive.SensitiveTopicError(
+            f"Sau {len(attempts)} lần viết, kịch bản vẫn còn chi tiết không có trong nguồn, nên "
+            f"dừng lại để tránh sai sự thật. {unsourced[0].message} Hãy đưa nguồn đầy đủ hơn "
+            "hoặc thu hẹp ý tưởng.",
+            idea_hits(request.idea, template),
+        )
     return best[0], best[1], attempts
 
 
@@ -216,11 +236,13 @@ def create_job(
     template_id: str = "default",
     target_seconds: int | None = None,
     llm: str | None = None,
+    source: str = "",
 ) -> str:
-    """A new, empty job for an idea (validates the template, the LLM choice and, S.2, that the
-    idea is not a sensitive topic)."""
+    """A new, empty job for an idea (validates the template, the LLM choice and, S.2/S.3, that a
+    sensitive idea comes with a usable source)."""
     template = ws.template(template_id)
-    check_idea_allowed(idea, template)
+    source = source.strip()
+    check_idea_allowed(idea, template, source)
     llm_id = llm or ws.profile.providers[ProviderKind.LLM]
     providers.load_all()
     registry.get(ProviderKind.LLM, llm_id)  # LookupError for an unknown model
@@ -230,6 +252,7 @@ def create_job(
         language=template.get("language", "vi"),
         aspect_ratio=template.get("aspect_ratio", "9:16"),
         target_seconds=target_seconds or int(template.get("target_seconds", 45)),
+        source=source,
     )
     return ws.store.new_job(request, {"profile": ws.profile.name, "llm": llm_id})
 
@@ -242,12 +265,13 @@ def generate_script(
     llm: str | None = None,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     job_id: str | None = None,
+    source: str = "",
 ) -> ScriptResult:
     """Idea -> checked script, saved as a job in the data dir. With job_id, fills a job made
     earlier by create_job (the idea/template/length/llm arguments are then taken from it)."""
     providers.load_all()
     if job_id is None:
-        job_id = create_job(ws, idea, template_id, target_seconds, llm)
+        job_id = create_job(ws, idea, template_id, target_seconds, llm, source)
     job = ws.store.get(job_id)
     request = VideoRequest(**job["request"])
     template = ws.template(request.template)
@@ -255,7 +279,7 @@ def generate_script(
     writer = registry.create(ProviderKind.LLM, llm_id)
     started = time.perf_counter()
     try:
-        check_idea_allowed(request.idea, template)  # a job made before S.2, resumed
+        check_idea_allowed(request.idea, template, request.source)  # e.g. a pre-S.2 job resumed
         script, report, attempts = write_checked_script(writer, request, template, max_attempts)
     except Exception as exc:
         ws.store.update(job_id, status="failed", error=str(exc))
@@ -1133,6 +1157,7 @@ def make_all(
     options: MakeOptions | None = None,
     job_id: str | None = None,
     on_progress: Callable[[dict[str, Any]], None] | None = None,
+    source: str = "",
 ) -> dict[str, Any]:
     """Idea -> finished video: script, voice, subtitles, images, music + compose, one after the
     other, each saved in the job folder. Progress is in job["run"]; raises on the first error
@@ -1145,7 +1170,7 @@ def make_all(
         opts = options or MakeOptions()
         if not idea:
             raise ValueError("cần ý tưởng video")
-        job_id = create_job(ws, idea, opts.template, opts.target_seconds, opts.llm)
+        job_id = create_job(ws, idea, opts.template, opts.target_seconds, opts.llm, source)
     else:
         ws.store.get(job_id)  # FileNotFoundError for an unknown job
         opts = options or saved_options(ws, job_id)

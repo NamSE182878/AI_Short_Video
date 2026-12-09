@@ -31,6 +31,10 @@ SENSITIVE = {"sensitive": TEMPLATE["sensitive"]}
         ("Tranh chấp Biển Đông", "politics", "biển đông"),
         ("Bầu cử Quốc hội", "politics", "quốc hội"),
         ("Ăn chay theo PHẬT GIÁO", "religion", "phật giáo"),
+        ("truyện cổ tích thánh giống", "legend", "cổ tích"),
+        ("Thánh Gióng lớn nhanh như thổi", "legend", "thánh gióng"),
+        ("Sơn Tinh rước Mị Nương về núi", "legend", "sơn tinh"),
+        ("Con Rồng cháu Tiên", "legend", "con rồng cháu tiên"),
     ],
 )
 def test_finds_sensitive_topics(text: str, key: str, term: str) -> None:
@@ -51,6 +55,8 @@ def test_finds_sensitive_topics(text: str, key: str, term: str) -> None:
         "Lãi suất kép: gửi 10 năm được bao nhiêu",
         "Nhà lý thuyết kinh tế nói gì về lạm phát",
         "Cách nấu nồi phở bò ngon như ngoài hàng",
+        "Vì sao cốc thủy tinh dễ vỡ khi rót nước sôi",
+        "Cách chẻ gióng tre làm rổ",
     ],
 )
 def test_everyday_ideas_pass(text: str) -> None:
@@ -83,7 +89,8 @@ def test_messages_say_why_and_what_next() -> None:
 def test_every_template_carries_the_shipped_policy() -> None:
     for path in sorted((ROOT / "configs" / "templates").glob("*.toml")):
         policy = sensitive.load_policy(config.load_template(path)["sensitive"])
-        assert {t.key for t in policy.topics} == {"history", "politics", "religion"}, path.stem
+        keys = {t.key for t in policy.topics}
+        assert keys == {"history", "politics", "religion", "legend"}, path.stem
         assert policy.max_history_year >= 1975
 
 

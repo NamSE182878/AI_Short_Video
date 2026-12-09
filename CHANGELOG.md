@@ -13,6 +13,17 @@
   - Lỗi giọng văn mới: so sánh nhất không có căn cứ ("đẹp nhất", "ngon nhất"...).
 
 ### Added
+- Chủ đề nhạy cảm thêm nhóm "truyền thuyết, cổ tích" (Thánh Gióng, Sơn Tinh, Lạc Long Quân, Âu Cơ,
+  Lang Liêu, Mỵ Châu – Trọng Thủy, Tấm Cám…): ý tưởng "truyện cổ tích thánh giống" từng lọt và
+  bị model bịa thành truyện khác; giờ cần nguồn như lịch sử.
+- S.3: chế độ bám nguồn.
+  - `VideoRequest.source` (mặc định rỗng, không phá adapter cũ); ô "Nguồn tham khảo" trên phòng
+    thử nghiệm, `--source-file` cho `script`/`make`, trường `source` cho `/api/script`, `/api/make`.
+  - Nguồn 200–6000 ký tự cho phép viết chủ đề nhạy cảm; nguồn lưu trong job.
+  - Prompt chỉ cho dùng thông tin trong nguồn, không gửi kịch bản mẫu, `num_ctx` 8192.
+  - `shortvid.core.grounding`: hậu kiểm con số + tên riêng phải có trong nguồn
+    (`unsourced_detail`); từ nhạy cảm có trong nguồn thì không bị chặn; có nguồn thì kịch bản
+    ngắn chỉ là cảnh báo. `configs/safety/grounding.toml`: tên chung luôn được dùng.
 - S.2: chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo) không có nguồn thì không viết.
   - Danh sách dấu hiệu trong `configs/safety/sensitive_topics.toml` (regex + mốc năm),
     bộ nhận diện `shortvid.core.sensitive` (stdlib).
