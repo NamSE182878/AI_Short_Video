@@ -367,6 +367,10 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
                 blocking=not request.source,
             )
         )
+        if request.source:  # S.6: short and the source still has ideas left → tell them
+            missing = grounding.uncovered_ideas(f"{script.title}\n{whole}", request.source)
+            if missing:
+                issues.append(Issue("missing_ideas", grounding.coverage_message(missing)))
     elif report.estimated_seconds > request.target_seconds * high:
         issues.append(
             Issue(

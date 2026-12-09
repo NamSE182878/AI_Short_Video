@@ -128,6 +128,81 @@ def source_mode_template(template: dict) -> dict:
     return {**template, "script": script}
 
 
+# ------------------------------------------------------------ S.6: length that fits the source
+
+DEFAULT_RETELL_RATIO = 0.8  # share of the source's words a faithful retelling keeps
+DEFAULT_MIN_SECONDS = 15
+_SOURCE_LABEL = re.compile(r"^\s*(nguồn|theo|source)\b[^\n]*[:：]", re.IGNORECASE)
+
+
+def source_words(source: str) -> int:
+    """Spoken-word count of a source, leaving out a first line that only names it
+    ("Nguồn: …") when more text follows."""
+    lines = [x for x in unicodedata.normalize("NFC", source).splitlines() if x.strip()]
+    if len(lines) > 1 and _SOURCE_LABEL.match(lines[0]) and len(lines[0].split()) <= 25:
+        lines = lines[1:]
+    return len(re.findall(r"\w+", " ".join(lines)))
+
+
+def source_seconds(source: str, words_per_second: float, cfg: dict | None = None) -> int:
+    """About how many seconds of narration the source can fill when retold faithfully."""
+    ratio = float((cfg or {}).get("retell_ratio", DEFAULT_RETELL_RATIO))
+    return int(source_words(source) * ratio / words_per_second)
+
+
+def fitted_seconds(
+    requested: int, source: str, words_per_second: float, cfg: dict | None = None
+) -> int:
+    """The target length to plan for: the requested one, lowered to what the source can fill
+    (never below `min_seconds`, nor above the request)."""
+    floor = int((cfg or {}).get("min_seconds", DEFAULT_MIN_SECONDS))
+    return min(requested, max(floor, source_seconds(source, words_per_second, cfg)))
+
+
+def short_source_note(requested: int, fitted: int) -> str:
+    return (
+        f"Nguồn chỉ đủ cho khoảng {fitted} giây nếu kể đúng nguồn, nên video được làm dài "
+        f"~{fitted} giây thay vì {requested} giây như bạn chọn (kể dài hơn thì phải thêm ý ngoài "
+        "nguồn). Muốn video dài hơn, hãy dán đoạn nguồn dài hơn."
+    )
+
+
+def _syllables(text: str) -> list[str]:
+    return re.findall(r"\w+", _fold(text))
+
+
+def _bigrams(words: list[str]) -> set[tuple[str, str]]:
+    return set(zip(words, words[1:], strict=False))
+
+
+def source_sentences(source: str) -> list[str]:
+    """The source's sentences, without a first line that only names it."""
+    lines = [x for x in unicodedata.normalize("NFC", source).splitlines() if x.strip()]
+    if len(lines) > 1 and _SOURCE_LABEL.match(lines[0]) and len(lines[0].split()) <= 25:
+        lines = lines[1:]
+    return [s.strip() for s in _SENTENCE.findall(" ".join(lines)) if len(s.split()) >= 3]
+
+
+def uncovered_ideas(text: str, source: str, threshold: float = 0.3) -> list[str]:
+    """S.6: source sentences the script does not retell — fewer than `threshold` of the
+    sentence's word pairs appear in the script. A cheap, deterministic coverage check."""
+    told = _bigrams(_syllables(text))
+    missing = []
+    for sentence in source_sentences(source):
+        pairs = _bigrams(_syllables(sentence))
+        if pairs and len(pairs & told) / len(pairs) < threshold:
+            missing.append(sentence)
+    return missing
+
+
+def coverage_message(missing: list[str], limit: int = 5) -> str:
+    quoted = "; ".join(f"“{m}”" for m in missing[:limit])
+    return (
+        f"Kịch bản còn ngắn mà chưa kể các ý sau trong nguồn: {quoted}. Thêm các ý này, viết bằng "
+        "lời của bạn nhưng giữ đúng nghĩa, đặt đúng thứ tự như trong nguồn; không thêm ý nào khác."
+    )
+
+
 # ------------------------------------------------------------ S.5: sentence meaning vs source
 
 SUPPORTED = "supported"  # the source says this (other wording is fine)

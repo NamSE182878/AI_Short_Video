@@ -13,6 +13,12 @@
   - Lỗi giọng văn mới: so sánh nhất không có căn cứ ("đẹp nhất", "ngon nhất"...).
 
 ### Added
+- S.6: độ dài vừa với nguồn. `grounding.source_words` / `source_seconds` / `fitted_seconds`
+  ước lượng số giây nguồn đủ kể (`retell_ratio`, `min_seconds` trong
+  `configs/safety/grounding.toml`); chọn dài hơn thì job được làm theo độ dài đã hạ, lưu
+  `requested_seconds`, và kịch bản kèm cảnh báo `source_short` (CLI, API, phòng thử nghiệm).
+  Prompt có nguồn dặn kể đủ mọi ý theo đúng thứ tự; `grounding.uncovered_ideas` tìm câu nguồn
+  chưa được kể → lỗi chặn `missing_ideas` khi kịch bản còn ngắn.
 - S.5: người soát đọc cả câu hỏi (kể cả câu mở đầu), xét điều câu hỏi ngầm coi là đúng — câu
   "Hai Bà Trưng đánh bại quân Đông Hán thế nào?" từng lọt vì câu hỏi không được soát.
 - S.5: soát nghĩa từng câu so với nguồn.

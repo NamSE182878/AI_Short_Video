@@ -150,3 +150,20 @@ Thay đổi: bỏ luật "thêm chi tiết thật" để đủ độ dài; thêm
   nguồn có nói quân Nam Hán thua). Câu bị đánh dấu chỉ bị cắt nên an toàn, nhưng bài ngắn thêm.
 - Chạy trọn Hai Bà Trưng + nguồn (40 giây): đúng hết, nhưng chỉ ~13 giây, 4 cảnh — độ dài là
   vấn đề lớn nhất còn lại của chế độ có nguồn.
+
+## S.6 — độ dài vừa với nguồn (2026-12-09): xong
+
+- Nguồn thử chỉ 110–140 từ → đủ cho ~23–29 giây; chọn 40–45 giây là không thể nếu không bịa.
+  Giờ app hạ độ dài xuống mức nguồn đủ kể (số từ × 0,8 ÷ 3,8 từ/giây) và báo người dùng.
+- Chỉ dặn "kể đủ mọi ý" trong prompt: 3/4 lần vẫn ~50% độ dài đã hạ (model bỏ ý). Thêm kiểm tra
+  độ phủ bằng code (câu nguồn có < 30% cặp từ trong kịch bản = chưa kể) → trích nguyên ý còn thiếu
+  cho model viết thêm: 4/4 lần đạt 88–112% độ dài đã hạ, đúng hết tên/năm/địa danh.
+- Demo phòng thử nghiệm (Bạch Đằng, chọn 60 giây): hạ còn 29 giây, cảnh báo hiện rõ, kịch bản
+  ~26 giây.
+- Còn lại:
+  - **sai thứ tự kể** ("Khởi nghĩa thắng lợi, Trưng Trắc làm vua" đặt sau trận Lãng Bạc) — người
+    soát chỉ xét từng câu;
+  - **lặp ý khác chữ** ("Lưu Hoằng Tháo tử trận" hai lần);
+  - người soát không ổn định với câu ghép hai ý ("Lưu Hoằng Tháo tử trận, chiến thắng Bạch Đằng
+    chấm dứt Bắc thuộc" lúc bị cắt, lúc qua);
+  - cảnh báo "cần từ 6 đến 10 cảnh" hơi thừa khi bài ngắn theo nguồn.

@@ -317,15 +317,39 @@ def create_job(
     llm_id = llm or ws.profile.providers[ProviderKind.LLM]
     providers.load_all()
     registry.get(ProviderKind.LLM, llm_id)  # LookupError for an unknown model
+    language = template.get("language", "vi")
+    requested = target_seconds or int(template.get("target_seconds", 45))
+    seconds = requested
+    if source:  # S.6: no longer than the source can fill without adding ideas
+        seconds = grounding.fitted_seconds(
+            requested,
+            source,
+            script_check.words_per_second(language),
+            template.get("grounding"),
+        )
     request = VideoRequest(
         idea=idea,
         template=template_id,
-        language=template.get("language", "vi"),
+        language=language,
         aspect_ratio=template.get("aspect_ratio", "9:16"),
-        target_seconds=target_seconds or int(template.get("target_seconds", 45)),
+        target_seconds=seconds,
         source=source,
     )
-    return ws.store.new_job(request, {"profile": ws.profile.name, "llm": llm_id})
+    extra: dict[str, Any] = {"profile": ws.profile.name, "llm": llm_id}
+    if seconds < requested:
+        extra["requested_seconds"] = requested
+    return ws.store.new_job(request, extra)
+
+
+def source_length_issue(job: dict[str, Any]) -> script_check.Issue | None:
+    """S.6: the warning shown when the length was lowered to fit the source."""
+    requested = job.get("requested_seconds")
+    fitted = job["request"]["target_seconds"]
+    if not requested or requested <= fitted:
+        return None
+    return script_check.Issue(
+        "source_short", grounding.short_source_note(requested, fitted), blocking=False
+    )
 
 
 def generate_script(
@@ -358,6 +382,9 @@ def generate_script(
             job_id, status="failed", error=str(exc), **({"attempts": tried} if tried else {})
         )
         raise
+    note = source_length_issue(job)
+    if note:
+        report.issues.insert(0, note)
     stats = {
         "elapsed_s": round(time.perf_counter() - started, 2),
         **getattr(writer, "last_stats", {}),

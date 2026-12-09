@@ -159,6 +159,8 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
             "- Mọi tên người, địa danh, năm, con số trong lời thoại phải lấy đúng từ NGUỒN.",
             "- Không thêm sự kiện, nhân vật, lời nói, động cơ hay con số nào ngoài NGUỒN, kể cả "
             "điều bạn nghĩ là đúng.",
+            "- Kể lại ĐỦ mọi ý trong NGUỒN, theo đúng thứ tự trong NGUỒN, mỗi ý một câu; "
+            "đừng bỏ ý nào.",
             "- NGUỒN không đủ ý cho độ dài trên thì viết ngắn hơn; không độn thêm ý.",
         ]
     lines += [

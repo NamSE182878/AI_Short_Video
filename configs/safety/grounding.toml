@@ -47,3 +47,9 @@ guide = "kết quả theo đúng lời nguồn, rồi một câu hỏi cho ngư�
 # lại các câu sai làm bài tệ dần (3/3 lần dừng, 2026-12-09).
 prune_unsupported = true
 min_kept_share = 0.6
+
+# S.6: độ dài vừa với nguồn. Nguồn đủ cho khoảng: số từ của nguồn (bỏ dòng "Nguồn: …")
+# × retell_ratio ÷ tốc độ đọc. Người dùng chọn dài hơn thì hạ xuống mức đó (không dưới
+# min_seconds) và báo cho họ. 0.8: model kể đúng nguồn giữ được 50–96% số từ (đo 2026-12-09).
+retell_ratio = 0.8
+min_seconds = 15

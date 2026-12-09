@@ -414,3 +414,22 @@ def test_source_lets_a_sensitive_idea_through(
     file = tmp_path / "nguon.txt"
     file.write_text(source, encoding="utf-8")
     assert cli.main(["script", idea, "--seconds", "10", "--source-file", str(file)]) == 0
+
+
+def test_job_is_planned_for_the_fitted_length_and_warns(ws: services.Workspace) -> None:
+    """S.6: a source too short for the chosen length lowers it and says so."""
+    source = "Nguồn: sách giáo khoa Lịch sử 6.\n" + (
+        "Năm 938, Ngô Quyền đánh tan quân Nam Hán trên sông Bạch Đằng. " * 10
+    )
+    job_id = services.create_job(ws, "Chiến thắng Bạch Đằng", target_seconds=60, source=source)
+    job = ws.store.get(job_id)
+    assert job["request"]["target_seconds"] == 27 and job["requested_seconds"] == 60
+    result = services.generate_script(ws, "", job_id=job_id)
+    first = result.check.issues[0]
+    assert first.code == "source_short" and not first.blocking
+
+    fits = services.create_job(ws, "Chiến thắng Bạch Đằng", target_seconds=20, source=source)
+    assert "requested_seconds" not in ws.store.get(fits)
+    assert services.source_length_issue(ws.store.get(fits)) is None
+    plain = services.create_job(ws, "5 mẹo ngủ ngon", target_seconds=60)
+    assert ws.store.get(plain)["request"]["target_seconds"] == 60

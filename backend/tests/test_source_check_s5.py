@@ -33,8 +33,8 @@ def script(*narrations: str) -> Script:
     return Script(title="Bạch Đằng", scenes=[Scene(i, n, "v") for i, n in enumerate(narrations, 1)])
 
 
-def req(source: str = SOURCE) -> VideoRequest:
-    return VideoRequest(idea=IDEA, language="vi", target_seconds=10, source=source)
+def req(source: str = SOURCE, seconds: int = 10) -> VideoRequest:
+    return VideoRequest(idea=IDEA, language="vi", target_seconds=seconds, source=source)
 
 
 # --------------------------------------------------------------------------- core helpers
@@ -153,7 +153,7 @@ class JudgingWriter:
 
 def test_flagged_sentence_is_sent_back_for_a_rewrite() -> None:
     writer = JudgingWriter(script(GOOD, BAD), script(GOOD))  # cutting 1 of 2 is too much
-    _, report, attempts = services.write_checked_script(writer, req(), TEMPLATE, 3)
+    _, report, attempts = services.write_checked_script(writer, req(seconds=3), TEMPLATE, 3)
     assert report.ok and len(attempts) == 2
     assert writer.judged[0] == [GOOD, BAD]
     assert "unsupported_sentence" in attempts[0]["issues"]

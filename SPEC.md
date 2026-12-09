@@ -151,6 +151,22 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### S.6 Độ dài vừa với nguồn
+
+Có nguồn thì kịch bản ra rất ngắn (13–28 giây khi chọn 40–45): nguồn thử chỉ 110–140 từ, model
+dùng 50–75% số ý, người soát cắt thêm (đo 2026-12-09).
+
+- [x] Ước lượng số giây nguồn đủ để kể: số từ của nguồn (bỏ dòng ghi tên nguồn) × `retell_ratio`
+  ÷ tốc độ đọc; cấu hình trong `configs/safety/grounding.toml`.
+- [x] Độ dài người dùng chọn dài hơn mức đó → hạ xuống mức đó (không dưới `min_seconds`), lưu độ
+  dài đã chọn trong job, và hiện cảnh báo rõ ràng ở CLI, API và phòng thử nghiệm: "nguồn chỉ đủ cho
+  khoảng X giây … muốn dài hơn hãy dán nguồn dài hơn".
+- [x] Prompt có nguồn dặn kể đủ mọi ý của nguồn theo đúng thứ tự; kịch bản ngắn hơn mục tiêu mà
+  còn câu nguồn chưa kể (dưới 30% cặp từ có trong kịch bản) → lỗi chặn `missing_ideas` trích
+  nguyên các câu đó để model thêm vào (câu thêm vẫn qua người soát S.5).
+- [x] Thử thật: Bạch Đằng và Hai Bà Trưng với nguồn — kịch bản đạt gần độ dài đã hạ (cảnh báo
+  "quá ngắn" ít hơn trước), không thêm câu sai.
+
 ### S.5 Soát nghĩa từng câu so với nguồn
 
 Lớp thứ hai sau S.3: bắt câu đúng tên, đúng số nhưng sai việc hoặc đổi nghĩa. Ví dụ nguồn viết "chấm dứt hơn một nghìn năm Bắc thuộc", còn kịch bản viết "tự chủ suốt hơn một nghìn năm". Chủ dự án chọn dùng chính qwen3:8b (2026-12-09), không tải thêm model.
