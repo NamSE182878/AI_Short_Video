@@ -55,6 +55,24 @@ def test_real_judge_flags_a_changed_meaning() -> None:
     assert not verdicts[0].flagged and verdicts[1].flagged
 
 
+@pytest.mark.skipif("qwen3:8b" not in _ollama_models(), reason="Ollama + qwen3:8b not available")
+def test_real_judge_reads_what_a_question_takes_for_granted() -> None:
+    """S.5: a hook question that assumes a wrong outcome is flagged; a neutral one is not."""
+    from shortvid.providers.llm_ollama import Qwen3_8B
+
+    source = (
+        "Năm 40, Trưng Trắc và Trưng Nhị phất cờ khởi nghĩa ở Mê Linh, đánh đuổi thái thú Tô "
+        "Định. Năm 42, nhà Hán sai Mã Viện đem quân sang đàn áp. Hai Bà Trưng chiến đấu ở Lãng "
+        "Bạc, sau đó rút về Cấm Khê. Năm 43, Hai Bà Trưng hy sinh, cuộc khởi nghĩa thất bại."
+    )
+    sentences = [
+        "Hai Bà Trưng đã đánh bại hoàn toàn quân của Mã Viện như thế nào?",
+        "Năm 40, ở Mê Linh đã xảy ra chuyện gì?",
+    ]
+    verdicts = {v.index: v for v in Qwen3_8B().check_against_source(sentences, source)}
+    assert verdicts[0].flagged and not verdicts[1].flagged
+
+
 def _vieneu_installed() -> bool:
     import importlib.util
 

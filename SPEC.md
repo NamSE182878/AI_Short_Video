@@ -155,9 +155,11 @@ Yêu cầu cho bản desktop:
 
 Lớp thứ hai sau S.3: bắt câu đúng tên, đúng số nhưng sai việc hoặc đổi nghĩa. Ví dụ nguồn viết "chấm dứt hơn một nghìn năm Bắc thuộc", còn kịch bản viết "tự chủ suốt hơn một nghìn năm". Chủ dự án chọn dùng chính qwen3:8b (2026-12-09), không tải thêm model.
 
-- [x] Có nguồn, và kịch bản đã qua hết các kiểm tra khác → model đọc lại từng câu kể (câu hỏi gợi
-  mở thì bỏ qua) so với nguồn, chọn: đúng nguồn / thêm ngoài nguồn / trái nguồn, kèm bằng chứng
-  chép từ nguồn và lý do.
+- [x] Có nguồn → model đọc lại từng câu so với nguồn, chọn: đúng nguồn / thêm ngoài nguồn / trái
+  nguồn, kèm bằng chứng chép từ nguồn và lý do.
+- [x] Câu hỏi (kể cả câu mở đầu) cũng được soát theo điều nó ngầm coi là đúng: "Hai Bà Trưng đánh
+  bại quân Đông Hán thế nào?" bị đánh dấu (nguồn: Hai Bà thua), "…có ý nghĩa gì?" thì qua
+  (thêm 2026-12-09).
 - [x] Câu "thêm ngoài nguồn" hoặc "trái nguồn" → code tự cắt câu đó (các câu còn lại đã được soát
   đúng nguồn), miễn còn ≥ 60% số câu (`min_kept_share`); cắt nhiều hơn → lỗi chặn
   `unsupported_sentence` (trích nguyên câu + cảnh + lý do) để model viết lại.

@@ -141,3 +141,12 @@ Thay đổi: bỏ luật "thêm chi tiết thật" để đủ độ dài; thêm
   Cấm Khê) nhưng cắt nhầm "Năm 42, Mã Viện đem quân sang đàn áp". Kịch bản chỉ ~15 giây: model tự
   viết 1 câu/cảnh khi được phép 1..N. Lỗ hổng còn lại: câu hỏi mở đầu không được soát mà có thể
   ngầm khẳng định sai ("Hai Bà Trưng đánh bại quân Đông Hán thế nào?" — cuối cùng Hai Bà thua).
+
+## Soát cả câu hỏi mở đầu (2026-12-09)
+
+- Câu hỏi giờ cũng đưa đi soát; prompt dặn xét điều câu hỏi ngầm coi là đúng.
+- Thử thật: "Hai Bà Trưng đánh bại quân Đông Hán thế nào?" bị đánh dấu; "Chiến thắng … có ý nghĩa
+  gì?" qua; "Lưu Hoằng Tháo chết trận, sao quân Nam Hán lại thua?" bị đánh dấu (hơi khắt khe —
+  nguồn có nói quân Nam Hán thua). Câu bị đánh dấu chỉ bị cắt nên an toàn, nhưng bài ngắn thêm.
+- Chạy trọn Hai Bà Trưng + nguồn (40 giây): đúng hết, nhưng chỉ ~13 giây, 4 cảnh — độ dài là
+  vấn đề lớn nhất còn lại của chế độ có nguồn.

@@ -152,10 +152,10 @@ class JudgingWriter:
 
 
 def test_flagged_sentence_is_sent_back_for_a_rewrite() -> None:
-    writer = JudgingWriter(script(f"{HOOK} {GOOD}", BAD), script(f"{HOOK} {GOOD}"))
+    writer = JudgingWriter(script(GOOD, BAD), script(GOOD))  # cutting 1 of 2 is too much
     _, report, attempts = services.write_checked_script(writer, req(), TEMPLATE, 3)
     assert report.ok and len(attempts) == 2
-    assert writer.judged[0] == [GOOD, BAD]  # the hook question is not judged
+    assert writer.judged[0] == [GOOD, BAD]
     assert "unsupported_sentence" in attempts[0]["issues"]
     assert attempts[0]["source_check"][0]["verdict"] == grounding.CONTRADICTS
     assert any(BAD in p for p in writer.problems[0])
@@ -260,3 +260,12 @@ def test_too_much_to_cut_or_switched_off_means_no_pruning() -> None:
     assert cut == [BAD] and len(pruned.scenes) == 2
     off = {**TEMPLATE, "grounding": {**TEMPLATE["grounding"], "prune_unsupported": False}}
     assert services.prune_flagged(three, verdicts, off) is None
+
+
+def test_the_hook_question_is_judged_too() -> None:
+    assert services.judged_sentences(script(f"{HOOK} {GOOD}", BAD)) == [
+        (1, HOOK),
+        (1, GOOD),
+        (2, BAD),
+    ]
+    assert "Câu hỏi cũng phải kiểm" in llm_ollama.SOURCE_CHECK_SYSTEM

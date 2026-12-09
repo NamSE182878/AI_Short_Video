@@ -358,6 +358,9 @@ lời của bạn cho từng câu, không lặp lại lý do của câu khác.
 bình hay suy đoán mà nguồn không nói.
    - trai_nguon: câu nói khác hoặc ngược với nguồn: sai người, sai việc, sai thời gian, sai \
 nơi chốn, sai quan hệ nguyên nhân – kết quả, hoặc đổi nghĩa một từ quan trọng.
+Câu hỏi cũng phải kiểm: xét điều câu hỏi ngầm coi là đúng ("Vì sao A thắng?" ngầm nói A \
+thắng; "A đã làm gì sau đó?" ngầm nói có chuyện sau đó). Điều ngầm coi là đúng phải có trong \
+nguồn với cùng nghĩa. Câu hỏi chỉ gợi tò mò, không ngầm nói điều cụ thể nào thì là dung_nguon.
 Trả về đủ mọi câu, đúng số thứ tự."""
 
 

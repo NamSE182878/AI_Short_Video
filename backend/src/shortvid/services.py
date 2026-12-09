@@ -170,9 +170,10 @@ def check_idea_allowed(idea: str, template: dict, source: str = "") -> None:
 
 
 def judged_sentences(script: Script) -> list[tuple[int, str]]:
-    """(scene, sentence) pairs the S.5 judge sees: statements only — a question states no fact
-    (it is the hook)."""
-    return [p for p in script_check.script_sentences(script) if not p[1].endswith("?")]
+    """(scene, sentence) pairs the S.5 judge sees: every sentence, questions included — a hook
+    question can take a wrong fact for granted ("Hai Bà Trưng đánh bại quân Đông Hán thế nào?"
+    when they lost in the end, found 2026-12-09)."""
+    return script_check.script_sentences(script)
 
 
 def prune_flagged(

@@ -13,6 +13,8 @@
   - Lỗi giọng văn mới: so sánh nhất không có căn cứ ("đẹp nhất", "ngon nhất"...).
 
 ### Added
+- S.5: người soát đọc cả câu hỏi (kể cả câu mở đầu), xét điều câu hỏi ngầm coi là đúng — câu
+  "Hai Bà Trưng đánh bại quân Đông Hán thế nào?" từng lọt vì câu hỏi không được soát.
 - S.5: soát nghĩa từng câu so với nguồn.
   - `ScriptWriter` có thể có thêm `check_against_source` (Protocol `SourceChecker`, không bắt
     buộc); adapter Ollama soát theo nhóm 4 câu, temperature 0, trả bằng chứng + lý do + kết luận
