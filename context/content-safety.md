@@ -117,3 +117,27 @@ Thay đổi: bỏ luật "thêm chi tiết thật" để đủ độ dài; thêm
 - Chủ dự án thử "truyện cổ tích thánh giống": app không chặn, model 8B bịa thành truyện "vị thần
   cho hạt giống quý" — sai hoàn toàn. Đã thêm nhóm `legend` vào `configs/safety/sensitive_topics.toml`
   (cần nguồn như lịch sử). Cố ý không có "thủy tinh" (cốc thủy tinh) và "gióng" đơn lẻ (gióng tre).
+
+## S.5 — soát nghĩa từng câu (2026-12-09): xong
+
+- Chủ dự án chọn dùng chính qwen3:8b làm người soát (không tải model NLI/embedding).
+- Đo trên Bạch Đằng + nguồn SGK (45 giây, 3 lần mỗi lượt):
+  1. Chỉ bắt model viết lại câu sai: **0/3** qua — mẫu "Kiến thức" ép cảnh "hiểu lầm", câu kết
+     "ý nghĩa" và đúng 2 câu/cảnh, nguồn không có nên model bịa ("Lưu Hoằng Tháo bị thương").
+  2. Thêm kế hoạch cảnh riêng khi có nguồn (`[source_mode]`), 1..N câu/cảnh: 1/3, nhưng bản
+     được giữ chưa qua soát (lỗi code, đã sửa: soát mọi lần viết).
+  3. Viết lại vẫn tệ dần (lặp câu, câu sai mới): **0/3**.
+  4. Code cắt câu bị đánh dấu thay vì viết lại: **3/3**, nhưng soát cả bài một lượt bỏ sót
+     "Lưu Hoằng Tháo tử trận, chấm dứt Bắc thuộc" (gán sai nguyên nhân).
+  5. Soát theo nhóm 4 câu: **3/3**, không thấy câu sai sự thật; 90–140 giây/kịch bản.
+- Bài học: với model 8B, **cắt câu sai an toàn hơn bắt viết lại**; soát ít câu một lượt chính
+  xác hơn. Câu hỏi gợi mở không đưa đi soát. Lý do do model viết rất hay chép nguyên mô tả nhãn
+  → bỏ nhãn "lời dẫn", không cho ví dụ lý do.
+- Giá phải trả: người soát hơi khắt khe (đánh dấu cả câu tóm tắt đúng như "Thuyền giặc rút chạy,
+  đâm vào cọc") → kịch bản ngắn (20–28 giây / 45), đôi chỗ hụt mạch. Lặp ý khác chữ không bị bắt.
+- Vẫn là model tự soát bài của chính nó: lớp thêm, không thay người đọc lại trước khi đăng.
+- Demo trên phòng thử nghiệm (Hai Bà Trưng + đoạn tóm tắt thử nghiệm, 40 giây): đúng hết tên, năm,
+  địa danh; người soát cắt đúng câu bịa "Hai Bà Trưng hy sinh tại Cấm Khê" (nguồn chỉ nói rút về
+  Cấm Khê) nhưng cắt nhầm "Năm 42, Mã Viện đem quân sang đàn áp". Kịch bản chỉ ~15 giây: model tự
+  viết 1 câu/cảnh khi được phép 1..N. Lỗ hổng còn lại: câu hỏi mở đầu không được soát mà có thể
+  ngầm khẳng định sai ("Hai Bà Trưng đánh bại quân Đông Hán thế nào?" — cuối cùng Hai Bà thua).

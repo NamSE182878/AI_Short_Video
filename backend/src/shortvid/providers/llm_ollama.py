@@ -11,8 +11,10 @@ import os
 import re
 import urllib.error
 import urllib.request
+from dataclasses import replace
 from typing import Any, ClassVar
 
+from shortvid.core import grounding
 from shortvid.core.config import pick_examples
 from shortvid.core.contracts import Scene, Script, VideoRequest
 from shortvid.core.providers import ProviderInfo, ProviderKind
@@ -61,6 +63,8 @@ def script_schema(template: dict, request: VideoRequest | None = None) -> dict[s
       exactly N sentences. Sentence length is asked in words in the prompt, not enforced:
       a grammar-forced minLength/maxLength made the model cut words ("lịch史") or pad with
       junk ("'],") — measured 2026-12-09."""
+    if request is not None and request.source:
+        template = grounding.source_mode_template(template)
     script = template.get("script", {})
     plan = (
         scene_plan(template, request.target_seconds, request.language)
@@ -86,7 +90,8 @@ def script_schema(template: dict, request: VideoRequest | None = None) -> dict[s
                 "properties": {
                     "sentences": {
                         "type": "array",
-                        "minItems": n,
+                        # S.5: with a source, fewer sentences beat padding with invented ones
+                        "minItems": 1 if request is not None and request.source else n,
                         "maxItems": n,
                         "items": {"type": "string"},
                     },
@@ -124,6 +129,8 @@ def _bullets(items: list[str], indent: str = "  ") -> str:
 
 def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
     """Return (system, user) messages built from the request and the content template."""
+    if request.source:
+        template = grounding.source_mode_template(template)
     script = template.get("script", {})
     visuals = template.get("visuals", {})
     lo, hi = template.get("scene_count", [5, 8])
@@ -160,9 +167,12 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
         f"- Lời thoại (narration) viết hoàn toàn bằng {lang}, không chèn từ của ngôn ngữ khác.",
     ]
     if plan.sections:
-        sentences = (
-            f"đúng {plan.sentences_per_scene} câu, " if plan.sentences_per_scene else "2-3 câu, "
-        )
+        if plan.sentences_per_scene and request.source:
+            sentences = f"từ 1 đến {plan.sentences_per_scene} câu (nguồn ít ý thì viết ít câu), "
+        elif plan.sentences_per_scene:
+            sentences = f"đúng {plan.sentences_per_scene} câu, "
+        else:
+            sentences = "2-3 câu, "
         per_sentence = round(plan.words_per_scene / (plan.sentences_per_scene or 2))
         lines.append(
             f"- Viết đúng {plan.scenes} cảnh. Mỗi cảnh {sentences}mỗi câu khoảng {per_sentence} "
@@ -303,6 +313,91 @@ def parse_script(raw: str) -> Script:
     return Script(title=str(data.get("title", "")).strip() or "Không tiêu đề", scenes=scenes)
 
 
+# ---------------------------------------------------------------- S.5: judge sentences vs source
+
+# Vietnamese labels the model picks from; mapped to core verdicts. Evidence comes before the
+# verdict so the model looks for the supporting passage first.
+_VERDICT_LABELS = {
+    "dung_nguon": grounding.SUPPORTED,
+    "them_ngoai_nguon": grounding.NOT_IN_SOURCE,
+    "trai_nguon": grounding.CONTRADICTS,
+}
+
+SOURCE_CHECK_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "bang_chung": {"type": "string"},
+                    "ly_do": {"type": "string"},
+                    "ket_luan": {"type": "string", "enum": list(_VERDICT_LABELS)},
+                },
+                "required": ["id", "bang_chung", "ly_do", "ket_luan"],
+            },
+        }
+    },
+    "required": ["items"],
+}
+
+SOURCE_CHECK_SYSTEM = """Bạn là người kiểm chứng nghiêm khắc. Bạn CHỈ dựa vào NGUỒN được đưa, \
+không dùng hiểu biết riêng, kể cả khi bạn nghĩ câu đó đúng ngoài đời.
+
+Với MỖI câu được đánh số:
+1. bang_chung: chép nguyên văn câu hoặc cụm trong NGUỒN nói về cùng việc đó; \
+không có thì để "".
+2. ly_do: so sánh RIÊNG câu này với bằng chứng, chỉ ra từ nào khớp, từ nào khác. Viết bằng \
+lời của bạn cho từng câu, không lặp lại lý do của câu khác.
+3. ket_luan, chọn một:
+   - dung_nguon: mọi điều câu nói đều có trong nguồn với cùng nghĩa. Câu nói ít hơn nguồn \
+(bỏ bớt chi tiết) hay diễn đạt khác vẫn là dung_nguon.
+   - them_ngoai_nguon: câu có thêm sự việc, chi tiết, nguyên nhân, kết quả, so sánh, lời \
+bình hay suy đoán mà nguồn không nói.
+   - trai_nguon: câu nói khác hoặc ngược với nguồn: sai người, sai việc, sai thời gian, sai \
+nơi chốn, sai quan hệ nguyên nhân – kết quả, hoặc đổi nghĩa một từ quan trọng.
+Trả về đủ mọi câu, đúng số thứ tự."""
+
+
+# Sentences per judge call. All at once, the 8B model missed a wrong sentence it caught in a
+# batch of 4 (which was also fastest: 34 s vs 44 s for 12 sentences, measured 2026-12-09).
+SOURCE_CHECK_BATCH = 4
+
+
+def source_check_prompt(sentences: list[str], source: str) -> str:
+    numbered = "\n".join(f"{i}. {s}" for i, s in enumerate(sentences, start=1))
+    return f"NGUỒN:\n{source.strip()}\n\nCÁC CÂU CẦN KIỂM:\n{numbered}"
+
+
+def parse_verdicts(raw: str, count: int) -> list[grounding.SentenceVerdict]:
+    """Model JSON -> verdicts (0-based). Unknown ids and labels are dropped, never guessed."""
+    try:
+        items = json.loads(raw).get("items", [])
+    except (json.JSONDecodeError, AttributeError):
+        return []
+    out = []
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        verdict = _VERDICT_LABELS.get(str(item.get("ket_luan", "")))
+        try:
+            index = int(item.get("id", 0)) - 1
+        except (TypeError, ValueError):
+            continue
+        if verdict and 0 <= index < count:
+            out.append(
+                grounding.SentenceVerdict(
+                    index,
+                    verdict,
+                    str(item.get("ly_do", "")).strip(),
+                    str(item.get("bang_chung", "")).strip(),
+                )
+            )
+    return out
+
+
 class OllamaScriptWriter:
     """Generic Ollama writer; subclasses below pin the model tag per license id."""
 
@@ -408,6 +503,27 @@ class OllamaScriptWriter:
             SOURCE_NUM_CTX if request.source else None,
         )
         return parse_script(content)
+
+    def check_against_source(
+        self, sentences: list[str], source: str
+    ) -> list[grounding.SentenceVerdict]:
+        """S.5: judge each sentence against the source (temperature 0, own system prompt)."""
+        verdicts = []
+        for start in range(0, len(sentences), SOURCE_CHECK_BATCH):
+            part = sentences[start : start + SOURCE_CHECK_BATCH]
+            content = self._chat(
+                [
+                    {"role": "system", "content": SOURCE_CHECK_SYSTEM},
+                    {"role": "user", "content": source_check_prompt(part, source)},
+                ],
+                SOURCE_CHECK_SCHEMA,
+                0.0,
+                SOURCE_NUM_CTX,
+            )
+            verdicts += [
+                replace(v, index=v.index + start) for v in parse_verdicts(content, len(part))
+            ]
+        return verdicts
 
 
 @register

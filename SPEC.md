@@ -151,6 +151,28 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### S.5 Soát nghĩa từng câu so với nguồn
+
+Lớp thứ hai sau S.3: bắt câu đúng tên, đúng số nhưng sai việc hoặc đổi nghĩa. Ví dụ nguồn viết "chấm dứt hơn một nghìn năm Bắc thuộc", còn kịch bản viết "tự chủ suốt hơn một nghìn năm". Chủ dự án chọn dùng chính qwen3:8b (2026-12-09), không tải thêm model.
+
+- [x] Có nguồn, và kịch bản đã qua hết các kiểm tra khác → model đọc lại từng câu kể (câu hỏi gợi
+  mở thì bỏ qua) so với nguồn, chọn: đúng nguồn / thêm ngoài nguồn / trái nguồn, kèm bằng chứng
+  chép từ nguồn và lý do.
+- [x] Câu "thêm ngoài nguồn" hoặc "trái nguồn" → code tự cắt câu đó (các câu còn lại đã được soát
+  đúng nguồn), miễn còn ≥ 60% số câu (`min_kept_share`); cắt nhiều hơn → lỗi chặn
+  `unsupported_sentence` (trích nguyên câu + cảnh + lý do) để model viết lại.
+- [x] Người soát chạy ở MỌI lần viết, theo nhóm 4 câu, để bản được giữ luôn đã qua soát.
+- [x] Có nguồn thì dùng kế hoạch cảnh riêng `[source_mode]` (Mở đầu → Bối cảnh → Diễn biến → Kết),
+  không có cảnh "hiểu lầm" hay câu kết "ý nghĩa"; mỗi cảnh 1..N câu, không ép đủ số câu.
+- [x] Ý tưởng nhạy cảm mà hết số lần viết vẫn còn câu bị đánh dấu → dừng, không làm video (như S.3).
+- [x] Kết quả soát (câu bị đánh dấu, lý do) lưu trong `attempts` của job để tra lại.
+- [x] Tắt được bằng `check_sentences = false` trong `configs/safety/grounding.toml`; writer không
+  có khả năng soát (ví dụ model giả của CI) thì bỏ qua.
+- [x] Thử thật: trên 3 kịch bản Bạch Đằng cũ, bắt được câu "tự chủ suốt hơn một nghìn năm"; chạy
+  trọn vòng 3 lần, ghi lại bao nhiêu lần qua / dừng và độ khắt khe.
+- Giới hạn đã biết: model tự soát bài của chính nó, có thể bỏ sót hoặc quá khắt khe (đánh dấu cả
+  câu tóm tắt đúng). Đây là lớp thêm, không thay việc người đọc lại trước khi đăng.
+
 ### S.3 Chế độ bám nguồn
 
 - Người dùng dán **nội dung nguồn** (đoạn văn từ sách giáo khoa, báo chính thống, trang cơ quan

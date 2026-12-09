@@ -10,3 +10,40 @@ always_allowed = [
   "người Việt", "tiếng Việt", "Tết", "Tết Nguyên Đán", "Mặt Trời", "Mặt Trăng",
   "Trái Đất", "TikTok", "YouTube", "Facebook",
 ]
+
+# S.5: sau khi kịch bản qua hết kiểm tra khác, model đọc lại từng câu so với nguồn và đánh dấu câu
+# nói khác nguồn hoặc thêm điều nguồn không có. Tắt (false) nếu máy quá chậm.
+check_sentences = true
+
+# S.5: khi có nguồn, kế hoạch cảnh và câu kết dưới đây THAY phần của mẫu (mẫu "Kiến thức" có cảnh
+# "hiểu lầm phổ biến" và câu kết "ý nghĩa" — nguồn thường không có, model phải bịa; thử 2026-12-09
+# cả 3 lần đều dừng vì vậy). Các kiểu câu mở đầu (hooks) của mẫu cũng bỏ qua.
+# Mỗi cảnh viết từ 1 câu đến `sentences_per_scene` câu của mẫu, không ép đủ số câu.
+[source_mode]
+ending = "Kết bằng kết quả đúng như nguồn nói, rồi một câu hỏi ngắn cho người xem. Không tự thêm ý nghĩa, bài học, lời khen hay so sánh."
+
+[[source_mode.sections]]
+name = "Mở đầu (hook)"
+share = 0.15
+guide = "một câu hỏi cụ thể, hoặc chi tiết gây tò mò nhất CÓ TRONG NGUỒN"
+
+[[source_mode.sections]]
+name = "Bối cảnh"
+share = 0.2
+guide = "ai, khi nào, ở đâu — đúng như nguồn"
+
+[[source_mode.sections]]
+name = "Diễn biến"
+share = 0.5
+guide = "kể lại theo đúng thứ tự trong nguồn, mỗi cảnh một bước; không giải thích thêm động cơ hay cảm xúc"
+
+[[source_mode.sections]]
+name = "Kết"
+share = 0.15
+guide = "kết quả theo đúng lời nguồn, rồi một câu hỏi cho người xem"
+
+# S.5: câu bị đánh dấu thì code tự cắt bỏ (các câu còn lại đã được soát là đúng nguồn), miễn còn
+# ít nhất `min_kept_share` số câu; cắt nhiều hơn thì mới bắt model viết lại. Bắt model 8B tự viết
+# lại các câu sai làm bài tệ dần (3/3 lần dừng, 2026-12-09).
+prune_unsupported = true
+min_kept_share = 0.6

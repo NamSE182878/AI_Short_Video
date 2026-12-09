@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from shortvid.core import grounding, sensitive
@@ -151,6 +151,23 @@ def scene_plan(template: dict, target_seconds: int, language: str = "vi") -> Sce
 def split_sentences(text: str) -> list[str]:
     """Spoken sentences of a narration (split after . ! ? …)."""
     return [s for s in _SENTENCE_SPLIT.split(text.strip()) if s.strip()]
+
+
+def script_sentences(script: Script) -> list[tuple[int, str]]:
+    """(scene index, sentence) for every spoken sentence, in reading order."""
+    return [(s.index, x.strip()) for s in script.scenes for x in split_sentences(s.narration)]
+
+
+def drop_sentences(script: Script, drop: set[tuple[int, str]]) -> Script:
+    """A copy of `script` without the given (scene index, sentence) pairs; scenes left empty are
+    removed and the rest renumbered (S.5: cutting a wrong sentence is always safe)."""
+    scenes = []
+    for scene in script.scenes:
+        kept = [x.strip() for x in split_sentences(scene.narration)]
+        kept = [x for x in kept if (scene.index, x) not in drop]
+        if kept:
+            scenes.append(replace(scene, index=len(scenes) + 1, narration=" ".join(kept)))
+    return Script(title=script.title, scenes=scenes)
 
 
 def _fold(text: str) -> str:

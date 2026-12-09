@@ -9,6 +9,7 @@ from typing import ClassVar, Protocol, runtime_checkable
 
 from shortvid.core.composition import MusicMix, RenderSettings, Shot
 from shortvid.core.contracts import Scene, Script, VideoRequest, WordTiming
+from shortvid.core.grounding import SentenceVerdict
 
 
 class ProviderKind(StrEnum):
@@ -50,6 +51,15 @@ class ScriptWriter(Provider, Protocol):
     ) -> Script:
         """Return a corrected script that fixes the listed problems (Vietnamese messages)."""
         ...
+
+
+@runtime_checkable
+class SourceChecker(Protocol):
+    """Optional extra a ScriptWriter may offer (roadmap S.5): judge each script sentence
+    against a source text. Returns verdicts by 0-based sentence index; a sentence without a
+    verdict counts as not flagged."""
+
+    def check_against_source(self, sentences: list[str], source: str) -> list[SentenceVerdict]: ...
 
 
 @dataclass(frozen=True)

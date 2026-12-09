@@ -44,9 +44,10 @@ class Hit:
 class SensitiveTopicError(ValueError):
     """The idea (or the script written for it) touches a sensitive topic without a source."""
 
-    def __init__(self, message: str, hits: list[Hit]):
+    def __init__(self, message: str, hits: list[Hit], attempts: list | None = None):
         super().__init__(message)
         self.hits = hits
+        self.attempts = attempts  # the writing attempts that led here, saved with the job
 
 
 def _fold(text: str) -> str:

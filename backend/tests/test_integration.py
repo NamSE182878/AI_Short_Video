@@ -36,6 +36,25 @@ def test_real_script_passes_checks(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert all(s.visual_prompt for s in result.script.scenes)
 
 
+@pytest.mark.skipif("qwen3:8b" not in _ollama_models(), reason="Ollama + qwen3:8b not available")
+def test_real_judge_flags_a_changed_meaning() -> None:
+    """S.5: right names and numbers, wrong meaning ("chấm dứt" -> "tự chủ suốt")."""
+    from shortvid.providers.llm_ollama import Qwen3_8B
+
+    source = (
+        "Năm 938, quân Nam Hán do Lưu Hoằng Tháo chỉ huy kéo vào xâm lược nước ta. Ngô Quyền "
+        "cho đóng cọc gỗ bịt sắt xuống lòng sông Bạch Đằng. Khi nước triều rút, thuyền giặc đâm "
+        "vào bãi cọc, bị vỡ và đắm rất nhiều. Lưu Hoằng Tháo tử trận. Chiến thắng Bạch Đằng năm "
+        "938 đã chấm dứt hơn một nghìn năm Bắc thuộc."
+    )
+    sentences = [
+        "Năm 938, quân Nam Hán do Lưu Hoằng Tháo chỉ huy kéo vào xâm lược nước ta.",
+        "Chiến thắng Bạch Đằng năm 938 giúp dân tộc tự chủ suốt hơn một nghìn năm.",
+    ]
+    verdicts = {v.index: v for v in Qwen3_8B().check_against_source(sentences, source)}
+    assert not verdicts[0].flagged and verdicts[1].flagged
+
+
 def _vieneu_installed() -> bool:
     import importlib.util
 

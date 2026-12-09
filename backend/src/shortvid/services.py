@@ -31,6 +31,7 @@ from shortvid.core.providers import (
     ImageUnavailableError,
     ProviderKind,
     ScriptWriter,
+    SourceChecker,
     SpeechSynthesizer,
     VoiceInfo,
 )
@@ -168,6 +169,60 @@ def check_idea_allowed(idea: str, template: dict, source: str = "") -> None:
         raise sensitive.SensitiveTopicError(sensitive.refusal_message(hits), hits)
 
 
+def judged_sentences(script: Script) -> list[tuple[int, str]]:
+    """(scene, sentence) pairs the S.5 judge sees: statements only — a question states no fact
+    (it is the hook)."""
+    return [p for p in script_check.script_sentences(script) if not p[1].endswith("?")]
+
+
+def prune_flagged(
+    script: Script, verdicts: list[grounding.SentenceVerdict], template: dict
+) -> tuple[Script, list[str]] | None:
+    """S.5: cut the sentences the judge flagged, when enough is left (`min_kept_share` of the
+    judged sentences). Asking the 8B model to rewrite them made scripts worse each round
+    (3/3 stopped, 2026-12-09); cutting keeps only sentences already judged faithful.
+    Returns (pruned script, cut sentences) or None when pruning is off or would cut too much."""
+    cfg = template.get("grounding") or {}
+    if not cfg.get("prune_unsupported", True):
+        return None
+    sentences = judged_sentences(script)
+    flagged = grounding.flagged_verdicts(verdicts, len(sentences))
+    if not flagged:
+        return None
+    kept = (len(sentences) - len(flagged)) / max(len(sentences), 1)
+    if kept < float(cfg.get("min_kept_share", 0.6)):
+        return None
+    drop = {sentences[v.index] for v in flagged}
+    return script_check.drop_sentences(script, drop), [s for _, s in sorted(drop)]
+
+
+def check_sentences_against_source(
+    writer: Any,
+    script: Script,
+    request: VideoRequest,
+    template: dict,
+    report: script_check.CheckReport,
+) -> list[grounding.SentenceVerdict] | None:
+    """S.5: when a source is given, let the writer's model judge each sentence against it;
+    flagged sentences become a blocking `unsupported_sentence` issue in `report`. Runs on every
+    attempt, so whichever attempt is kept has been judged (a kept attempt that had skipped the
+    judge let a wrong sentence through, 2026-12-09). Returns the verdicts, or None if not run."""
+    if not request.source or not isinstance(writer, SourceChecker):
+        return None
+    if not (template.get("grounding") or {}).get("check_sentences", True):
+        return None
+    sentences = judged_sentences(script)
+    verdicts = writer.check_against_source([s for _, s in sentences], request.source)
+    flagged = grounding.flagged_verdicts(verdicts, len(sentences))
+    if flagged:
+        report.issues.append(
+            script_check.Issue(
+                "unsupported_sentence", grounding.sentence_fix_message(flagged, sentences)
+            )
+        )
+    return verdicts
+
+
 def write_checked_script(
     writer: ScriptWriter,
     request: VideoRequest,
@@ -193,14 +248,21 @@ def write_checked_script(
             attempts.append({"attempt": n, "format_error": str(exc)})
             continue
         report = script_check.check_script(script, request, template)
-        attempts.append(
-            {
-                "attempt": n,
-                "blocking": report.blocking_count,
-                "estimated_seconds": report.estimated_seconds,
-                "issues": [i.code for i in report.issues],
-            }
+        verdicts = check_sentences_against_source(writer, script, request, template, report)
+        record: dict[str, Any] = {"attempt": n}
+        if verdicts is not None:
+            record["source_check"] = [asdict(v) for v in verdicts if v.verdict != "supported"]
+            pruned = prune_flagged(script, verdicts, template)
+            if pruned is not None:
+                # every sentence left was judged faithful, so the judge need not run again
+                script, record["cut_sentences"] = pruned
+                report = script_check.check_script(script, request, template)
+        record.update(
+            blocking=report.blocking_count,
+            estimated_seconds=report.estimated_seconds,
+            issues=[i.code for i in report.issues],
         )
+        attempts.append(record)
         if best is None or _better(report, best[1]):
             best = (script, report)
         if best[1].ok:
@@ -217,15 +279,23 @@ def write_checked_script(
             f"{script.title}\n" + " ".join(s.narration for s in script.scenes),
             sensitive.load_policy(template.get("sensitive")),
         )
-        raise sensitive.SensitiveTopicError(sensitive.drift_message(hits, len(attempts)), hits)
-    unsourced = [i for i in best[1].issues if i.code == "unsourced_detail"]
+        if request.source:  # name only the terms the source does not back
+            hits = sensitive.only_unsourced(hits, request.source)
+        raise sensitive.SensitiveTopicError(
+            sensitive.drift_message(hits, len(attempts)), hits, attempts
+        )
+    unsourced = [
+        i for i in best[1].issues if i.code in ("unsourced_detail", "unsupported_sentence")
+    ]
     if unsourced and idea_hits(request.idea, template):
         # S.3: a sensitive topic is only made when every name and number is in the source
         raise sensitive.SensitiveTopicError(
-            f"Sau {len(attempts)} lần viết, kịch bản vẫn còn chi tiết không có trong nguồn, nên "
+            f"Sau {len(attempts)} lần viết, kịch bản vẫn còn chi tiết hoặc câu không đúng với "
+            "nguồn, nên "
             f"dừng lại để tránh sai sự thật. {unsourced[0].message} Hãy đưa nguồn đầy đủ hơn "
             "hoặc thu hẹp ý tưởng.",
             idea_hits(request.idea, template),
+            attempts,
         )
     return best[0], best[1], attempts
 
@@ -282,7 +352,10 @@ def generate_script(
         check_idea_allowed(request.idea, template, request.source)  # e.g. a pre-S.2 job resumed
         script, report, attempts = write_checked_script(writer, request, template, max_attempts)
     except Exception as exc:
-        ws.store.update(job_id, status="failed", error=str(exc))
+        tried = getattr(exc, "attempts", None)  # kept so a stopped script can be looked into
+        ws.store.update(
+            job_id, status="failed", error=str(exc), **({"attempts": tried} if tried else {})
+        )
         raise
     stats = {
         "elapsed_s": round(time.perf_counter() - started, 2),

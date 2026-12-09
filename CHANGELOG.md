@@ -13,6 +13,17 @@
   - Lỗi giọng văn mới: so sánh nhất không có căn cứ ("đẹp nhất", "ngon nhất"...).
 
 ### Added
+- S.5: soát nghĩa từng câu so với nguồn.
+  - `ScriptWriter` có thể có thêm `check_against_source` (Protocol `SourceChecker`, không bắt
+    buộc); adapter Ollama soát theo nhóm 4 câu, temperature 0, trả bằng chứng + lý do + kết luận
+    (`grounding.SentenceVerdict`).
+  - Câu "thêm ngoài nguồn" / "trái nguồn" bị cắt (`script_check.drop_sentences`) nếu còn
+    ≥ `min_kept_share` câu; nếu không → lỗi chặn `unsupported_sentence` để viết lại. Ý tưởng nhạy
+    cảm còn câu sai sau mọi lần viết → dừng.
+  - Có nguồn: kế hoạch cảnh + câu kết lấy từ `[source_mode]` trong `configs/safety/grounding.toml`
+    (`grounding.source_mode_template`), bỏ kiểu mở đầu của mẫu; mỗi cảnh 1..N câu.
+  - Job lưu kết quả soát (`source_check`, `cut_sentences`) và cả các lần viết khi bị dừng
+    (`SensitiveTopicError.attempts`); thông báo dừng chỉ nêu từ nhạy cảm không có trong nguồn.
 - Chủ đề nhạy cảm thêm nhóm "truyền thuyết, cổ tích" (Thánh Gióng, Sơn Tinh, Lạc Long Quân, Âu Cơ,
   Lang Liêu, Mỵ Châu – Trọng Thủy, Tấm Cám…): ý tưởng "truyện cổ tích thánh giống" từng lọt và
   bị model bịa thành truyện khác; giờ cần nguồn như lịch sử.
