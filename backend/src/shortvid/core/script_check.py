@@ -299,8 +299,8 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
                     Issue(
                         "same_opening",
                         f"{count} câu cùng mở đầu bằng “{opening} …” (tối đa {max_same}). "
-                        "Đổi chủ ngữ, bắt đầu bằng hành động, hoặc gộp câu; "
-                        "dùng “nó”, “cách này”, “món này” thay vì nhắc lại tên.",
+                        "Mở đầu mỗi câu một kiểu: bằng thời điểm (“Khi…”, “Ban đêm…”), "
+                        "nơi chốn, hành động, con người, hoặc gộp hai câu làm một.",
                     )
                 )
     for tell, hits in find_ai_tells(whole, load_ai_tells(template)):

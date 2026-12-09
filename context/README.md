@@ -16,3 +16,4 @@ Khác với chỗ khác:
 | [legal-findings.md](legal-findings.md) | Phát hiện pháp lý/giấy phép quan trọng |
 | [music-sources.md](music-sources.md) | Nguồn nhạc nền: đang dùng gì, nguồn cần nghiên cứu sau |
 | [script-quality.md](script-quality.md) | Chất lượng kịch bản: lỗi đã đo, ý kiến ChatGPT/Gemini, quyết định Q.2 |
+| [content-safety.md](content-safety.md) | Sự thật & chủ đề nhạy cảm (lịch sử): nguyên tắc chủ dự án, lỗi bịa đã đo, ý kiến ChatGPT/Gemini |

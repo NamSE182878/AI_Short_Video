@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 from typing import Any, ClassVar
 
+from shortvid.core.config import pick_examples
 from shortvid.core.contracts import Scene, Script, VideoRequest
 from shortvid.core.providers import ProviderInfo, ProviderKind
 from shortvid.core.registry import register
@@ -195,7 +196,7 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
     if int(script.get("max_same_opening", 0)):
         lines.append(
             f"- Không quá {script['max_same_opening']} câu mở đầu bằng cùng hai từ (vd. cùng "
-            'tên chủ đề); thay bằng "nó", "cách này" hoặc bắt đầu bằng hành động.'
+            'tên chủ đề, hay "Nó…"); mở đầu bằng thời điểm, nơi chốn, hành động hoặc gộp câu.'
         )
     if script.get("key_facts"):
         lines.append(
@@ -217,6 +218,29 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
         scene = '{"narration": "...", "visual_prompt": "..."}'
     lines += ["", f'Trả về JSON: {{"title": "...", {facts}"scenes": [{scene}]}}']
     return system, "\n".join(lines)
+
+
+def example_turns(request: VideoRequest, template: dict) -> list[dict[str, str]]:
+    """Example scripts (Q.3) as earlier chat turns: a short user request, then the example as
+    the assistant's JSON answer. Shown before the real prompt so a small model learns the voice
+    from "its own" past answers. Measured 2026-12-09: pasting them inside the instructions made
+    qwen3 8B copy whole sentences into unrelated scripts."""
+    script = template.get("script", {})
+    picked = pick_examples(
+        template.get("examples", []), int(script.get("examples", 0)), request.target_seconds
+    )
+    turns: list[dict[str, str]] = []
+    for ex in picked:
+        secs = f" Dài khoảng {ex['target_seconds']} giây." if ex["target_seconds"] else ""
+        answer = {
+            "title": ex["title"] or ex["idea"],
+            "scenes": [{"sentences": s} for s in ex["scenes"]],
+        }
+        turns += [
+            {"role": "user", "content": f"Ý tưởng: {ex['idea']}.{secs}"},
+            {"role": "assistant", "content": json.dumps(answer, ensure_ascii=False)},
+        ]
+    return turns
 
 
 # "Cảnh 2:" / "Scene 2 -" labels a model sometimes copies from the scene plan into the narration
@@ -313,7 +337,11 @@ class OllamaScriptWriter:
     def write_script(self, request: VideoRequest, template: dict) -> Script:
         system, user = build_prompt(request, template)
         content = self._chat(
-            [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            [
+                {"role": "system", "content": system},
+                *example_turns(request, template),
+                {"role": "user", "content": user},
+            ],
             script_schema(template, request),
         )
         return parse_script(content)
@@ -334,6 +362,7 @@ class OllamaScriptWriter:
         content = self._chat(
             [
                 {"role": "system", "content": system},
+                *example_turns(request, template),
                 {"role": "user", "content": user},
                 {"role": "assistant", "content": previous},
                 {"role": "user", "content": fix},

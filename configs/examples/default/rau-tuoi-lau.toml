@@ -1,0 +1,16 @@
+idea = "Cách giữ rau xanh tươi lâu trong tủ lạnh"
+title = "Giữ rau tươi cả tuần trong tủ lạnh"
+target_seconds = 30
+status = "approved"
+author = "Claude viết, chủ dự án duyệt 2026-12-09"
+
+[[scenes]]
+sentences = ["Rau mua sáng thứ hai, đến thứ tư đã héo vàng trong ngăn mát.", "Thủ phạm chính thường là hơi nước đọng quanh lá rau."]
+[[scenes]]
+sentences = ["Rau rửa xong cất ngay sẽ còn nước bám đầy trên lá.", "Hơi ẩm đó làm lá úng dần, rồi thối từ phần cuống trở lên."]
+[[scenes]]
+sentences = ["Chỉ nhặt bỏ lá dập, để nguyên rau chưa rửa khi cất vào tủ.", "Lót một tờ giấy ăn khô vào túi để hút bớt hơi nước thừa."]
+[[scenes]]
+sentences = ["Đừng để rau chung ngăn với táo, chuối hay cà chua chín.", "Những quả này tỏa ra khí etylen làm lá rau mau vàng úa."]
+[[scenes]]
+sentences = ["Rau thơm như húng, ngò thì cắm gốc vào cốc nước như cắm hoa.", "Lần tới đi chợ về, bạn thử lót giấy cho túi rau xem sao nhé."]

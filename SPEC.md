@@ -151,6 +151,24 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### Q.3 Kịch bản mẫu (few-shot) cho từng thể loại ✅
+
+- Mỗi template có **3–5 kịch bản mẫu** trong `configs/examples/<template>/`, mỗi mẫu một file
+  TOML: ý tưởng, độ dài, `status` (`approved` = chủ dự án đã duyệt, `draft` = nháp), tác giả,
+  các cảnh (mỗi cảnh một danh sách câu).
+- `[script] examples = N` trong template: N mẫu được gửi cho model dưới dạng các **lượt hội
+  thoại trước** yêu cầu thật (người dùng nêu ý tưởng → AI trả JSON mẫu), không dán vào giữa
+  luật trong prompt. Chọn mẫu theo thứ tự: đã duyệt trước, sau đó độ dài gần nhất với yêu
+  cầu, rồi tên file. `examples = 0` hoặc không có mẫu → prompt như cũ.
+- Mỗi mẫu đi kèm template phải:
+  - qua kiểm tra kịch bản (1.2) mà không có lỗi hay cảnh báo nào;
+  - đúng số cảnh và số câu theo kế hoạch cảnh của độ dài đó;
+  - không trùng chủ đề với bộ đo `configs/eval/ideas.toml`.
+  Có test kiểm tra cả ba điều này.
+- File mẫu hỏng (thiếu ý tưởng, cảnh rỗng, `status` sai) → báo lỗi rõ tên file.
+- Đo bằng `shortvid eval --repeat 2` trước/sau. Mục này chỉ tick khi chủ dự án đã đọc và duyệt
+  (`status = "approved"`) hoặc thay mẫu bằng kịch bản của mình.
+
 ### Q.2 Template kịch bản kỹ hơn cho từng thể loại ✅
 
 - Template `default` và `education` mô tả rõ hơn: **người xem**, giọng văn, **các phần** của

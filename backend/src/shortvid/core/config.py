@@ -44,5 +44,49 @@ def load_profile(path: Path) -> Profile:
     )
 
 
+EXAMPLE_STATUSES = ("approved", "draft")  # order = preference when choosing examples
+
+
 def load_template(path: Path) -> dict:
-    return tomllib.loads(path.read_text(encoding="utf-8"))
+    """A content template plus its example scripts (Q.3) under
+    `configs/examples/<template id>/*.toml`, attached as `data["examples"]`."""
+    data = tomllib.loads(path.read_text(encoding="utf-8"))
+    data["examples"] = load_examples(path.parent.parent / "examples" / path.stem)
+    return data
+
+
+def load_examples(folder: Path) -> list[dict]:
+    """Example scripts, one TOML file each: idea, target_seconds, status (approved|draft),
+    author, title and `[[scenes]] sentences = [...]`. Missing folder = no examples."""
+    examples = []
+    for file in sorted(folder.glob("*.toml")) if folder.is_dir() else []:
+        data = tomllib.loads(file.read_text(encoding="utf-8"))
+        status = data.get("status", "draft")
+        if status not in EXAMPLE_STATUSES:
+            raise ValueError(f"{file.name}: status must be one of {EXAMPLE_STATUSES}")
+        scenes = [list(s.get("sentences", [])) for s in data.get("scenes", [])]
+        if not data.get("idea") or not scenes or not all(scenes):
+            raise ValueError(f"{file.name}: needs idea and scenes with sentences")
+        examples.append(
+            {
+                "id": file.stem,
+                "idea": str(data["idea"]),
+                "title": str(data.get("title", "")),
+                "target_seconds": int(data.get("target_seconds", 0)),
+                "status": status,
+                "author": str(data.get("author", "")),
+                "scenes": scenes,
+            }
+        )
+    return examples
+
+
+def pick_examples(examples: list[dict], count: int, target_seconds: int) -> list[dict]:
+    """Up to `count` examples for the prompt: approved before drafts, then the closest
+    length to the request, then file name (stable)."""
+    rank = {s: i for i, s in enumerate(EXAMPLE_STATUSES)}
+    ordered = sorted(
+        examples,
+        key=lambda e: (rank[e["status"]], abs(e["target_seconds"] - target_seconds), e["id"]),
+    )
+    return ordered[: max(0, count)]

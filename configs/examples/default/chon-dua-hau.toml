@@ -1,0 +1,16 @@
+idea = "Mẹo chọn dưa hấu ngọt, đỏ ruột"
+title = "Nhìn vỏ chọn dưa hấu ngọt"
+target_seconds = 30
+status = "approved"
+author = "Claude viết, chủ dự án duyệt 2026-12-09"
+
+[[scenes]]
+sentences = ["Bổ quả dưa hấu ra mà ruột nhạt, trắng bệch thì rất tiếc tiền.", "Chỉ cần nhìn kỹ vỏ là chọn được quả ngọt hơn hẳn."]
+[[scenes]]
+sentences = ["Dưa hấu không chín thêm sau khi đã hái khỏi dây.", "Quả non mua về để bao lâu cũng không ngọt lên được."]
+[[scenes]]
+sentences = ["Lật quả lên, tìm vết loang chỗ quả nằm sát mặt đất.", "Vết màu vàng đậm như bơ thường là quả đã chín trên ruộng."]
+[[scenes]]
+sentences = ["Nhấc thử vài quả cùng cỡ rồi chọn quả nặng tay nhất.", "Quả nặng hơn thường mọng nước, ruột chắc và ít bị xốp."]
+[[scenes]]
+sentences = ["Gõ nhẹ lên vỏ, tiếng bộp trầm thường là quả đã chín.", "Lần sau đi chợ, bạn thử lật quả tìm vết vàng trước nhé."]

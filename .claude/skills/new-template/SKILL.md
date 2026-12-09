@@ -10,7 +10,8 @@ description: Create a content pack (template) for a new video domain or style in
    the file name.
 3. Fill `[script]` (tone, audience, `[[script.sections]]` with `share`/`guide`, `sentences_per_scene`,
    hooks, ending, rules, `banned_phrases`, `key_facts`, `[[script.ai_tells]]` (Vietnamese AI-sounding
-   regex patterns, copy from default and adapt), `max_same_opening` — see `context/script-quality.md`;
+   regex patterns, copy from default and adapt), `max_same_opening`, `examples` (+ 3–5 example scripts in
+   `configs/examples/<id>/`, see its README; they must pass the script check) — see `context/script-quality.md`;
    hook examples must not reuse topics of `configs/eval/ideas.toml`), `[visuals]` (style, negative), `[subtitles]`,
    `[music]` (mood, volume). Add domain-specific rules, e.g.:
    - news/health/finance: no invented facts, numbers or quotes; neutral wording;

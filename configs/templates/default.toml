@@ -16,6 +16,7 @@ length_tolerance = 0.25       # spoken length may differ from target_seconds by 
 sentences_per_scene = 2       # the prompt asks for exactly this many sentences per scene (Q.2)
 key_facts = true              # model lists sure facts first, then only uses them (Q.2)
 forbid_repeats = true         # the same sentence twice is a blocking issue (Q.2)
+examples = 2                  # example scripts shown in the prompt, from configs/examples/<id>/ (Q.3)
 max_same_opening = 4          # at most 4 sentences may start with the same two words (Q.2b)
 hooks = [
   "Đi thẳng vào vấn đề: \"Đây là lý do áo trắng của bạn cứ giặt là ngả vàng.\"",

@@ -43,6 +43,17 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] 1.12 Ghim đúng `vieneu==3.8.7` trong `pyproject.toml` (hiện `>=3.8.7,<4`) và lưu bản chụp model card VieNeu v3 Turbo (ngày chụp + hash) vào `docs/legal/` làm bằng chứng điều khoản thương mại — *đã ghim; bản chụp revision `b5daee7` ở `docs/legal/model-cards/`. Lưu ý: SDK luôn tải từ nhánh main (không ghim được revision), nên chụp lại nếu tác giả cập nhật*
 - [x] 1.13 Thư viện nhạc có giấy phép (tùy chọn, sau 1.7): thư mục nhạc của người dùng + phiếu giấy phép từng bài; nghiên cứu nguồn chủ dự án đã tìm (YouTube Audio Library, TikTok CML, Pixabay/Mixkit, FMA/Incompetech — xem `context/music-sources.md`); nhạc AI (ACE-Step, Apache-2.0, qua ComfyUI) phải `/vet-repo` trước — *`data/music-library/` + phiếu `<bài>.license.toml`; `--music-source library`; nhãn video theo phiếu của bài đã dùng; hướng dẫn `docs/guides/music-library.md`. Đã đọc điều khoản Pixabay, YouTube Audio Library, FMA; Mixkit/Incompetech/TikTok CML chưa đọc được đủ. ACE-Step chưa làm (cần `/vet-repo` + tải model)*
 
+## Sự thật & chủ đề nhạy cảm (S) — chủ dự án duyệt 2026-12-09
+
+> Làm **trước Q.4**. Nguyên tắc của chủ dự án: không chắc chắn và không có nguồn uy tín thì
+> không viết; lịch sử là chủ đề nhạy cảm (xem `context/content-safety.md`). Đo bằng Q.1, và
+> nhờ ChatGPT + Gemini chấm cùng bộ kịch bản trước/sau.
+
+- [ ] S.1 Chống bịa ở mọi chủ đề: bỏ luật đẩy model thêm chi tiết; chỉ nói điều chắc chắn, không chắc thì nói chung; ngắn hơn còn hơn bịa; nhiệt độ viết thấp hơn
+- [ ] S.2 Nhận ra chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo trước): không có nguồn thì không tự viết; giao diện nói rõ lý do và cách làm tiếp
+- [ ] S.3 Chế độ bám nguồn: ô "Nguồn tham khảo"; model chỉ viết từ nguồn; máy chặn câu có tên/năm/con số không có trong nguồn
+- [ ] S.4 *(Sau)* Kho sự thật do chủ dự án duyệt (có nguồn, ngày duyệt) cho chủ đề hay gặp; thử model lớn hơn (qwen3 14B) — cần tải về, hỏi trước
+
 ## Nâng chất lượng (Q) — chủ dự án duyệt 2026-12-08
 
 > Chỉ dùng các thành phần đã có (không train, không giấy phép mới). Làm sau khi pipeline
@@ -50,7 +61,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 - [x] Q.1 Bộ đo chất lượng: ~10 ý tưởng mẫu cố định (mở rộng `configs/eval/ideas.toml`), chạy lại cả bộ sau mỗi thay đổi và so trước/sau — để biết thay đổi thật sự tốt hơn, không cảm tính — *`shortvid eval` (mức `script` nhanh / `full` làm trọn video), 10 ý tưởng, số đo tự động + phiếu chấm tay `scores.toml`, tự so với lần trước cùng mức, `--compare`/`--list`; lưu ở `data/eval/` (không lẫn Lịch sử). Hướng dẫn `docs/guides/quality-eval.md`*
 - [x] Q.2 Kịch bản: template kỹ hơn cho từng thể loại (tông giọng, cấu trúc, điều cấm) — *kế hoạch cảnh theo tỉ lệ từng phần, ép số cảnh + 2 câu/cảnh bằng schema JSON, mẫu mở đầu/kết, cụm cấm (lỗi chặn), `key_facts`, cấm lặp câu, mô tả hình bỏ dấu. Đo 10 ý tưởng so với mốc Q.1: đạt kiểm tra 80% → 90%, độ dài lệch 16,3% → 12,4%, số lần AI viết 2,6 → 1,8, cảnh báo 1 → 0, thời gian như cũ (~23 s). Tham khảo ChatGPT + Gemini (`context/script-quality.md`). Còn sai sự thật ở chủ đề lịch sử → Q.4/4.5*
-- [ ] Q.3 Kịch bản: 3–5 kịch bản mẫu hay do chủ dự án viết cho mỗi thể loại, đưa vào prompt làm ví dụ (few-shot) — cách tăng chất lượng mạnh nhất
+- [x] Q.3 Kịch bản: 3–5 kịch bản mẫu hay do chủ dự án viết cho mỗi thể loại, đưa vào prompt làm ví dụ (few-shot) — cách tăng chất lượng mạnh nhất — *`configs/examples/<template>/` (3 mẫu/thể loại, Claude viết, chủ dự án duyệt), gửi dưới dạng lượt hội thoại trước (dán vào luật thì model 8B chép câu). Đo: giọng AI 0,45 → 0,35/bài, mở đầu lặp 0,40 → 0,20, nhanh hơn; đạt kiểm tra 80% → 70%. Không sửa được sai sự thật*
 - [ ] Q.4 Kịch bản: viết 2–3 bản, model tự chấm theo tiêu chí và chọn bản tốt nhất; giữ vòng tự kiểm tra/sửa của 1.2
 - [ ] Q.5 Giọng đọc: chọn sẵn giọng VieNeu hợp nhất cho từng thể loại (trong 25 giọng)
 - [ ] Q.6 Giọng đọc: chuẩn hóa văn bản tiếng Việt trước khi đọc — số, ngày tháng, chữ viết tắt (vd. "2026" → "hai nghìn không trăm hai mươi sáu")
@@ -122,6 +133,8 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Thêm phần **S (sự thật & chủ đề nhạy cảm)**, làm trước Q.4 — chủ dự án duyệt, sau khi ChatGPT/Gemini chấm 5 kịch bản ~2–2,5/5 và cùng chỉ ra lỗi số 1 là bịa chi tiết.
+- 2026-12-09: Xong Q.3 (chủ dự án duyệt 6 mẫu). Q.1 bắt được bản đầu kém hơn (đạt 80% → 60%, model chép câu của mẫu); chuyển mẫu thành lượt hội thoại thì hết chép, giọng văn tốt hơn, nhưng đạt kiểm tra vẫn 70%. Ví dụ không sửa được sai sự thật ("đặt mìn dưới sông Bạch Đằng") → Q.4/4.5.
 - 2026-12-09: Thêm Q.2b (kiểm tra "giọng AI" tiếng Việt, chủ dự án yêu cầu sau khi quét blader/humanizer). Đo `--repeat 2`: dấu hiệu giọng AI mỗi bài 1,4 → 0,45, câu mở đầu lặp 1,1 → 0,4, đạt kiểm tra 90% → 80% (luật chặt hơn; `max_same_opening` nới 3 → 4). Quét thêm Vincentwei1021/video-shotcraft: không dùng (chạy trên Remotion, giấy phép có điều kiện, khác kiểu video).
 - 2026-12-09: Xong Q.2. Bộ đo Q.1 bắt được bản đầu **kém hơn** mốc (đạt 80% → 40%: model 8B chỉ viết 1 câu/cảnh khi số cảnh bị cố định); sửa bằng cách ép khuôn bằng schema JSON. Thử giới hạn số ký tự mỗi câu trong schema → model cắt chữ giữa từ, bỏ.
 - 2026-12-09: Xong 0.8 (CI chạy xanh trên GitHub). GitHub báo các action `checkout@v4`, `setup-uv@v6` dùng Node.js 20 sắp bỏ — nâng phiên bản sau.

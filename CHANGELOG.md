@@ -5,6 +5,25 @@
 ## [Unreleased]
 
 ### Added
+- Q.3: kịch bản mẫu (few-shot) cho từng template.
+  - Mẫu nằm trong `configs/examples/<template>/`, mỗi mẫu một file TOML, có `status`
+    approved/draft. Có 3 mẫu cho `default` và 3 cho `education` (Claude viết, chủ dự án duyệt).
+  - `[script] examples = 2`: mẫu được đưa vào dưới dạng **lượt hội thoại trước** (người dùng
+    nêu ý tưởng → AI trả JSON), không nhét vào giữa luật. Khi nhét vào luật, model 8B chép
+    nguyên câu của mẫu sang bài khác (3/20 bài).
+  - Test bắt buộc mỗi mẫu qua kiểm tra kịch bản, đúng kế hoạch cảnh, và không trùng chủ đề
+    bộ đo.
+  - Đo `--repeat 2` (20 kịch bản), so với lúc chưa có mẫu:
+    - Giọng AI mỗi bài: 0,45 → 0,35.
+    - Câu mở đầu lặp: 0,40 → 0,20.
+    - Số lần viết: 1,95 → 1,75.
+    - Thời gian: 27,5 → 25 s.
+    - Đạt kiểm tra: 80% → 70%.
+    - Lệch độ dài: 11% → 15%.
+    - Không còn bài nào chép câu của mẫu.
+- Lời khuyên sửa lỗi câu mở đầu lặp không còn bảo dùng "nó" (model viết 6 câu "Nó kêu…").
+
+### Added
 - Kiểm tra "giọng AI" tiếng Việt cho kịch bản (Q.2b). Template có `[[script.ai_tells]]`: mẫu
   regex, số lần được dùng (`max`), cách sửa (`fix`). Có 16 mẫu, ví dụ "không chỉ… mà còn",
   "cột mốc quan trọng", "trải nghiệm đáng nhớ", "giúp bạn" lặp lại, quá nhiều câu hỏi.

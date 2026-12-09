@@ -134,3 +134,26 @@ bịa, trái quy tắc "không bịa số liệu".
   - `ai_tell` 2.
   - `same_opening` 1.
 - Mốc chỉ đo 10 bài × 1 lần, nên 90% → 80% có một phần là do nhiễu.
+
+## Q.3 — kịch bản mẫu (few-shot) (2026-12-09)
+
+| Lần đo (`--repeat 2`, 20 bài) | Đạt | Lệch độ dài | Số lần viết | Thời gian | Giọng AI/bài | Mở đầu lặp/bài | Bài chép mẫu |
+|---|---|---|---|---|---|---|---|
+| không mẫu (035429) | 80% | 11,0% | 1,95 | 27,5 s | 0,45 | 0,40 | — |
+| mẫu dán trong luật (041256) | 60% | 16,1% | 2,2 | 34,4 s | 0,80 | 0,60 | 3/20 |
+| **mẫu là lượt hội thoại trước** (042538) | 70% | 15,0% | 1,75 | 25,1 s | **0,35** | **0,20** | **0/20** |
+
+- **Đừng dán mẫu vào giữa luật** với model 8B:
+  - Nó chép nguyên câu sang bài khác chủ đề (bài ngủ ngon có "giữ pin 20–80%", bài bầu trời có
+    "dẫn nước biển vào ruộng").
+  - Prompt dài hơn khiến nó bớt tuân luật.
+- Đưa mẫu thành các lượt chat trước (user: ý tưởng → assistant: JSON) thì hết chép, giọng văn
+  tốt nhất từ trước tới giờ. Nhưng tỉ lệ đạt và độ lệch độ dài kém hơn lúc chưa có mẫu một
+  chút; với 20 bài, chênh lệch này có thể là nhiễu.
+- **Kịch bản mẫu không sửa được sai sự thật**: Bạch Đằng "đặt mìn dưới sông"; mèo kêu rừ rừ
+  được giải thích là "tiếng khóc, gặp nguy hiểm". Cần Q.4 (tự chấm) / 4.5 (nguồn sự thật) /
+  model lớn hơn.
+- Lời khuyên sửa lỗi kiểu "dùng 'nó' thay vì nhắc lại tên" bị model làm theo máy móc: 6 câu
+  "Nó kêu rừ rừ…". Lời khuyên phải gợi ý **nhiều cách**, không đưa một từ thay thế.
+- Mẫu hiện là bản nháp do Claude viết (`status = "draft"`). Theo roadmap, mẫu phải do chủ dự án
+  viết hoặc duyệt.

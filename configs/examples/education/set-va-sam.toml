@@ -1,0 +1,20 @@
+idea = "Sấm sét hình thành như thế nào?"
+title = "Vì sao thấy chớp trước, nghe sấm sau?"
+target_seconds = 45
+status = "approved"
+author = "Claude viết, chủ dự án duyệt 2026-12-09"
+
+[[scenes]]
+sentences = ["Trời mưa giông, tia chớp lóe lên rồi vài giây sau mới nghe tiếng sấm.", "Hai thứ này thật ra sinh ra cùng một lúc."]
+[[scenes]]
+sentences = ["Sét xuất hiện trong những đám mây giông cao, dày và đen kịt.", "Bên trong mây có gió mạnh thổi hạt nước và hạt băng lên xuống liên tục."]
+[[scenes]]
+sentences = ["Các hạt băng va chạm vào nhau và tách điện tích ra.", "Đỉnh mây tích điện dương, còn đáy mây tích điện âm."]
+[[scenes]]
+sentences = ["Khi điện tích dồn đủ nhiều, dòng điện phóng mạnh qua không khí.", "Tia lửa điện khổng lồ đó chính là tia sét ta nhìn thấy."]
+[[scenes]]
+sentences = ["Tia sét nung không khí nóng gấp mấy lần bề mặt Mặt Trời.", "Không khí giãn nở đột ngột và nổ thành tiếng sấm."]
+[[scenes]]
+sentences = ["Ánh sáng đi nhanh hơn âm thanh rất nhiều nên ta thấy chớp trước.", "Đếm số giây rồi chia cho ba là biết sét cách mình mấy cây số."]
+[[scenes]]
+sentences = ["Lần tới trời giông, đừng đứng dưới gốc cây cao hay giữa đồng trống.", "Bạn đã bao giờ thử đếm giây giữa chớp và sấm chưa?"]

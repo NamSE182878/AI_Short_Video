@@ -1,0 +1,20 @@
+idea = "3 lỗi khi sạc điện thoại khiến pin nhanh chai"
+title = "3 thói quen sạc làm pin điện thoại chai nhanh"
+target_seconds = 45
+status = "approved"
+author = "Claude viết, chủ dự án duyệt 2026-12-09"
+
+[[scenes]]
+sentences = ["Điện thoại mới mua hai năm mà pin đã tụt hết chỉ trong vòng từ sáng đến trưa.", "Nhiều khi nguyên nhân nằm ở chính thói quen sạc hằng ngày."]
+[[scenes]]
+sentences = ["Pin lithium trong điện thoại nào cũng yếu dần theo năm tháng.", "Nhưng nhiệt độ cao và sạc sai cách làm pin chai nhanh hơn nhiều."]
+[[scenes]]
+sentences = ["Lỗi đầu tiên là vừa cắm sạc vừa chơi game nặng hàng giờ.", "Máy nóng ran ở cả hai mặt, pin phải chịu nhiệt liên tục."]
+[[scenes]]
+sentences = ["Lỗi thứ hai là để máy sạc dưới gối hoặc trên đệm chăn.", "Hơi nóng không thoát ra được nên pin bị nung lên rất nhanh."]
+[[scenes]]
+sentences = ["Lỗi thứ ba là dùng củ sạc trôi nổi không rõ nguồn gốc.", "Dòng điện chập chờn vừa hại pin vừa dễ gây chập cháy."]
+[[scenes]]
+sentences = ["Cũng đừng đợi máy sập nguồn hẳn rồi mới cắm sạc.", "Giữ pin trong khoảng hai mươi đến tám mươi phần trăm sẽ đỡ chai pin hơn."]
+[[scenes]]
+sentences = ["Tối nay, bạn hãy thử bật chế độ sạc tối ưu trong phần cài đặt pin. Để bảo vệ pin nhé.", "Máy của bạn đang mắc lỗi nào trong ba lỗi kể trên?"]

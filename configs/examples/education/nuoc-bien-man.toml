@@ -1,0 +1,26 @@
+idea = "Vì sao nước biển mặn còn nước sông thì không?"
+title = "Muối trong nước biển từ đâu ra?"
+target_seconds = 60
+status = "approved"
+author = "Claude viết, chủ dự án duyệt 2026-12-09"
+
+[[scenes]]
+sentences = ["Sông nào cũng đổ ra biển, vậy mà nước sông nhạt còn nước biển lại mặn chát.", "Muối trong biển thật ra đến từ chính những dòng sông ấy."]
+[[scenes]]
+sentences = ["Mỗi lít nước biển chứa khoảng ba mươi lăm gam muối hòa tan.", "Phần lớn là muối ăn, tên khoa học là natri clorua."]
+[[scenes]]
+sentences = ["Nước mưa có hòa một chút khí cacbonic nên hơi chua.", "Khi chảy qua đất đá, nước mưa bào mòn và hòa tan khoáng chất."]
+[[scenes]]
+sentences = ["Sông suối mang các khoáng chất hòa tan đó ra tới biển.", "Lượng muối trong nước sông rất ít nên ta không thấy mặn."]
+[[scenes]]
+sentences = ["Ra đến biển, nước bốc hơi dưới nắng rồi thành mây.", "Hơi nước bay đi, còn muối thì ở lại trong lòng biển."]
+[[scenes]]
+sentences = ["Vòng tuần hoàn ấy lặp lại suốt hàng trăm triệu năm.", "Muối cứ thế tích lại, nước biển ngày càng mặn như ngày nay."]
+[[scenes]]
+sentences = ["Núi lửa và khe nứt dưới đáy biển cũng thải thêm khoáng chất.", "Đây là nguồn muối thứ hai, ngoài phần do sông mang tới."]
+[[scenes]]
+sentences = ["Nhiều người nghĩ biển mặn vì có mỏ muối khổng lồ dưới đáy.", "Thực ra muối được tích dần từ đất liền qua rất nhiều năm."]
+[[scenes]]
+sentences = ["Diêm dân ở Cà Ná hay Bạc Liêu làm muối theo đúng cách ấy.", "Họ dẫn nước biển vào ruộng, để nắng làm khô, muối kết tinh lại."]
+[[scenes]]
+sentences = ["Hạt muối trên mâm cơm đã đi một chặng đường rất dài từ núi đá ra biển.", "Bạn đã từng thấy ruộng muối ngoài đời thật chưa?"]
