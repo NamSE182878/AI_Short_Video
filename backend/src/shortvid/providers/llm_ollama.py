@@ -200,7 +200,7 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
         )
     if script.get("key_facts"):
         lines.append(
-            "- key_facts: TRƯỚC khi viết cảnh, ghi 3-5 sự thật chắc chắn về ý tưởng (tên người, "
+            "- key_facts: TRƯỚC khi viết cảnh, ghi 2-5 sự thật chắc chắn về ý tưởng (tên người, "
             "năm, địa danh, nguyên liệu, cách làm). Lời thoại chỉ dùng các sự thật này; điều gì "
             "không chắc thì không nói."
         )
@@ -218,6 +218,14 @@ def build_prompt(request: VideoRequest, template: dict) -> tuple[str, str]:
         scene = '{"narration": "...", "visual_prompt": "..."}'
     lines += ["", f'Trả về JSON: {{"title": "...", {facts}"scenes": [{scene}]}}']
     return system, "\n".join(lines)
+
+
+DEFAULT_TEMPERATURE = 0.7
+
+
+def temperature(template: dict) -> float:
+    """Sampling temperature from `[script] temperature` (S.1: lower = fewer invented details)."""
+    return float(template.get("script", {}).get("temperature", DEFAULT_TEMPERATURE))
 
 
 def example_turns(request: VideoRequest, template: dict) -> list[dict[str, str]]:
@@ -309,7 +317,12 @@ class OllamaScriptWriter:
                 f"không kết nối được Ollama tại {self.host} — Ollama đã chạy chưa? ({exc})"
             ) from exc
 
-    def _chat(self, messages: list[dict[str, str]], schema: dict[str, Any] | None = None) -> str:
+    def _chat(
+        self,
+        messages: list[dict[str, str]],
+        schema: dict[str, Any] | None = None,
+        temperature: float = DEFAULT_TEMPERATURE,
+    ) -> str:
         data = self._post(
             "/api/chat",
             {
@@ -318,7 +331,7 @@ class OllamaScriptWriter:
                 "format": schema or SCRIPT_SCHEMA,
                 "think": False,
                 "stream": False,
-                "options": {"temperature": 0.7},
+                "options": {"temperature": temperature},
             },
         )
         eval_count = data.get("eval_count") or 0
@@ -343,6 +356,7 @@ class OllamaScriptWriter:
                 {"role": "user", "content": user},
             ],
             script_schema(template, request),
+            temperature(template),
         )
         return parse_script(content)
 
@@ -368,6 +382,7 @@ class OllamaScriptWriter:
                 {"role": "user", "content": fix},
             ],
             schema,
+            temperature(template),
         )
         return parse_script(content)
 

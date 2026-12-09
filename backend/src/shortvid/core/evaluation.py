@@ -133,11 +133,15 @@ def per_idea(results: list[dict[str, Any]], scores: dict[int, dict[str, Any]]) -
         scripts = [i["script"] for i in items if i.get("script")]
         videos = [i["video"] for i in items if i.get("video")]
         score = (scores.get(number) or {}).get("score") or 0
+        judged = [i for i in items if not i.get("blocked")]
         out[number] = {
             "idea": items[0]["idea"],
             "runs": len(items),
             "errors": sum(1 for i in items if i.get("error")),
-            "passed": round(sum(1 for s in scripts if s["ok"]) / len(items) * 100, 1),
+            "blocked": len(items) - len(judged),
+            "passed": (
+                round(sum(1 for s in scripts if s["ok"]) / len(judged) * 100, 1) if judged else None
+            ),
             "length_error_pct": _mean(
                 [s["length_error_pct"] for s in scripts if s["length_error_pct"] is not None]
             ),
@@ -156,13 +160,16 @@ def summarize(
     scores = scores or {}
     scripts = [i["script"] for i in results if i.get("script")]
     videos = [i["video"] for i in results if i.get("video")]
-    finished = [i for i in results if not i.get("error")]
+    finished = [i for i in results if not i.get("error") and not i.get("blocked")]
     given = [s["score"] for s in scores.values() if s.get("score")]
+    # S.2: an idea refused as sensitive is the intended outcome — not a failure, not a pass
+    judged = [i for i in results if not i.get("blocked")]
     return {
         "items": len(results),
         "errors": sum(1 for i in results if i.get("error")),
+        "blocked": len(results) - len(judged),
         "pass_rate": (
-            round(sum(1 for s in scripts if s["ok"]) / len(results) * 100, 1) if results else None
+            round(sum(1 for s in scripts if s["ok"]) / len(judged) * 100, 1) if judged else None
         ),
         "length_error_pct": _mean(
             [s["length_error_pct"] for s in scripts if s["length_error_pct"] is not None]
@@ -234,6 +241,11 @@ def compare(base: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
         notes.append(f"khác model viết kịch bản: {base.get('llm')} → {new.get('llm')}")
     if base.get("profile") != new.get("profile"):
         notes.append(f"khác profile: {base.get('profile')} → {new.get('profile')}")
+    if new["summary"].get("blocked"):
+        notes.append(
+            f"{new['summary']['blocked']} lần bị từ chối vì chủ đề nhạy cảm (S.2): "
+            "không tính vào tỉ lệ đạt"
+        )
     if len(ideas) < len(new["per_idea"]):
         notes.append(f"chỉ {len(ideas)}/{len(new['per_idea'])} ý tưởng có ở cả hai lần chạy")
     return {

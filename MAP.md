@@ -27,6 +27,7 @@
 | `configs/templates/` | Gói nội dung theo lĩnh vực (kèm ngưỡng kiểm tra kịch bản) | Thêm thể loại video |
 | `assets/fonts/` | Font đóng gói kèm (Be Vietnam Pro + OFL.txt) — mỗi font có mục trong sổ giấy phép | Thêm font |
 | `configs/workflows/` | Workflow ComfyUI dạng API (JSON, chỗ thay `{{prompt}}`, `{{seed}}`…) | Đổi cách sinh ảnh |
+| `configs/safety/sensitive_topics.toml` | Từ/cụm nhận ra chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo) + mốc năm; ý tưởng chạm vào bị từ chối (S.2) | Chặn nhầm/lọt chủ đề nhạy cảm |
 | `configs/examples/<template>/` | Kịch bản mẫu (few-shot) cho từng template, mỗi mẫu một file; `status` approved/draft (Q.3) | Thêm/duyệt kịch bản mẫu |
 | `configs/eval/` | Bộ 10 ý tưởng mẫu cố định cho `shortvid eval` (đo chất lượng trước/sau mỗi thay đổi, Q.1) | Thêm ý tưởng đánh giá |
 | `registry/licenses.toml` | Sổ giấy phép mọi thành phần sản phẩm | Thêm model/font/nhạc/runtime |

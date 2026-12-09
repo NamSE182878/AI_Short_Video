@@ -20,6 +20,7 @@ from shortvid.core import (
     music_library,
     rights,
     script_check,
+    sensitive,
     storage,
     subtitles,
     visuals,
@@ -148,6 +149,14 @@ def _better(new: script_check.CheckReport, old: script_check.CheckReport) -> boo
     )
 
 
+def check_idea_allowed(idea: str, template: dict) -> None:
+    """S.2: refuse an idea about history, politics or religion (no source-grounded mode yet).
+    Raises sensitive.SensitiveTopicError with a plain-Vietnamese reason and what to do."""
+    hits = sensitive.find_sensitive(idea, sensitive.load_policy(template.get("sensitive")))
+    if hits:
+        raise sensitive.SensitiveTopicError(sensitive.refusal_message(hits), hits)
+
+
 def write_checked_script(
     writer: ScriptWriter,
     request: VideoRequest,
@@ -190,6 +199,14 @@ def write_checked_script(
             f"model failed to return a usable script after {max_attempts} attempts: "
             f"{last_format_error}"
         )
+    if any(i.code == "sensitive_claim" for i in best[1].issues):
+        # S.2: never hand an unverifiable history/politics/religion detail to the next steps
+        script = best[0]
+        hits = sensitive.find_sensitive(
+            f"{script.title}\n" + " ".join(s.narration for s in script.scenes),
+            sensitive.load_policy(template.get("sensitive")),
+        )
+        raise sensitive.SensitiveTopicError(sensitive.drift_message(hits, len(attempts)), hits)
     return best[0], best[1], attempts
 
 
@@ -200,8 +217,10 @@ def create_job(
     target_seconds: int | None = None,
     llm: str | None = None,
 ) -> str:
-    """A new, empty job for an idea (validates the template and LLM choice)."""
+    """A new, empty job for an idea (validates the template, the LLM choice and, S.2, that the
+    idea is not a sensitive topic)."""
     template = ws.template(template_id)
+    check_idea_allowed(idea, template)
     llm_id = llm or ws.profile.providers[ProviderKind.LLM]
     providers.load_all()
     registry.get(ProviderKind.LLM, llm_id)  # LookupError for an unknown model
@@ -236,6 +255,7 @@ def generate_script(
     writer = registry.create(ProviderKind.LLM, llm_id)
     started = time.perf_counter()
     try:
+        check_idea_allowed(request.idea, template)  # a job made before S.2, resumed
         script, report, attempts = write_checked_script(writer, request, template, max_attempts)
     except Exception as exc:
         ws.store.update(job_id, status="failed", error=str(exc))
@@ -1360,6 +1380,8 @@ def run_eval(
                         out["steps"],
                         out["rights"],
                     )
+            except sensitive.SensitiveTopicError as exc:
+                item["blocked"] = str(exc)  # refused on purpose (S.2), not a failure
             except Exception as exc:  # noqa: BLE001 - record it; the rest of the set still runs
                 item["error"] = f"{type(exc).__name__}: {exc}"
             item["elapsed_s"] = round(time.perf_counter() - t0, 1)

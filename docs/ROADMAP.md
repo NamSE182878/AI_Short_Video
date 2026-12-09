@@ -50,7 +50,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 > nhờ ChatGPT + Gemini chấm cùng bộ kịch bản trước/sau.
 
 - [ ] S.1 Chống bịa ở mọi chủ đề: bỏ luật đẩy model thêm chi tiết; chỉ nói điều chắc chắn, không chắc thì nói chung; ngắn hơn còn hơn bịa; nhiệt độ viết thấp hơn
-- [ ] S.2 Nhận ra chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo trước): không có nguồn thì không tự viết; giao diện nói rõ lý do và cách làm tiếp
+- [x] S.2 Nhận ra chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo trước): không có nguồn thì không tự viết; giao diện nói rõ lý do và cách làm tiếp
 - [ ] S.3 Chế độ bám nguồn: ô "Nguồn tham khảo"; model chỉ viết từ nguồn; máy chặn câu có tên/năm/con số không có trong nguồn
 - [ ] S.4 *(Sau)* Kho sự thật do chủ dự án duyệt (có nguồn, ngày duyệt) cho chủ đề hay gặp; thử model lớn hơn (qwen3 14B) — cần tải về, hỏi trước
 
@@ -133,6 +133,8 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong S.2 — `configs/safety/sensitive_topics.toml` + `core/sensitive.py`; ý tưởng lịch sử/chính trị/tôn giáo bị từ chối trước khi gọi model (CLI mã 2, API 422), kịch bản tự chèn chi tiết lịch sử phải viết lại hoặc bị dừng. Eval: Bạch Đằng bị từ chối 2/2; bánh chưng bị dừng 2/2 vì model không bỏ được "thời Hùng Vương". Đạt 56,2% trên các ý tưởng còn lại, lệch độ dài 10%. Gỡ mẫu Hai Bà Trưng.
+- 2026-12-09: Thử S.1 (luật chống bịa + nhiệt độ 0.3): **chưa đạt** — đạt kiểm tra 70% → 55%, độ chính xác (ChatGPT/Gemini chấm) gần như không đổi, Bạch Đằng vẫn sai người chỉ huy. Chưa tick; chờ chủ dự án chọn hướng (xem `context/content-safety.md`).
 - 2026-12-09: Thêm phần **S (sự thật & chủ đề nhạy cảm)**, làm trước Q.4 — chủ dự án duyệt, sau khi ChatGPT/Gemini chấm 5 kịch bản ~2–2,5/5 và cùng chỉ ra lỗi số 1 là bịa chi tiết.
 - 2026-12-09: Xong Q.3 (chủ dự án duyệt 6 mẫu). Q.1 bắt được bản đầu kém hơn (đạt 80% → 60%, model chép câu của mẫu); chuyển mẫu thành lượt hội thoại thì hết chép, giọng văn tốt hơn, nhưng đạt kiểm tra vẫn 70%. Ví dụ không sửa được sai sự thật ("đặt mìn dưới sông Bạch Đằng") → Q.4/4.5.
 - 2026-12-09: Thêm Q.2b (kiểm tra "giọng AI" tiếng Việt, chủ dự án yêu cầu sau khi quét blader/humanizer). Đo `--repeat 2`: dấu hiệu giọng AI mỗi bài 1,4 → 0,45, câu mở đầu lặp 1,1 → 0,4, đạt kiểm tra 90% → 80% (luật chặt hơn; `max_same_opening` nới 3 → 4). Quét thêm Vincentwei1021/video-shotcraft: không dùng (chạy trên Remotion, giấy phép có điều kiện, khác kiểu video).

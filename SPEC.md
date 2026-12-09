@@ -151,6 +151,36 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### S.2 Nhận ra chủ đề nhạy cảm, không có nguồn thì không viết
+
+- Danh sách dấu hiệu nằm trong `configs/safety/sensitive_topics.toml` (sửa file, không sửa
+  code): ba nhóm **lịch sử**, **chính trị**, **tôn giáo**, mỗi nhóm một danh sách từ/cụm (regex),
+  và một mốc năm (`max_history_year`): "năm 938", "thế kỷ X", "40 TCN"… có năm không lớn hơn
+  mốc này thì tính là lịch sử.
+- Ý tưởng chạm một nhóm → **không tạo job, không gọi model**. Người dùng nhận thông báo tiếng
+  Việt dễ hiểu: nhóm nào, từ nào khiến bị chặn, vì sao (tránh sai sự thật), cách làm tiếp (đổi
+  ý tưởng sang chủ đề đời thường, hoặc chờ chế độ có nguồn tham khảo — S.3).
+  - CLI (`script`, `make`) in thông báo và trả mã lỗi 2, không gợi ý `--resume`.
+  - API (`/api/script`, `/api/make`) trả 422 kèm thông báo; phòng thử nghiệm hiển thị thông báo đó.
+- Kịch bản của ý tưởng bình thường mà model tự chèn chi tiết nhạy cảm (vd. "vua Hùng", "năm
+  938") → lỗi chặn `sensitive_claim`, model phải viết lại bỏ chi tiết đó. Viết hết số lần mà
+  vẫn còn → job thất bại với thông báo rõ, **không làm tiếp** thành video.
+- `make --resume` một job cũ có ý tưởng nhạy cảm cũng bị chặn.
+- Kịch bản mẫu (Q.3) không được chứa chi tiết nhạy cảm (test kiểm tra).
+- Eval: ý tưởng bị từ chối ghi là "bị từ chối", không tính là lỗi và không tính vào tỉ lệ đạt.
+- Thử: "Chiến thắng Bạch Đằng năm 938" → bị chặn; "5 mẹo ngủ ngon" → vẫn viết bình thường.
+
+### S.1 Chống bịa ở mọi chủ đề
+
+- Template không còn luật nào khuyến khích "thêm chi tiết" chỉ để đủ độ dài. Thay vào đó có
+  luật: chỉ nói điều chắc chắn; không chắc thì nói chung chung hoặc bỏ; ngắn hơn còn hơn bịa;
+  không tự đặt tên quán, địa chỉ, quãng đường, giá tiền, nguyên liệu, con số mà ý tưởng không nêu.
+- Nhiệt độ khi viết lấy từ `[script] temperature` của template (mặc định 0.7 nếu không có);
+  hai template có sẵn dùng 0.3. Viết lần đầu và viết lại đều dùng cùng giá trị.
+- Kiểm tra có thêm lỗi giọng văn "so sánh nhất không có căn cứ" ("đẹp nhất", "ngon nhất"...).
+- Đo bằng `shortvid eval --repeat 2`: tỉ lệ đạt không thấp hơn lần đo Q.3 (70%) quá 10 điểm;
+  ChatGPT và Gemini chấm lại 5 kịch bản cùng ý tưởng, điểm "chính xác" trung bình phải tăng.
+
 ### Q.3 Kịch bản mẫu (few-shot) cho từng thể loại ✅
 
 - Mỗi template có **3–5 kịch bản mẫu** trong `configs/examples/<template>/`, mỗi mẫu một file

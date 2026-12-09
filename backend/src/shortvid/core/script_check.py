@@ -11,6 +11,7 @@ import unicodedata
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from shortvid.core import sensitive
 from shortvid.core.contracts import Script, VideoRequest
 
 # Spoken words (space-separated tokens; a Vietnamese token is one syllable) per second.
@@ -34,7 +35,8 @@ class ScriptFormatError(ValueError):
 @dataclass(frozen=True)
 class Issue:
     code: str  # foreign_script | too_short | too_long | scene_count | long_sentence |
-    # empty_visual | banned_phrase | repeated_sentence | ai_tell | same_opening
+    # empty_visual | banned_phrase | repeated_sentence | ai_tell | same_opening |
+    # sensitive_claim (S.2: history/politics/religion details without a source)
     message: str  # Vietnamese, shown to the user and fed back to the model
     scene: int | None = None
     blocking: bool = True
@@ -299,10 +301,15 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
                     Issue(
                         "same_opening",
                         f"{count} câu cùng mở đầu bằng “{opening} …” (tối đa {max_same}). "
-                        "Mở đầu mỗi câu một kiểu: bằng thời điểm (“Khi…”, “Ban đêm…”), "
-                        "nơi chốn, hành động, con người, hoặc gộp hai câu làm một.",
+                        "Mở đầu mỗi câu một kiểu: bằng thời điểm, nơi chốn, hành động hay "
+                        "con người đúng với nội dung câu đó, hoặc gộp hai câu làm một.",
                     )
                 )
+    claims = sensitive.find_sensitive(
+        f"{script.title}\n{whole}", sensitive.load_policy(template.get("sensitive"))
+    )
+    if claims:
+        issues.append(Issue("sensitive_claim", sensitive.claim_fix(claims)))
     for tell, hits in find_ai_tells(whole, load_ai_tells(template)):
         allowed = "không được dùng" if tell.max == 0 else f"tối đa {tell.max} lần"
         sample = ", ".join(f"“{h.strip()}”" for h in hits[:3])

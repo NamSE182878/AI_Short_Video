@@ -1,0 +1,20 @@
+idea = "Vì sao cắt hành tây lại cay mắt?"
+title = "Vì sao cắt hành tây lại chảy nước mắt?"
+target_seconds = 45
+status = "approved"
+author = "Claude viết, chủ dự án duyệt 2026-12-09 (thay mẫu Hai Bà Trưng, gỡ theo S.2)"
+
+[[scenes]]
+sentences = ["Mới cắt vài nhát hành tây mà mắt đã cay xè, nước mắt chảy ròng.", "Thủ phạm là một chất khí bay ra từ chính củ hành."]
+[[scenes]]
+sentences = ["Củ hành còn nguyên thì không làm ai cay mắt cả.", "Các chất gây cay nằm tách riêng trong từng tế bào nhỏ."]
+[[scenes]]
+sentences = ["Lưỡi dao cắt qua làm vỡ tế bào, các chất này trộn vào nhau.", "Chúng phản ứng rất nhanh và tạo ra một chất khí có lưu huỳnh."]
+[[scenes]]
+sentences = ["Chất khí đó bay lên và chạm vào bề mặt ướt của mắt.", "Dây thần kinh ở mắt thấy bị kích thích liền báo cho não."]
+[[scenes]]
+sentences = ["Não ra lệnh cho tuyến lệ tiết nước mắt để rửa trôi chất lạ.", "Vì vậy càng cắt lâu và càng sát mặt, nước mắt càng nhiều."]
+[[scenes]]
+sentences = ["Nhiều người nghĩ dụi mắt sẽ đỡ cay, thật ra tay dính nước hành còn làm cay thêm.", "Rửa tay rồi lấy nước sạch rửa mắt mới đỡ."]
+[[scenes]]
+sentences = ["Lần tới hãy để hành vào ngăn mát một lúc và dùng dao thật sắc.", "Bạn thường làm gì để đỡ cay mắt khi cắt hành?"]

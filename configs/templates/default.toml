@@ -16,6 +16,7 @@ length_tolerance = 0.25       # spoken length may differ from target_seconds by 
 sentences_per_scene = 2       # the prompt asks for exactly this many sentences per scene (Q.2)
 key_facts = true              # model lists sure facts first, then only uses them (Q.2)
 forbid_repeats = true         # the same sentence twice is a blocking issue (Q.2)
+temperature = 0.3             # lower = fewer invented details (S.1); provider default 0.7
 examples = 2                  # example scripts shown in the prompt, from configs/examples/<id>/ (Q.3)
 max_same_opening = 4          # at most 4 sentences may start with the same two words (Q.2b)
 hooks = [
@@ -28,7 +29,8 @@ hooks = [
 ending = "Kết bằng một lời khuyên cụ thể làm được ngay, hoặc một câu hỏi liên quan để người xem bình luận. Không kêu gọi thích/chia sẻ."
 rules = [
   "Mỗi cảnh đưa ra ít nhất một thông tin mới; không nhắc lại ý của cảnh trước",
-  "Muốn đủ độ dài thì thêm nguyên nhân, cách làm, ví dụ, hệ quả hoặc chi tiết thật (giờ giấc, dụng cụ, nguyên liệu); không kéo dài câu bằng tính từ",
+  "CHỈ nói điều bạn chắc chắn đúng; không chắc thì nói chung chung hoặc bỏ hẳn. Viết ngắn hơn còn hơn bịa",
+  "Không tự đặt tên quán, địa chỉ, quãng đường, giá tiền, nguyên liệu hay con số mà ý tưởng không nêu",
   "Không tự thêm tên thành phố hay địa danh mà ý tưởng không nhắc tới",
   "Không bịa số liệu, giá tiền, phần trăm (vd. \"80% người…\") hay trích dẫn; nếu không chắc thì nói chung chung",
   "Không nhắc tên thương hiệu hoặc người thật trừ khi người dùng yêu cầu",
@@ -141,6 +143,12 @@ pattern = '\?'
 max = 2
 fix = "chỉ hỏi ở câu mở đầu và câu kết, còn lại nói thẳng"
 
+
+[[script.ai_tells]]
+name = "So sánh nhất không có căn cứ (\"đẹp nhất\", \"ngon nhất\")"
+pattern = '\b(đẹp|ngon|rẻ|tốt|nổi tiếng|chuẩn) nhất\b'
+fix = "bỏ so sánh nhất, tả điều cụ thể và chắc chắn"
+
 [[script.sections]]
 name = "Mở đầu (hook)"
 share = 0.12
@@ -154,7 +162,7 @@ guide = "nêu rõ vấn đề hoặc bối cảnh: ai gặp, khi nào, vì sao �
 [[script.sections]]
 name = "Nội dung chính"
 share = 0.5
-guide = "mỗi cảnh 1 ý (1 mẹo, 1 bước, 1 điểm), câu thứ hai có chi tiết cụ thể: cách làm, ví dụ, hệ quả; ý tưởng nêu bao nhiêu ý (vd. 5 mẹo) thì nói đủ bấy nhiêu, có thể gộp 2 ý ngắn vào một cảnh"
+guide = "mỗi cảnh 1 ý (1 mẹo, 1 bước, 1 điểm), câu thứ hai giải thích vì sao hoặc làm thế nào, chỉ bằng điều chắc chắn; ý tưởng nêu bao nhiêu ý (vd. 5 mẹo) thì nói đủ bấy nhiêu, có thể gộp 2 ý ngắn vào một cảnh"
 
 [[script.sections]]
 name = "Điểm nhấn"

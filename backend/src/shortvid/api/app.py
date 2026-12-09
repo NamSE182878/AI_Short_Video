@@ -22,6 +22,7 @@ from shortvid.core.providers import (
     MusicUnavailableError,
     ProviderKind,
 )
+from shortvid.core.sensitive import SensitiveTopicError
 from shortvid.providers.asr_whisper import ASRUnavailableError
 from shortvid.providers.llm_ollama import DEFAULT_HOST, OllamaError
 from shortvid.providers.tts_vieneu import TTSUnavailableError
@@ -126,6 +127,8 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
             result = services.generate_script(
                 ws, body.idea, body.template, body.target_seconds, body.llm
             )
+        except SensitiveTopicError as exc:
+            raise HTTPException(422, str(exc)) from exc
         except FileNotFoundError as exc:
             raise HTTPException(404, str(exc)) from exc
         except (OllamaError, script_check.ScriptFormatError, LookupError, ValueError) as exc:
@@ -393,7 +396,7 @@ def create_app(ws: services.Workspace | None = None) -> FastAPI:
         except FileNotFoundError as exc:
             make_lock.release()
             raise HTTPException(404, str(exc)) from exc
-        except LookupError as exc:
+        except (LookupError, SensitiveTopicError) as exc:
             make_lock.release()
             raise HTTPException(422, str(exc)) from exc
         start_make(

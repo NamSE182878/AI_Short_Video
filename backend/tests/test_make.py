@@ -368,3 +368,26 @@ def test_api_resume_and_interrupted_run(ws: services.Workspace) -> None:
     assert [s["state"] for s in job["run"]["steps"]][-1] == "done"
     assert client.post("/api/jobs/nope/make").status_code == 404
     assert client.get("/api/make").json() == {"running": None}  # lock released after 404
+
+
+def test_sensitive_idea_is_refused_everywhere(
+    ws: services.Workspace, capsys: pytest.CaptureFixture[str], monkeypatch
+) -> None:
+    """S.2: no job is made, the CLI exits 2 without a --resume hint, the API answers 422."""
+    from fastapi.testclient import TestClient
+
+    from shortvid.api.app import create_app
+
+    idea = "Chiến thắng Bạch Đằng năm 938 diễn ra thế nào"
+    monkeypatch.setattr(services.Workspace, "open", classmethod(lambda cls, *a, **k: ws))
+    assert cli.main(["make", idea]) == 2
+    err = capsys.readouterr().err
+    assert "không làm video" in err and "lịch sử" in err and "--resume" not in err
+    assert cli.main(["script", idea]) == 2
+    assert ws.store.list(limit=5) == []
+
+    client = TestClient(create_app(ws))
+    for path in ("/api/make", "/api/script"):
+        res = client.post(path, json={"idea": idea, "target_seconds": 10})
+        assert res.status_code == 422 and "Nguồn tham khảo" in res.json()["detail"]
+    assert client.get("/api/make").json() == {"running": None}

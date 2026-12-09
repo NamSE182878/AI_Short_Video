@@ -187,3 +187,13 @@ def test_shipped_examples_do_not_reuse_eval_topics() -> None:
     for template_id, _, ex in shipped():
         text = " ".join([ex["idea"], ex["title"], *(" ".join(s) for s in ex["scenes"])]).lower()
         assert not [t for t in topics if t in text], f"{template_id}/{ex['id']}"
+
+
+def test_temperature_comes_from_the_template():
+    assert llm_ollama.temperature({}) == llm_ollama.DEFAULT_TEMPERATURE
+    assert llm_ollama.temperature({"script": {"temperature": 0.3}}) == 0.3
+    for path in TEMPLATES:
+        tpl = config.load_template(path)
+        assert tpl["script"]["temperature"] <= 0.4, "S.1: low temperature to curb invention"
+        rules = " ".join(tpl["script"]["rules"])
+        assert "chắc chắn" in rules and "chi tiết thật" not in rules

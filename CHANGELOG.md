@@ -4,7 +4,25 @@
 
 ## [Unreleased]
 
+### Changed
+- S.1: chống bịa chi tiết ở mọi chủ đề.
+  - Bỏ luật "thêm chi tiết thật (giờ giấc, dụng cụ, nguyên liệu)" để đủ độ dài; thay bằng
+    "chỉ nói điều chắc chắn, ngắn hơn còn hơn bịa" và cấm tự đặt tên quán, giá, nguyên liệu, con số.
+  - `[script] temperature` trong template (mặc định 0.7; hai template có sẵn dùng 0.3),
+    dùng cho cả viết lần đầu và viết lại.
+  - Lỗi giọng văn mới: so sánh nhất không có căn cứ ("đẹp nhất", "ngon nhất"...).
+
 ### Added
+- S.2: chủ đề nhạy cảm (lịch sử, chính trị, tôn giáo) không có nguồn thì không viết.
+  - Danh sách dấu hiệu trong `configs/safety/sensitive_topics.toml` (regex + mốc năm),
+    bộ nhận diện `shortvid.core.sensitive` (stdlib).
+  - Ý tưởng chạm chủ đề → từ chối trước khi tạo job hay gọi model, kèm lý do và cách làm tiếp;
+    CLI trả mã 2, API trả 422, phòng thử nghiệm hiện thông báo. `make --resume` job cũ cũng bị chặn.
+  - Kịch bản tự chèn chi tiết nhạy cảm → lỗi chặn `sensitive_claim`, model viết lại; còn sau
+    hết số lần viết → dừng, không làm tiếp thành video.
+  - Eval ghi "từ chối", không tính là lỗi và không tính vào tỉ lệ đạt.
+  - Gỡ kịch bản mẫu `education/hai-ba-trung` (lịch sử, không nguồn); thêm mẫu
+    `education/hanh-tay-cay-mat` (chủ dự án đã duyệt).
 - Q.3: kịch bản mẫu (few-shot) cho từng template.
   - Mẫu nằm trong `configs/examples/<template>/`, mỗi mẫu một file TOML, có `status`
     approved/draft. Có 3 mẫu cho `default` và 3 cho `education` (Claude viết, chủ dự án duyệt).

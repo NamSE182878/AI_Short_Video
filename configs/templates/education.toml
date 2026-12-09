@@ -13,6 +13,7 @@ length_tolerance = 0.25       # spoken length may differ from target_seconds by 
 sentences_per_scene = 2       # the prompt asks for exactly this many sentences per scene (Q.2)
 key_facts = true              # model lists sure facts first, then only uses them (Q.2)
 forbid_repeats = true         # the same sentence twice is a blocking issue (Q.2)
+temperature = 0.3             # lower = fewer invented details (S.1); provider default 0.7
 examples = 2                  # example scripts shown in the prompt, from configs/examples/<id>/ (Q.3)
 max_same_opening = 4          # at most 4 sentences may start with the same two words (Q.2b)
 hooks = [
@@ -28,7 +29,8 @@ rules = [
   "Gọi đúng tên người, địa danh, năm, triều đại và phe phái (gọi quân đội, nước, nhân vật bằng tên chính xác, không gọi chung chung)",
   "Không bịa số liệu, ngày tháng, trích dẫn",
   "Mỗi cảnh đưa ra ít nhất một thông tin mới; không nhắc lại ý của cảnh trước",
-  "Muốn đủ độ dài thì thêm nguyên nhân, diễn biến, ví dụ đời thường, hệ quả; không kéo dài câu bằng tính từ",
+  "CHỈ nói điều bạn chắc chắn đúng; không chắc thì nói chung chung hoặc bỏ hẳn. Viết ngắn hơn còn hơn bịa",
+  "Không tự đặt tên quán, địa chỉ, quãng đường, giá tiền, nguyên liệu hay con số mà ý tưởng không nêu",
   "Giải thích từ khó bằng một ví dụ quen thuộc với người Việt",
 ]
 banned_phrases = [
@@ -133,6 +135,12 @@ pattern = '\?'
 max = 2
 fix = "chỉ hỏi ở câu mở đầu và câu kết, còn lại nói thẳng"
 
+
+[[script.ai_tells]]
+name = "So sánh nhất không có căn cứ (\"đẹp nhất\", \"ngon nhất\")"
+pattern = '\b(đẹp|ngon|rẻ|tốt|nổi tiếng|chuẩn) nhất\b'
+fix = "bỏ so sánh nhất, tả điều cụ thể và chắc chắn"
+
 [[script.sections]]
 name = "Mở đầu (hook)"
 share = 0.1
@@ -146,7 +154,7 @@ guide = "định nghĩa ngắn hoặc bối cảnh chính xác: thời gian, nơ
 [[script.sections]]
 name = "Giải thích"
 share = 0.45
-guide = "theo chuỗi nguyên nhân → cách nó diễn ra → kết quả; mỗi cảnh 1 bước, có chi tiết cụ thể"
+guide = "theo chuỗi nguyên nhân → cách nó diễn ra → kết quả; mỗi cảnh 1 bước, chỉ dùng điều chắc chắn"
 
 [[script.sections]]
 name = "Ví dụ hoặc hiểu lầm"

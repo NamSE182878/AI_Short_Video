@@ -52,3 +52,44 @@
   - Điều 8 Luật An ninh mạng 2018 cấm xuyên tạc lịch sử.
   - ChatGPT nói luật này đã được thay bằng Luật 116/2025/QH15 (hiệu lực 01/07/2026).
     **Chưa kiểm chứng.** Phải đọc văn bản chính thức trước khi trích dẫn; cần luật sư rà soát.
+
+## S.1 — thử chống bịa bằng luật trong prompt (2026-12-09): KHÔNG đạt
+
+Thay đổi: bỏ luật "thêm chi tiết thật" để đủ độ dài; thêm luật "chỉ nói điều chắc chắn, không tự
+đặt tên/giá/nguyên liệu/con số"; thêm lỗi "so sánh nhất không có căn cứ"; nhiệt độ 0.3.
+
+| Lần đo (20 kịch bản) | Đạt kiểm tra | Lệch độ dài | Ghi chú |
+|---|---|---|---|
+| 042538 (Q.3, trước) | 70% | 15,0% | |
+| 123827 (S.1, nhiệt độ 0.3) | 55% | 11,3% | same_opening 1 → 5 bài |
+| 124916 (S.1, nhiệt độ 0.7) | 55% | 13,9% | bịa còn nặng hơn |
+
+- ChatGPT + Gemini chấm lại cùng 5 chủ đề: điểm "chính xác" **gần như không đổi** (Gemini
+  2,6 → 2,6; ChatGPT tăng nhẹ ở 2 bài, giảm ở 1 bài). Model vẫn bịa: phở "dùng bún", "nước tương
+  thay nước mắm"; bánh chưng "luộc nồi đất", "bánh chè tròn"; ngủ ngon tự đặt 37 °C, 20–22 °C.
+- **Lịch sử tệ hơn mọi chủ đề**: cả hai nhiệt độ đều viết Bạch Đằng 938 do "Lý Thường Kiệt"
+  chỉ huy (đúng: Ngô Quyền), có lần thành "quân Tống", "triều Lý". Bánh chưng có "người nông
+  dân Triệu Tôn". → S.2 (chặn chủ đề nhạy cảm khi không có nguồn) là việc gấp.
+- Model chép nguyên văn ví dụ trong thông báo lỗi ("Ban đêm…" → "Ban đêm, tiền bạn tiết kiệm…").
+  Đã bỏ ví dụ cụ thể khỏi thông báo `same_opening`. Bài học: không đưa từ mẫu cụ thể vào
+  thông báo sửa lỗi cho model 8B.
+- Gemini chẩn đoán: ép đủ 5–10 cảnh mà không có dữ liệu đầu vào thì model 8B bịa để lấp chỗ.
+  Luật chữ và nhiệt độ không chữa được thiếu kiến thức nền. Hướng sửa: bám nguồn (S.3), số cảnh
+  theo lượng thông tin có thật, hoặc model lớn hơn (S.4).
+- Giữ nhiệt độ 0.3 (ở 0.7 bịa tên người/triều đại nhiều hơn, lệch độ dài lớn hơn).
+
+## S.2 — từ chối chủ đề nhạy cảm (2026-12-09): xong
+
+- Dấu hiệu nằm trong `configs/safety/sensitive_topics.toml`: lịch sử, chính trị, tôn giáo +
+  `max_history_year = 1990` ("năm 938", "thế kỷ XV", "257 TCN"). Đã tránh các từ hay chặn nhầm:
+  "chế độ" (chế độ ăn), "nhà Lý/Trần/Minh" (nhà lý thuyết, nhà trần thấp), "năm 3" (sinh viên),
+  "cách mạng" đứng một mình, "thế kỷ 21".
+- Ý tưởng chạm chủ đề → từ chối, không gọi model. Kịch bản tự chèn → `sensitive_claim` bắt
+  viết lại; hết 3 lần vẫn còn → dừng (`SensitiveTopicError`), không làm thành video.
+- Eval 195754: Bạch Đằng bị từ chối ngay (2/2). **Bánh chưng bị dừng 2/2**: model 8B không
+  viết nổi bài bánh chưng mà không nhắc "thời Hùng Vương" → chủ đề văn hóa gắn truyền thuyết
+  cũng bị chặn. Chấp nhận (an toàn trước); S.3 (bám nguồn) sẽ mở lại các chủ đề này.
+- Gỡ kịch bản mẫu Hai Bà Trưng (Claude tự viết, không có nguồn đối chiếu); thay bằng mẫu
+  "hành tây cay mắt" (chủ dự án đã duyệt 2026-12-09).
+- Bộ lọc từ khóa **có thể bị lách** (ChatGPT/Gemini đã cảnh báo, vd. "trận thủy chiến trên sông
+  ở miền Bắc thế kỷ thứ mười"). Đây là lớp chặn đầu, không phải bảo đảm; lớp sau là S.3.

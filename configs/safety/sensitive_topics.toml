@@ -1,0 +1,55 @@
+# Chủ đề nhạy cảm (roadmap S.2, context/content-safety.md).
+#
+# Nguyên tắc của chủ dự án (2026-12-09): lịch sử, chính trị, tôn giáo chỉ được viết khi có
+# thông tin chắc chắn từ nguồn uy tín. Model 8B chạy trên máy bịa sai cả tên người chỉ huy trận
+# Bạch Đằng, nên khi chưa có chế độ bám nguồn (S.3) thì app KHÔNG tự viết các chủ đề này.
+#
+# - Ý tưởng chạm một nhóm → từ chối, không gọi model.
+# - Kịch bản (của ý tưởng bình thường) tự chèn các từ này → bắt model viết lại, bỏ chi tiết đó.
+#
+# `terms`: biểu thức chính quy (regex), viết chữ thường; so khớp không phân biệt hoa/thường, có
+# ranh giới từ (\b) hai đầu. Dùng chuỗi '...' để không phải gõ \\ hai lần.
+# Thêm từ khi thấy lọt; bớt từ khi chặn nhầm chủ đề đời thường — rồi chạy `uv run pytest`.
+
+# "năm 938" (3–4 chữ số), "thế kỷ 15", "40 TCN": năm từ mốc này trở về trước tính là lịch sử.
+max_history_year = 1990
+
+[[topics]]
+key = "history"
+label = "lịch sử"
+terms = [
+  'lịch sử', 'sử sách', 'sử việt', 'triều đại', 'triều đình', 'nhà vua', 'hoàng đế', 'vương triều',
+  # không có "nhà Lý/Trần/Hồ/Minh…": trùng "nhà lý thuyết", "nhà trần thấp", "nhà minh bạch"
+  'nhà (ngô|đinh|tiền lê|hậu lê|mạc|tây sơn|nguyễn|hán|đông hán|tống)',
+  'triều (ngô|đinh|lý|trần|hồ|lê|mạc|tây sơn|nguyễn|hán|tống|nguyên|minh|thanh)',
+  'thời (hùng vương|bắc thuộc|phong kiến|pháp thuộc|ngô|đinh|lý|trần|hồ|lê|tây sơn)',
+  'hùng vương', 'vua hùng', 'văn lang', 'âu lạc', 'an dương vương', 'đại việt', 'đại cồ việt',
+  'khởi nghĩa', 'kháng chiến', 'chiến tranh', 'xâm lược', 'đô hộ', 'cách mạng tháng tám', 'thực dân',
+  'đế quốc', 'giặc', 'quân xâm lược', 'trận đánh', 'trận chiến', 'thủy chiến', 'chiến dịch',
+  'chiến thắng (bạch đằng|điện biên|chi lăng|đống đa|ngọc hồi|rạch gầm)',
+  'bạch đằng', 'điện biên phủ', 'chi lăng', 'đống đa', 'rạch gầm', 'xoài mút', 'như nguyệt',
+  'ngô quyền', 'hai bà trưng', 'trưng trắc', 'trưng nhị', 'bà triệu', 'lý bí', 'mai thúc loan',
+  'đinh bộ lĩnh', 'lê hoàn', 'lý công uẩn', 'lý thái tổ', 'lý thường kiệt', 'trần hưng đạo',
+  'trần quốc tuấn', 'trần nhân tông', 'lê lợi', 'nguyễn trãi', 'quang trung', 'nguyễn huệ',
+  'gia long', 'nguyễn ánh', 'phan bội châu', 'phan châu trinh', 'hồ chí minh', 'bác hồ',
+  'võ nguyên giáp', 'tô định', 'mã viện', 'lưu hoằng tháo',
+]
+
+[[topics]]
+key = "politics"
+label = "chính trị"
+terms = [
+  'chính trị', 'đảng cộng sản', 'đảng viên', 'đảng và nhà nước', 'nhà nước', 'chính phủ',
+  'quốc hội', 'bộ chính trị', 'tổng bí thư', 'chủ tịch nước', 'thủ tướng', 'bầu cử', 'biểu tình',
+  # không có "chế độ" (trùng "chế độ ăn", "chế độ ngủ")
+  'dân chủ', 'nhân quyền', 'chế độ chính trị', 'chủ quyền', 'biển đảo', 'biển đông', 'hoàng sa',
+  'trường sa', 'biên giới', 'lãnh thổ', 'phản động', 'tham nhũng', 'chính quyền',
+]
+
+[[topics]]
+key = "religion"
+label = "tôn giáo"
+terms = [
+  'tôn giáo', 'phật giáo', 'phật pháp', 'giáo hội', 'công giáo', 'thiên chúa giáo', 'tin lành',
+  'hồi giáo', 'cao đài', 'hòa hảo', 'giáo lý', 'kinh thánh', 'kinh phật', 'đạo mẫu', 'tà đạo',
+]

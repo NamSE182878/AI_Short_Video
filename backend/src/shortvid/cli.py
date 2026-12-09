@@ -66,11 +66,15 @@ def _cmd_vet_repo(args: argparse.Namespace) -> int:
 def _cmd_script(args: argparse.Namespace) -> int:
     from shortvid import services
     from shortvid.core.script_check import ScriptFormatError
+    from shortvid.core.sensitive import SensitiveTopicError
     from shortvid.providers.llm_ollama import OllamaError
 
     ws = services.Workspace.open(args.profile)
     try:
         result = services.generate_script(ws, args.idea, args.template, args.seconds, args.llm)
+    except SensitiveTopicError as exc:
+        print(f"không viết: {exc}", file=sys.stderr)
+        return 2
     except (OllamaError, ScriptFormatError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -89,6 +93,7 @@ def _cmd_script(args: argparse.Namespace) -> int:
 
 def _cmd_make(args: argparse.Namespace) -> int:
     from shortvid import services
+    from shortvid.core.sensitive import SensitiveTopicError
 
     ws = services.Workspace.open(args.profile)
     if bool(args.idea) == bool(args.resume):
@@ -139,6 +144,9 @@ def _cmd_make(args: argparse.Namespace) -> int:
 
     try:
         result = services.make_all(ws, args.idea, options, job_id=args.resume, on_progress=progress)
+    except SensitiveTopicError as exc:  # refused on purpose (S.2): nothing to resume
+        print(f"không làm video: {exc}", file=sys.stderr)
+        return 2
     except Exception as exc:  # noqa: BLE001 - CLI reports any failure; the job keeps its files
         print(f"error: {exc}", file=sys.stderr)
         job_id = args.resume or next((j["job_id"] for j in ws.store.list(limit=1)), None)
@@ -196,6 +204,9 @@ def _cmd_eval(args: argparse.Namespace) -> int:
 
     def on_item(done: int, total: int, item: dict) -> None:
         head = f"[{done}/{total}] #{item['number']} {item['idea'][:48]}"
+        if item.get("blocked"):
+            print(f"{head}: từ chối (chủ đề nhạy cảm)", flush=True)
+            return
         if item["error"]:
             print(f"{head}: LỖI {item['error']}", flush=True)
             return

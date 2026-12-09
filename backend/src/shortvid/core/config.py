@@ -49,10 +49,20 @@ EXAMPLE_STATUSES = ("approved", "draft")  # order = preference when choosing exa
 
 def load_template(path: Path) -> dict:
     """A content template plus its example scripts (Q.3) under
-    `configs/examples/<template id>/*.toml`, attached as `data["examples"]`."""
+    `configs/examples/<template id>/*.toml`, attached as `data["examples"]`, and the
+    sensitive-topic list (S.2) `configs/safety/sensitive_topics.toml` as `data["sensitive"]`."""
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     data["examples"] = load_examples(path.parent.parent / "examples" / path.stem)
+    data["sensitive"] = load_sensitive_topics(path.parent.parent / "safety" / SENSITIVE_FILE)
     return data
+
+
+SENSITIVE_FILE = "sensitive_topics.toml"
+
+
+def load_sensitive_topics(path: Path) -> dict:
+    """The parsed sensitive-topic list; {} when the file is missing (no checks)."""
+    return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
 def load_examples(folder: Path) -> list[dict]:
