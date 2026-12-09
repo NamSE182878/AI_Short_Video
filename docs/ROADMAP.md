@@ -54,6 +54,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 - [x] S.3 Chế độ bám nguồn: ô "Nguồn tham khảo"; model chỉ viết từ nguồn; máy chặn câu có tên/năm/con số không có trong nguồn
 - [x] S.5 Kiểm tra nghĩa từng câu so với nguồn: bắt câu đúng tên nhưng sai việc, sai quan hệ nhân quả ("tự chủ suốt hơn một nghìn năm") — chủ dự án chọn dùng qwen3:8b làm người soát (không tải thêm)
 - [x] S.6 Độ dài vừa với nguồn: ước lượng số giây nguồn đủ kể, hạ độ dài + báo người dùng; bắt kể đủ mọi ý của nguồn
+- [x] S.7 Kể đúng thứ tự như nguồn: code so thứ tự câu kể với thứ tự trong nguồn, câu đảo xa thì code chuyển về đúng chỗ
 - [ ] S.4 *(Sau)* Kho sự thật do chủ dự án duyệt (có nguồn, ngày duyệt) cho chủ đề hay gặp; thử model lớn hơn (qwen3 14B) — cần tải về, hỏi trước
 
 ## Nâng chất lượng (Q) — chủ dự án duyệt 2026-12-08
@@ -135,6 +136,7 @@ Máy phát triển (2026-12-08): RTX 4070 Laptop 8GB VRAM · 32GB RAM · Ryzen A
 
 ## Nhật ký thay đổi roadmap
 
+- 2026-12-09: Xong S.7 — câu kể sai thứ tự so với nguồn được code chuyển về đúng chỗ (model 8B không tự sắp lại được); bản có câu sai sự thật luôn xếp sau. 7 lần chạy thật sau cùng: 6 đúng thứ tự, 1 dừng vì từ "trận chiến" (luật S.2, chưa đổi).
 - 2026-12-09: Xong S.6 — nguồn đủ cho bao nhiêu giây thì làm bấy nhiêu (hạ độ dài + cảnh báo `source_short` ở CLI/API/phòng thử nghiệm); kịch bản ngắn mà còn câu nguồn chưa kể → lỗi chặn `missing_ideas` trích nguyên các ý còn thiếu. Bạch Đằng 45 giây / Hai Bà Trưng 40 giây: từ 12–15 giây lên 21–33 giây (mục tiêu đã hạ 23–29), đúng hết tên/năm/địa danh.
 - 2026-12-09: Xong S.5 — qwen3:8b soát từng nhóm 4 câu so với nguồn (đúng / thêm ngoài nguồn / trái nguồn, kèm bằng chứng); câu sai bị code cắt bỏ (còn ≥ 60% câu), cắt nhiều hơn thì viết lại; có nguồn thì dùng kế hoạch cảnh riêng không có "hiểu lầm"/"ý nghĩa". Bạch Đằng + nguồn: 0/3 → 3/3 qua, không còn câu sai sự thật; đổi lại kịch bản ngắn (20–28 giây thay vì 45) và chậm hơn (90–140 giây).
 - 2026-12-09: Xong S.3 — ô "Nguồn tham khảo" / `--source-file` / trường `source`; có nguồn 200–6000 ký tự thì ý tưởng nhạy cảm được viết, prompt chỉ cho dùng nguồn, code hậu kiểm tên riêng + con số phải có trong nguồn (`core/grounding.py`). Thử thật Bạch Đằng + nguồn SGK: 2/2 đúng Ngô Quyền, Lưu Hoằng Tháo, 938/939, Cổ Loa; ChatGPT chấm bám nguồn 3–3,5/5 (lỗi còn lại ở mức nghĩa câu, máy chưa bắt).

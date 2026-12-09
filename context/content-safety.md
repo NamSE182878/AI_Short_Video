@@ -167,3 +167,18 @@ Thay đổi: bỏ luật "thêm chi tiết thật" để đủ độ dài; thêm
   - người soát không ổn định với câu ghép hai ý ("Lưu Hoằng Tháo tử trận, chiến thắng Bạch Đằng
     chấm dứt Bắc thuộc" lúc bị cắt, lúc qua);
   - cảnh báo "cần từ 6 đến 10 cảnh" hơi thừa khi bài ngắn theo nguồn.
+
+## S.7 — kể đúng thứ tự như nguồn (2026-12-09): xong
+
+- 18 kịch bản thật có nguồn: 3–4 bài đảo thứ tự (ví dụ "Trưng Trắc làm vua" sau "Năm 43, hy
+  sinh"). Người soát S.5 xét từng câu nên không bắt được.
+- Bắt model sắp lại: không ăn thua (còn nguyên sau 3 lần). Code chuyển câu về sau câu kể việc
+  trước nó: đúng 4/4, giữ nguyên chữ nên không cần soát lại.
+- Bẫy: câu chứa ý của hai câu nguồn ("Quân Nam Hán bị đắm, Lưu Hoằng Tháo tử trận") khớp ngang
+  nhau → bị chuyển sai lên đầu. Sửa: hòa thì lấy câu nguồn được kể đủ hơn, vẫn hòa thì không
+  chuyển ("thà để yên còn hơn đặt sai").
+- Bẫy 2: bản có câu sai nguồn được giữ thay cho bản sau chỉ sai thứ tự (cùng 1 lỗi chặn) → cả
+  job bị dừng. Sửa: lỗi sai sự thật xếp nặng hơn mọi lỗi khác.
+- Còn lại: Bạch Đằng 1/4 lần dừng vì model viết "trận chiến" — từ này nằm trong danh sách chi
+  tiết lịch sử của S.2 và không có trong nguồn. Là từ chung chung, có người soát S.5 rồi; cân
+  nhắc: khi có nguồn, chỉ chặn tên riêng/năm/số không có trong nguồn, không chặn từ chung.

@@ -142,8 +142,19 @@ class ScriptResult:
     attempts: list[dict[str, Any]]
 
 
+FACT_ISSUES = ("unsourced_detail", "unsupported_sentence")
+
+
+def _fact_issues(report: script_check.CheckReport) -> int:
+    return sum(1 for i in report.issues if i.blocking and i.code in FACT_ISSUES)
+
+
 def _better(new: script_check.CheckReport, old: script_check.CheckReport) -> bool:
-    """Fewer blocking issues wins; on a tie, the length closer to the target wins."""
+    """Fewer fact issues wins (a wrong fact is worse than a wrong order or length — a kept
+    attempt with a wrong sentence beat a later one that only told events out of order,
+    2026-12-09); then fewer blocking issues; then the length closer to the target."""
+    if _fact_issues(new) != _fact_issues(old):
+        return _fact_issues(new) < _fact_issues(old)
     if new.blocking_count != old.blocking_count:
         return new.blocking_count < old.blocking_count
     return abs(new.estimated_seconds - new.target_seconds) < abs(
@@ -224,6 +235,22 @@ def check_sentences_against_source(
     return verdicts
 
 
+def fix_order(script: Script, request: VideoRequest) -> tuple[Script, list[str]] | None:
+    """S.7: move sentences told out of the source's order back into place. The 8B model rarely
+    reorders when asked (the swap stayed after 3 attempts, 2026-12-09); moving a sentence keeps
+    its words, so what the judge passed stays faithful. None if nothing is out of order."""
+    if not request.source:
+        return None
+    found = grounding.misplaced_sentences(script_check.script_sentences(script), request.source)
+    if not found:
+        return None
+    moves = [(m.sentence, m.goes_after, m.goes_before) for m in found]
+    moved = script_check.move_sentences(script, moves)
+    if moved == script:
+        return None
+    return moved, [m.sentence[1] for m in found]
+
+
 def write_checked_script(
     writer: ScriptWriter,
     request: VideoRequest,
@@ -258,6 +285,13 @@ def write_checked_script(
                 # every sentence left was judged faithful, so the judge need not run again
                 script, record["cut_sentences"] = pruned
                 report = script_check.check_script(script, request, template)
+        reordered = fix_order(script, request)
+        if reordered is not None:
+            judged = [i for i in report.issues if i.code == "unsupported_sentence"]
+            script, record["moved_sentences"] = reordered
+            # same sentences, so the judge's verdicts still hold: keep what it flagged
+            report = script_check.check_script(script, request, template)
+            report.issues.extend(judged)
         record.update(
             blocking=report.blocking_count,
             estimated_seconds=report.estimated_seconds,
@@ -285,9 +319,7 @@ def write_checked_script(
         raise sensitive.SensitiveTopicError(
             sensitive.drift_message(hits, len(attempts)), hits, attempts
         )
-    unsourced = [
-        i for i in best[1].issues if i.code in ("unsourced_detail", "unsupported_sentence")
-    ]
+    unsourced = [i for i in best[1].issues if i.code in FACT_ISSUES]
     if unsourced and idea_hits(request.idea, template):
         # S.3: a sensitive topic is only made when every name and number is in the source
         raise sensitive.SensitiveTopicError(

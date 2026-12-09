@@ -13,6 +13,11 @@
   - Lỗi giọng văn mới: so sánh nhất không có căn cứ ("đẹp nhất", "ngon nhất"...).
 
 ### Added
+- S.7: kiểm tra thứ tự kể. `grounding.out_of_order` ghép câu kể với câu nguồn (cặp từ) và tìm
+  câu đặt sau một việc xảy ra muộn hơn ≥ 2 câu nguồn (trừ cảnh mở đầu, câu hỏi) → lỗi chặn
+  `out_of_order` để model sắp lại. Câu sai chỗ được code chuyển về đúng chỗ
+  (`grounding.misplaced_sentences`, `script_check.move_sentences`, `services.fix_order`);
+  hòa khi ghép câu thì không chuyển. Khi chọn bản tốt nhất, bản có câu sai sự thật luôn xếp sau.
 - S.6: độ dài vừa với nguồn. `grounding.source_words` / `source_seconds` / `fitted_seconds`
   ước lượng số giây nguồn đủ kể (`retell_ratio`, `min_seconds` trong
   `configs/safety/grounding.toml`); chọn dài hơn thì job được làm theo độ dài đã hạ, lưu

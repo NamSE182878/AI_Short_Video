@@ -151,6 +151,20 @@ Yêu cầu cho bản desktop:
   SDXL thì 🟡 có điều kiện — OpenRAIL++ cấm một số mục đích, phải báo cho người dùng).
 - Máy dev (RTX 4070 8GB): một ảnh FLUX schnell (4 bước) xong dưới 60 giây sau khi model đã nạp.
 
+### S.7 Kể đúng thứ tự như nguồn
+
+Người soát (S.5) xét từng câu nên không thấy câu đúng nhưng đặt sai chỗ, ví dụ "Khởi nghĩa thắng
+lợi, Trưng Trắc làm vua" đứng sau trận Lãng Bạc (2026-12-09) — với lịch sử, đảo thứ tự là kể sai.
+
+- [x] Có nguồn → code ghép mỗi câu kể (trừ cảnh mở đầu và câu hỏi) với câu nguồn giống nhất (≥ 40%
+  cặp từ; hòa thì lấy câu nguồn được kể đủ hơn, vẫn hòa thì bỏ qua); câu nằm ngoài chuỗi dài nhất
+  đúng thứ tự nguồn, và đứng sau một việc xảy ra muộn hơn từ 2 câu nguồn trở lên = sai thứ tự.
+- [x] Câu sai thứ tự được **code chuyển** về ngay sau câu kể việc trước nó (giữ nguyên chữ, nên
+  kết quả người soát vẫn đúng); còn sót thì lỗi chặn `out_of_order` để model sắp lại.
+- [x] Lệch một bước (ví dụ câu kết "chấm dứt Bắc thuộc" sau "Năm 939…") không bị báo.
+- [x] Trên 18 kịch bản thật đã có: chuyển đúng cả 4 lỗi thật, không báo nhầm.
+- [x] Chọn bản tốt nhất: bản có câu sai sự thật luôn xếp sau bản chỉ sai thứ tự/độ dài.
+
 ### S.6 Độ dài vừa với nguồn
 
 Có nguồn thì kịch bản ra rất ngắn (13–28 giây khi chọn 40–45): nguồn thử chỉ 110–140 từ, model

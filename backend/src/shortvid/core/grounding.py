@@ -195,6 +195,110 @@ def uncovered_ideas(text: str, source: str, threshold: float = 0.3) -> list[str]
     return missing
 
 
+def source_position(sentence: str, source_bigrams: list[set], threshold: float = 0.4) -> int | None:
+    """Index of the source sentence this script sentence retells: most of its word pairs shared
+    (at least `threshold`); a tie goes to the source sentence it covers more of ("Quân Nam Hán
+    bị đắm, Lưu Hoằng Tháo tử trận" shares as much with the invasion as with "Lưu Hoằng Tháo
+    tử trận", 2026-12-09). Still tied, or no match → None: better unplaced than misplaced."""
+    pairs = _bigrams(_syllables(sentence))
+    if not pairs:
+        return None
+    scored = sorted(
+        (
+            (len(pairs & src) / len(pairs), len(pairs & src) / len(src) if src else 0.0, i)
+            for i, src in enumerate(source_bigrams)
+        ),
+        reverse=True,
+    )
+    if not scored or scored[0][0] < threshold:
+        return None
+    if len(scored) > 1 and scored[1][:2] == scored[0][:2]:
+        return None
+    return scored[0][2]
+
+
+@dataclass(frozen=True)
+class Misplaced:
+    """S.7: a script sentence told after a later event. `sentence`/`follows` are
+    (scene, sentence); `goes_after` is where it belongs — after that (scene, sentence) in the
+    right order, or None for "before every placed sentence"."""
+
+    sentence: tuple[int, str]
+    follows: tuple[int, str]
+    goes_after: tuple[int, str] | None
+    goes_before: tuple[int, str] | None
+
+
+def misplaced_sentences(
+    sentences: list[tuple[int, str]], source: str, min_gap: int = 2
+) -> list[Misplaced]:
+    """S.7: script sentences told in another order than the source. Sentences are
+    (scene, sentence); scene 1 is the hook, which may open with a striking later detail, so it
+    is not checked; questions state no event. Uses the longest run of sentences already in
+    source order; one of the rest counts only when it comes after an event at least `min_gap`
+    source sentences later (a one-step swap, like a closing summary after the last event, is
+    fine — measured 2026-12-09)."""
+    src = [_bigrams(_syllables(s)) for s in source_sentences(source)]
+    placed = [
+        (pos, item)
+        for item in sentences
+        if item[0] > 1
+        and not item[1].rstrip().endswith("?")
+        and (pos := source_position(item[1], src)) is not None
+    ]
+    if len(placed) < 2:
+        return []
+    # longest non-decreasing subsequence of positions (O(n^2) is fine for ~20 sentences)
+    n = len(placed)
+    length, prev = [1] * n, [-1] * n
+    for i in range(n):
+        for j in range(i):
+            if placed[j][0] <= placed[i][0] and length[j] + 1 > length[i]:
+                length[i], prev[i] = length[j] + 1, j
+    keep, i = set(), max(range(n), key=lambda k: length[k])
+    while i != -1:
+        keep.add(i)
+        i = prev[i]
+    kept = [placed[k] for k in sorted(keep)]
+    found = []
+    for i in range(n):
+        if i in keep:
+            continue
+        pos, item = placed[i]
+        follows = next(
+            (placed[j][1] for j in range(i - 1, -1, -1) if placed[j][0] - pos >= min_gap),
+            None,
+        )
+        if follows:
+            before = [k for k in kept if k[0] <= pos]
+            after = [k for k in kept if k[0] > pos]
+            found.append(
+                Misplaced(
+                    item,
+                    follows,
+                    before[-1][1] if before else None,
+                    after[0][1] if after and not before else None,
+                )
+            )
+    return found
+
+
+def out_of_order(
+    sentences: list[tuple[int, str]], source: str, min_gap: int = 2
+) -> list[tuple[str, str]]:
+    """S.7: pairs (earlier event told later, later event it follows) — see
+    `misplaced_sentences`."""
+    return [(m.sentence[1], m.follows[1]) for m in misplaced_sentences(sentences, source, min_gap)]
+
+
+def order_message(found: list[tuple[str, str]], limit: int = 3) -> str:
+    lines = "; ".join(f"“{early}” lại đứng sau “{late}”" for early, late in found[:limit])
+    return (
+        f"Thứ tự kể khác với nguồn: {lines}, trong khi nguồn kể việc này trước. Sắp lại các câu "
+        "theo đúng thứ tự trong nguồn (chuyển câu sang cảnh phù hợp), không đổi nội dung câu."
+    )
+
+
 def coverage_message(missing: list[str], limit: int = 5) -> str:
     quoted = "; ".join(f"“{m}”" for m in missing[:limit])
     return (

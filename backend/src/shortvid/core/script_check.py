@@ -170,6 +170,33 @@ def drop_sentences(script: Script, drop: set[tuple[int, str]]) -> Script:
     return Script(title=script.title, scenes=scenes)
 
 
+def move_sentences(
+    script: Script,
+    moves: list[tuple[tuple[int, str], tuple[int, str] | None, tuple[int, str] | None]],
+) -> Script:
+    """S.7: a copy of `script` with each (sentence, goes_after, goes_before) moved — right after
+    `goes_after`, else right before `goes_before` — into that sentence's scene. Moves whose
+    target is missing are skipped; scenes left empty are removed and the rest renumbered."""
+    flat = [
+        [scene.index, x.strip()]
+        for scene in script.scenes
+        for x in split_sentences(scene.narration)
+    ]
+    for item, after, before in moves:
+        target = after or before
+        if target is None or list(item) not in flat or list(target) not in flat:
+            continue
+        flat.remove(list(item))
+        at = flat.index(list(target)) + (1 if after else 0)
+        flat.insert(at, [target[0], item[1]])
+    scenes = []
+    for scene in script.scenes:
+        kept = [text for index, text in flat if index == scene.index]
+        if kept:
+            scenes.append(replace(scene, index=len(scenes) + 1, narration=" ".join(kept)))
+    return Script(title=script.title, scenes=scenes)
+
+
 def _fold(text: str) -> str:
     return " ".join(unicodedata.normalize("NFC", text).casefold().split())
 
@@ -338,6 +365,9 @@ def check_script(script: Script, request: VideoRequest, template: dict) -> Check
         )
         if missing:
             issues.append(Issue("unsourced_detail", grounding.fix_message(missing)))
+        swapped = grounding.out_of_order(script_sentences(script), request.source)
+        if swapped:  # S.7: events told in another order than the source tells them
+            issues.append(Issue("out_of_order", grounding.order_message(swapped)))
     for tell, hits in find_ai_tells(whole, load_ai_tells(template)):
         allowed = "không được dùng" if tell.max == 0 else f"tối đa {tell.max} lần"
         sample = ", ".join(f"“{h.strip()}”" for h in hits[:3])
